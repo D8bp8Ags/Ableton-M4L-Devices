@@ -6,6 +6,7 @@
 //   CLEAR      deletes the variants that are not locked
 //   click a cell in the display = play that clip (and select it, so you see it in the clip view)
 //
+// STYLE (Free, Dub techno, House, Techno, Hip hop) steers the changes so they fit that kind of music.
 // What changes (CHANGE menu): Mix (A = notes, B = timing, C = length, D = gaps), or the same kind for all four.
 // AMOUNT = how many of the notes change.
 // Variants are found again by their name: "<source name> [A]" ... "[D]", on the same track as the source.
@@ -26,7 +27,22 @@ var CHNAME = { notes: "notes", octave: "octave", timing: "timing", length: "leng
 var MIXKINDS = ["notes", "timing", "length", "gaps"];
 var GRID = 0.25;                       // one 16th note, in beats
 
-var change = 0, amount = 0.25, locks = [0, 0, 0, 0];
+var change = 0, amount = 0.25, locks = [0, 0, 0, 0], style = 0;
+
+// STYLE steers the changes. Positions are the four 16ths of a beat: 0 = on the beat, 2 = the offbeat (the "and").
+//   pos     how much a note likes to land on that 16th (timing)
+//   swing   how late the 2nd and 4th 16th are played, in beats (timing)
+//   len     note lengths that fit the style, in beats (note length)
+//   acc     loudness per 16th: accents (velocity); human = extra random +/- for a played feel
+//   gap     which notes are taken out first (gaps)
+//   fifth   "other notes" prefers the root, fifth and octave of the lowest note (still only notes from your clip)
+var STYLES = [
+    null,                                                                       // Free: the plain changes
+    { name: "dub techno", pos: [0.25, 0.5, 1, 0.7], swing: 0, len: [0.125, 0.25, 1.5, 2], acc: [0.85, 0.9, 1.15, 1], gap: [1, 0.5, 0.15, 0.4], fifth: 1, human: 0 },
+    { name: "house", pos: [0.6, 0.3, 1, 0.5], swing: 0.03, len: [0.25, 0.5], acc: [0.9, 0.85, 1.15, 0.9], gap: [0.4, 1, 0.2, 1], fifth: 0, human: 3 },
+    { name: "techno", pos: [1, 0.5, 0.8, 0.6], swing: 0, len: [0.125, 0.25], acc: [1.15, 0.85, 1, 0.85], gap: [0.3, 1, 0.5, 1], fifth: 1, human: 0 },
+    { name: "hip hop", pos: [1, 0.35, 0.8, 0.6], swing: 0.08, len: [0.5, 0.75, 1], acc: [1.1, 0.8, 1, 0.85], gap: [0.3, 1, 0.5, 1], fifth: 0, human: 10 }
+];
 var src = null;                        // {t: track index, s: scene index, n: clip name}
 var ready = 0, lastOut = "", lastView = "", tickN = 0;
 
@@ -188,9 +204,71 @@ function wrap(x, ls, le) {
 }
 wrap.local = 1;
 
+// which 16th of the beat a time is on (0-3), ignoring swing
+function pos16(t) { return ((Math.round(t / GRID) % 4) + 4) % 4; }
+pos16.local = 1;
+function pickWeighted(items, weights) {
+    var sum = 0, i, r;
+    for (i = 0; i < weights.length; i++) sum += weights[i];
+    r = Math.random() * sum;
+    for (i = 0; i < items.length; i++) { r -= weights[i]; if (r <= 0) return items[i]; }
+    return items[items.length - 1];
+}
+pickWeighted.local = 1;
+
+// the changes with a STYLE; returns -1 when the style has no say (then the plain change is used)
+function changeStyled(kind, notes, i, clip, pool, st) {
+    var n = notes[i], cands = [], w = [], k, p, t, d, ps;
+    if (kind === "notes" && st.fifth && pool.length > 1) {
+        var root = pool[0] % 12;
+        for (k = 0; k < pool.length; k++) {
+            p = pool[k];
+            if (p === n.pitch || taken(notes, i, p, n.start_time) || Math.abs(p - n.pitch) > 12) continue;
+            var iv = ((p - root) % 12 + 12) % 12;
+            cands.push(p);
+            w.push(iv === 0 || iv === 7 ? 3 : 1);
+        }
+        if (!cands.length) return 0;
+        n.pitch = pickWeighted(cands, w);
+        return 1;
+    }
+    if (kind === "timing") {
+        var base = Math.round(n.start_time / GRID) * GRID;
+        for (d = -2; d <= 2; d++) {
+            if (!d) continue;
+            t = base + d * GRID;
+            ps = pos16(t);
+            t = wrap(t + (ps % 2 ? st.swing : 0), clip.ls, clip.le);
+            if (Math.abs(t - n.start_time) < 0.001 || taken(notes, i, n.pitch, t)) continue;
+            cands.push(t);
+            w.push(st.pos[ps] * (Math.abs(d) === 1 ? 1 : (amount > 0.4 ? 0.6 : 0.2)));
+        }
+        if (!cands.length) return 0;
+        n.start_time = pickWeighted(cands, w);
+        n.duration = Math.min(n.duration, Math.max(GRID / 2, clip.le - n.start_time));
+        return 1;
+    }
+    if (kind === "length") {
+        var L = Math.max(GRID, clip.le - clip.ls);
+        for (k = 0; k < st.len.length; k++) if (Math.abs(st.len[k] - n.duration) > 0.01 && st.len[k] <= L) cands.push(st.len[k]);
+        if (!cands.length) return -1;
+        n.duration = cands[rnd(cands.length)];
+        return 1;
+    }
+    if (kind === "velocity") {
+        var a = st.acc[pos16(n.start_time)], target = Math.round(n.velocity * a + (Math.random() * 2 - 1) * st.human);
+        if (Math.abs(target - n.velocity) < 10) target = n.velocity + (a >= 1 ? 1 : -1) * (12 + rnd(12));
+        n.velocity = Math.max(1, Math.min(127, target));
+        return 1;
+    }
+    return -1;
+}
+changeStyled.local = 1;
+
 // change one note in place; returns 1 when it really changed
 function changeNote(kind, notes, i, clip, pool) {
     var n = notes[i], tries, p, k, st, d;
+    if (STYLES[style]) { var r = changeStyled(kind, notes, i, clip, pool, STYLES[style]); if (r >= 0) return r; }
     if (kind === "notes") {
         if (pool.length < 2) return changeNote("octave", notes, i, clip, pool);
         k = pool.indexOf(n.pitch);
@@ -251,6 +329,11 @@ function makeNotes(clip, kind) {
     }
     pool.sort(function (a, b) { return a - b; });
     order = pickOrder(notes);
+    if (kind === "gaps" && STYLES[style]) {      // the style decides which notes go first
+        var gw = STYLES[style].gap, key = {};
+        for (i = 0; i < order.length; i++) key[order[i]] = gw[pos16(notes[order[i]].start_time)] * (0.5 + Math.random());
+        order.sort(function (a, b) { return key[b] - key[a]; });
+    }
     want = Math.max(1, Math.round(amount * order.length));
     if (kind === "gaps") want = Math.min(want, playing - 1);     // always keep at least one note playing
     for (i = 0; i < order.length && done < want; i++) done += changeNote(kind, notes, order[i], clip, pool);
@@ -373,6 +456,7 @@ function tick() {
 }
 function data(sym) { restore(sym); }
 function changekind(v) { change = Math.max(0, Math.min(CHANGES.length - 1, Math.floor(v))); if (ready) show(); }
+function stylekind(v) { style = Math.max(0, Math.min(STYLES.length - 1, Math.floor(v))); }
 function amt(v) { amount = Math.max(0.01, Math.min(1, Number(v) / 100)); }
 function lock(k, v) { if (k >= 0 && k < 4) locks[k] = v ? 1 : 0; if (ready) show(); }
 

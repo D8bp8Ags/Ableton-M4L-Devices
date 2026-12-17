@@ -103,6 +103,7 @@ core("ready_in");
 const startView = lastOf(0)[2], startStatus = lastOf(1)[2];       // before any clip: the four-step guide
 set.view.highlighted_clip_slot = set.tracks[1].clip_slots[0];
 core("grab");
+core("stylekind", [1]);     // Dub techno
 core("make");
 core("lock", [1, 1]);
 core("make");               // B is kept, the others are tried again
@@ -130,6 +131,13 @@ if (process.argv.includes("--test")) {
         const want = ["", "notes", "notes", "timing", "length", "velocity", "gaps"][k];
         assert.deepStrictEqual(v.cells.slice(1).map((c) => c.kind), [want, want, want, want], "kind " + k);
     }
+    // every style with every kind: something changes, the original stays
+    for (let st = 1; st < 5; st++) for (let k = 1; k < 7; k++) {
+        core("stylekind", [st]); core("changekind", [k]); core("amt", [50]); core("make");
+        const v = JSON.parse(decodeURIComponent(lastOf(0)[2].replace(/_x/g, ",").replace(/_y/g, '"').replace(/_([0-9a-f]{4})/g, (m, h) => "%" + h.slice(2))));
+        for (const c of v.cells.slice(1)) assert.ok(c.notes.some((n) => n[5]), "style " + st + " kind " + k + " changes something");
+        assert.strictEqual(set.tracks[1].clip_slots[0].clip.notes.length, 12);
+    }
     console.log("core test ok;", lastOf(1)[2]);
     process.exit(0);
 }
@@ -149,7 +157,7 @@ if (process.argv.includes("--test")) {
         await page.reload();
         const r = await page.evaluate((o) => render(o),
             { patcher, sources, page: 0, scale: 2, setup: { view_cells: ["json(" + JSON.stringify(v) + ")"] }, texts,
-              values: Object.assign({ amount: 25, change_kind: 0 }, vals) });
+              values: Object.assign({ amount: 25, change_kind: 0, style_kind: 1 }, vals) });
         await page.setViewportSize({ width: r.w, height: r.h });
         await page.locator("#c").screenshot({ path: path.join(OUT, file) });
         console.log(file, r.w + "x" + r.h);

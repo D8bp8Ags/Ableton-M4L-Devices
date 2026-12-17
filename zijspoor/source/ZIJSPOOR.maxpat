@@ -304,7 +304,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.3.0",
+     "text": "v1.4.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1523,7 +1523,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "4. Click a picture",
+     "text": "STYLE",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1536,6 +1536,104 @@
      "presentation_rect": [
       572.0,
       92.0,
+      76.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "style_head",
+     "id": "obj-57"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      190,
+      300,
+      76,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      572.0,
+      105.0,
+      76.0,
+      15.0
+     ],
+     "varname": "style_kind",
+     "annotation": "Makes the changes fit a kind of music. Free: plain changes. Dub techno: notes move to the offbeat, short stabs or long held chords, root and fifth. House: offbeat accents, a little swing, short notes. Techno: straight 16ths, accents on the beat, very short notes. Hip hop: lazy swing, longer notes, a played (human) feel. Works with any MIDI clip.",
+     "annotation_name": "Style",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Style",
+       "parameter_shortname": "Style",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "Free",
+        "Dub techno",
+        "House",
+        "Techno",
+        "Hip hop"
+       ],
+       "parameter_mmax": 4.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-58"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend stylekind",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      360,
+      300,
+      120,
+      22
+     ],
+     "id": "obj-59"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "4. Click a picture",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      530,
+      300,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      572.0,
+      124.0,
       78.0,
       12.0
      ],
@@ -1548,17 +1646,17 @@
       1.0
      ],
      "varname": "hint_0",
-     "id": "obj-57"
+     "id": "obj-60"
     }
    },
    {
     "box": {
      "maxclass": "comment",
-     "text": "to listen.",
+     "text": "to listen. LOCK the",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      190,
+      700,
       300,
       100,
       18
@@ -1566,7 +1664,7 @@
      "presentation": 1,
      "presentation_rect": [
       572.0,
-      102.5,
+      134.5,
       78.0,
       12.0
      ],
@@ -1579,17 +1677,17 @@
       1.0
      ],
      "varname": "hint_1",
-     "id": "obj-58"
+     "id": "obj-61"
     }
    },
    {
     "box": {
      "maxclass": "comment",
-     "text": "LOCK the ones you",
+     "text": "ones you like, then",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      360,
+      870,
       300,
       100,
       18
@@ -1597,7 +1695,38 @@
      "presentation": 1,
      "presentation_rect": [
       572.0,
-      123.5,
+      145.0,
+      78.0,
+      12.0
+     ],
+     "fontsize": 8.0,
+     "fontface": 0,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "hint_2",
+     "id": "obj-62"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "MAKE again.",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      1040,
+      300,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      572.0,
+      155.5,
       78.0,
       12.0
      ],
@@ -1610,100 +1739,7 @@
       1.0
      ],
      "varname": "hint_3",
-     "id": "obj-59"
-    }
-   },
-   {
-    "box": {
-     "maxclass": "comment",
-     "text": "like, then press",
-     "numinlets": 1,
-     "numoutlets": 0,
-     "patching_rect": [
-      530,
-      300,
-      100,
-      18
-     ],
-     "presentation": 1,
-     "presentation_rect": [
-      572.0,
-      134.0,
-      78.0,
-      12.0
-     ],
-     "fontsize": 8.0,
-     "fontface": 0,
-     "textcolor": [
-      0.557,
-      0.557,
-      0.557,
-      1.0
-     ],
-     "varname": "hint_4",
-     "id": "obj-60"
-    }
-   },
-   {
-    "box": {
-     "maxclass": "comment",
-     "text": "MAKE again for",
-     "numinlets": 1,
-     "numoutlets": 0,
-     "patching_rect": [
-      700,
-      300,
-      100,
-      18
-     ],
-     "presentation": 1,
-     "presentation_rect": [
-      572.0,
-      144.5,
-      78.0,
-      12.0
-     ],
-     "fontsize": 8.0,
-     "fontface": 0,
-     "textcolor": [
-      0.557,
-      0.557,
-      0.557,
-      1.0
-     ],
-     "varname": "hint_5",
-     "id": "obj-61"
-    }
-   },
-   {
-    "box": {
-     "maxclass": "comment",
-     "text": "new tries.",
-     "numinlets": 1,
-     "numoutlets": 0,
-     "patching_rect": [
-      870,
-      300,
-      100,
-      18
-     ],
-     "presentation": 1,
-     "presentation_rect": [
-      572.0,
-      155.0,
-      78.0,
-      12.0
-     ],
-     "fontsize": 8.0,
-     "fontface": 0,
-     "textcolor": [
-      0.557,
-      0.557,
-      0.557,
-      1.0
-     ],
-     "varname": "hint_6",
-     "id": "obj-62"
+     "id": "obj-63"
     }
    }
   ],
@@ -2439,6 +2475,42 @@
       0
      ]
     }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-58",
+      0
+     ],
+     "destination": [
+      "obj-59",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-59",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-58",
+      0
+     ]
+    }
    }
   ],
   "parameters": {
@@ -2497,6 +2569,11 @@
     "CLEAR",
     0
    ],
+   "obj-58": [
+    "Style",
+    "Style",
+    0
+   ],
    "parameterbanks": {
     "0": {
      "index": 0,
@@ -2504,7 +2581,7 @@
      "parameters": [
       "Amount",
       "Change",
-      "-",
+      "Style",
       "-",
       "-",
       "-",

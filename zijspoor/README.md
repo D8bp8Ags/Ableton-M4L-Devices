@@ -7,7 +7,7 @@ and hear right away which one works. The original clip is never changed.
 
 ![ZIJSPOOR](images/zijspoor.png)
 
-Version: **v1.3.0** (the version is shown under the name on the device).
+Version: **v1.4.0** (the version is shown under the name on the device).
 
 ## How to use it
 
@@ -44,6 +44,20 @@ Everything can be undone with Live's Undo (Ctrl/Cmd+Z).
 | Velocity | Notes get softer or louder. |
 | Gaps | Some notes are taken out of the variant, so you hear rests. The original keeps them. At least one note stays. |
 
+## Style
+
+**STYLE** (right, under CLEAR) makes the changes fit a kind of music. It works with any MIDI clip.
+
+| STYLE | What it does to the changes |
+|---|---|
+| Free | The plain changes from the table above. The default. |
+| Dub techno | Timing moves notes to the offbeat; lengths become short stabs or long held notes; other notes prefer the root and fifth; accents on the offbeat; gaps take out notes on the beat first. |
+| House | Notes like the offbeat, with a little swing; short notes; offbeat accents; gaps take out the in-between 16ths first. |
+| Techno | Straight 16ths, accents on the beat, very short notes; other notes prefer the root and fifth. |
+| Hip hop | Lazy swing, longer notes, a played (human) feel in the velocity. |
+
+Octave works the same in every style.
+
 In the display, the changed notes are orange and notes that were taken out (gaps) are orange outlines. All five pictures use the same
 note range and time, so you can compare them at a glance.
 
@@ -69,6 +83,7 @@ note range and time, so you can compare them at a glance.
 
 ## Version history
 
+- **v1.4.0**: STYLE menu: Free, Dub techno, House, Techno, Hip hop steer the changes.
 - **v1.3.0**: Gaps now really take notes out (before, they were only muted, which you could not hear or see clearly).
 - **v1.2.0**: MAKE again no longer stops or deselects a playing variant: it gets its new notes in place and keeps playing.
 - **v1.1.0**: easier to start: numbered steps on the device, a four-step guide in the display until you pick a clip, and the status line always shows the next step.
