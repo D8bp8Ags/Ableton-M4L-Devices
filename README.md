@@ -26,3 +26,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live. macOS and Wi
 ```
 
 Releases are tagged per device and version, for example `nachtbus-v2.10.1`.
+
+## License
+
+[CC BY-NC-SA 4.0](LICENSE): free to use, share and modify for non-commercial purposes, with credit, and modified versions must be shared under the same license. You may use the devices in your own music, also when you release or sell that music.
