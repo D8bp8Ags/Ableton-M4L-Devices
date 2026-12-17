@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.2.0"
+VERSION = "v1.3.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live theme colours
@@ -91,7 +91,7 @@ def switch(label, rect, var, longname, initial, info):
     b = {"maxclass": "live.text", "mode": 1, "text": label, "texton": label,
          "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
          "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 1,
-         "annotation": info, "annotation_name": longname,
+         "annotation": info, "annotation_name": longname, "fontsize": 8.0,
          "saved_attribute_attributes": {"valueof": {
              "parameter_longname": longname, "parameter_shortname": label, "parameter_type": 2,
              "parameter_enum": ["off", "on"], "parameter_mmax": 1.0,
@@ -228,10 +228,11 @@ CATS = [  # key, label, long name, default, info text
     ("knobs", "KNOBS", "Snap Knobs", 0, "Every control of the devices on every track. Can be a lot of data, so it is off by default."),
     ("tempo", "TEMPO", "Snap Tempo", 0, "The song tempo."),
     ("xfade", "XFADE", "Snap Crossfader", 0, "The crossfader and the A/B assignment of every track."),
+    ("clips", "CLIPS", "Snap Clips", 0, "Which Session clip plays on every track, or that the track is stopped. RECALL launches them again (with Live's launch quantization). Group tracks are skipped."),
 ]
-cw = (254.0 - 5 * 3.0) / 6
+cw = (254.0 - (len(CATS) - 1) * 2.0) / len(CATS)
 for k, (key, label, ln, d, info) in enumerate(CATS):
-    sw = switch(label, [516.0 + k * (cw + 3.0), 84.0, cw, 15.0], "snap_" + key, ln, d,
+    sw = switch(label, [516.0 + k * (cw + 2.0), 84.0, cw, 15.0], "snap_" + key, ln, d,
                 "STORE saves this part, RECALL puts it back. " + info)
     pc = obj("prepend cat " + key, 1, 1)
     connect(sw, 0, pc, 0)
@@ -239,7 +240,7 @@ for k, (key, label, ln, d, info) in enumerate(CATS):
     connect(tdev, 1, sw, 0)
 name = textfield([516.0, 103.0, 254.0, 16.0], "snap_name", 1)
 store_b = button("STORE", [516.0, 123.0, 82.0, 17.0], "btn_store",
-                 info="Saves the parts that are switched on (MIX ... XFADE) in the selected slot, with the name typed above.")
+                 info="Saves the parts that are switched on (MIX ... CLIPS) in the selected slot, with the name typed above.")
 recall_b = button("RECALL", [602.0, 123.0, 82.0, 17.0], "btn_recall",
                   info="Puts the selected snapshot back: only the parts it holds that are switched on now.")
 back_b = button("BACK", [688.0, 123.0, 82.0, 17.0], "btn_back",

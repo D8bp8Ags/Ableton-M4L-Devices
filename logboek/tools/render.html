@@ -207,7 +207,7 @@ function drawText(ctx, b, active) {
     var tc = on ? (b.textoncolor || [0.07, 0.07, 0.07]) : (b.textcolor || BTNTXT);
     ctx.fillStyle = css(bg, a); ctx.fillRect(r[0], r[1], r[2], r[3]);
     var s = on ? (b.texton || b.text) : b.text;
-    text(ctx, s || "", r[0] + r[2] / 2, r[1] + r[3] / 2 + 3.5, 9, tc.slice(0, 3).concat([a]), "center", true);
+    text(ctx, s || "", r[0] + r[2] / 2, r[1] + r[3] / 2 + 3.5, b.fontsize || 9, tc.slice(0, 3).concat([a]), "center", true);
 }
 
 function drawTab(ctx, b) {
