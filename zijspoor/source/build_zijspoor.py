@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.2.0"
+VERSION = "v1.3.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -193,7 +193,7 @@ chmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlett
               "annotation": "What changes in the variants. Mix: A gets other notes, B other timing, C other note lengths, "
                             "D gaps. Or choose one kind for all four. "
                             "Other notes = notes move to a neighbour note that is already in your clip, so it stays in key. "
-                            "Timing = notes move a 16th earlier or later. Gaps = notes are muted (not deleted).",
+                            "Timing = notes move a 16th earlier or later. Gaps = some notes are taken out of the variant (the original keeps them).",
               "annotation_name": "Change",
               "saved_attribute_attributes": {"valueof": {
                   "parameter_longname": "Change", "parameter_shortname": "Change",

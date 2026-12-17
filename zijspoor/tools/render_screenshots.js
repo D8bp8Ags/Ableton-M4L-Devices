@@ -120,6 +120,7 @@ if (process.argv.includes("--test")) {
     assert.deepStrictEqual(view.cells.map((c) => c.kind || ""), ["", "notes", "timing", "length", "gaps"]);
     for (const c of view.cells.slice(1)) assert.ok(c.notes.some((n) => n[5]), "each variant changes something");
     assert.strictEqual(set.tracks[1].clip_slots[0].clip.notes.length, 12, "original untouched");
+    assert.strictEqual(set.tracks[1].clip_slots[4].clip.notes.length, 9, "gaps: 3 of 12 notes taken out (25%)");
     assert.ok(aStill, "a playing, selected variant keeps playing and stays selected after MAKE");
     core("clear");
     assert.deepStrictEqual(set.tracks[1].clip_slots.map((s) => s.clip && s.clip.name), ["Bass loop", null, "Bass loop [B]", null, null]);

@@ -7,7 +7,7 @@ and hear right away which one works. The original clip is never changed.
 
 ![ZIJSPOOR](images/zijspoor.png)
 
-Version: **v1.2.0** (the version is shown under the name on the device).
+Version: **v1.3.0** (the version is shown under the name on the device).
 
 ## How to use it
 
@@ -42,9 +42,9 @@ Everything can be undone with Live's Undo (Ctrl/Cmd+Z).
 | Timing | Notes move one 16th earlier or later (two at a high amount). Notes that fall off the end of the loop come back at the start. |
 | Note length | Notes get twice as long or half as long. |
 | Velocity | Notes get softer or louder. |
-| Gaps | Notes are muted (not deleted), so you can switch them back on in the clip. At least one note keeps playing. |
+| Gaps | Some notes are taken out of the variant, so you hear rests. The original keeps them. At least one note stays. |
 
-In the display, the changed notes are orange and muted notes are drawn as outlines. All five pictures use the same
+In the display, the changed notes are orange and notes that were taken out (gaps) are orange outlines. All five pictures use the same
 note range and time, so you can compare them at a glance.
 
 ## Good to know
@@ -69,6 +69,7 @@ note range and time, so you can compare them at a glance.
 
 ## Version history
 
+- **v1.3.0**: Gaps now really take notes out (before, they were only muted, which you could not hear or see clearly).
 - **v1.2.0**: MAKE again no longer stops or deselects a playing variant: it gets its new notes in place and keeps playing.
 - **v1.1.0**: easier to start: numbered steps on the device, a four-step guide in the display until you pick a clip, and the status line always shows the next step.
 - **v1.0.0**: first version: GET CLIP, MAKE four variants (Mix, other notes, octave, timing, note length, velocity, gaps), AMOUNT, LOCK, CLEAR, click to play.
