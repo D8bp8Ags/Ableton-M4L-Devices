@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.3.0"
+VERSION = "v1.4.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live theme colours
@@ -132,7 +132,7 @@ connect(pin, 0, pout, 0)
 connect(pin, 1, pout, 1)
 
 # ------------------------------------------------------------------ core
-core = obj("js lb_core.js", 3, 10)
+core = obj("js lb_core.js", 3, 11)
 
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
@@ -199,7 +199,7 @@ reset_b = button("RESET", [435.0, 126.0, 69.0, 16.0], "btn_reset",
 BLOCKS = ["10 min", "15 min", "20 min", "25 min", "30 min", "45 min", "60 min"]
 blockmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
                  "parameter_enable": 1, "patching_rect": prect(80, 15), "presentation": 1,
-                 "presentation_rect": [362.0, 146.0, 142.0, 15.0], "varname": "block_len",
+                 "presentation_rect": [362.0, 146.0, 96.0, 15.0], "varname": "block_len",
                  "saved_attribute_attributes": {"valueof": {
                      "parameter_longname": "Block Length", "parameter_shortname": "Block",
                      "parameter_type": 2, "parameter_enum": BLOCKS, "parameter_mmax": float(len(BLOCKS) - 1),
@@ -215,6 +215,40 @@ pblock = obj("prepend blocklen", 1, 1)
 connect(blockmenu, 0, pblock, 0)
 connect(pblock, 0, core, 0)
 connect(tdev, 1, blockmenu, 0)
+connect(timerv, 0, core, 0)   # click on the display = stop the flashing
+
+# BELL: a soft bell through this track when a block is done. Off by default, so nothing ever sounds
+# in your mix unless you switch it on.
+bell = switch("BELL", [462.0, 146.0, 42.0, 15.0], "timer_bell", "Timer Bell", 0,
+              "When a focus block is done, play a soft bell through this track (three short chimes). Off = silent.")
+bgate = obj("gate 1 0", 2, 1)
+connect(bell, 0, bgate, 0)
+connect(tdev, 1, bell, 0)
+connect(core, 10, bgate, 1)
+# three chimes, 700 ms apart: each one a quick rise and a slow fade on two sine tones (A5 and E6)
+chimes = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
+connect(bgate, 0, chimes, 0)
+d1 = obj("delay 700", 2, 1, ["bang"])
+d2 = obj("delay 1400", 2, 1, ["bang"])
+connect(chimes, 1, d1, 0)
+connect(chimes, 2, d2, 0)
+strike = msg("0.12 4, 0 1600")
+for src_ in (chimes, d1, d2):
+    connect(src_, 0, strike, 0)
+env = obj("line~", 2, 2, ["signal", "bang"])
+connect(strike, 0, env, 0)
+osc1 = obj("cycle~ 880", 2, 1, ["signal"])
+osc2 = obj("cycle~ 1318.5", 2, 1, ["signal"])
+half = obj("*~ 0.5", 2, 1, ["signal"])
+connect(osc2, 0, half, 0)
+mix_ = obj("+~", 2, 1, ["signal"])
+connect(osc1, 0, mix_, 0)
+connect(half, 0, mix_, 1)
+amp = obj("*~", 2, 1, ["signal"])
+connect(mix_, 0, amp, 0)
+connect(env, 0, amp, 1)
+connect(amp, 0, pout, 0)
+connect(amp, 0, pout, 1)
 
 # ------------------------------------------------------------------ MIXER SNAPSHOTS
 panel([512.0, 1.0, 262.0, 165.0], "panel_snaps")
