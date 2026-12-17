@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.3.0"
+VERSION = "v1.4.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -252,16 +252,36 @@ on_press(make_b, core, "make")
 clr_b = button("CLEAR", [572.0, 70.0, 76.0, 17.0], "btn_clear",
                info="Deletes variants A-D that are not locked. The source clip stays.")
 on_press(clr_b, core, "clear")
+comment("STYLE", [572.0, 92.0, 76.0, 12.0], var="style_head", size=8.5, color=DIM)
+STYLES = ["Free", "Dub techno", "House", "Techno", "Hip hop"]
+stmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+              "parameter_enable": 1, "patching_rect": prect(76, 15), "presentation": 1,
+              "presentation_rect": [572.0, 105.0, 76.0, 15.0], "varname": "style_kind",
+              "annotation": "Makes the changes fit a kind of music. Free: plain changes. "
+                            "Dub techno: notes move to the offbeat, short stabs or long held chords, root and fifth. "
+                            "House: offbeat accents, a little swing, short notes. "
+                            "Techno: straight 16ths, accents on the beat, very short notes. "
+                            "Hip hop: lazy swing, longer notes, a played (human) feel. Works with any MIDI clip.",
+              "annotation_name": "Style",
+              "saved_attribute_attributes": {"valueof": {
+                  "parameter_longname": "Style", "parameter_shortname": "Style",
+                  "parameter_type": 2, "parameter_enum": STYLES, "parameter_mmax": float(len(STYLES) - 1),
+                  "parameter_initial_enable": 1, "parameter_initial": [0.0]}}})
+paramdict[stmenu] = ["Style", "Style", 0]
+pst = obj("prepend stylekind", 1, 1)
+connect(stmenu, 0, pst, 0)
+connect(pst, 0, core, 0)
+connect(tdev, 1, stmenu, 0)
+
 # short hint lines (one comment per line, so they look the same everywhere)
-for n_, line_ in enumerate(["4. Click a picture", "to listen.", "", "LOCK the ones you", "like, then press", "MAKE again for", "new tries."]):
-    if line_:
-        comment(line_, [572.0, 92.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
+for n_, line_ in enumerate(["4. Click a picture", "to listen. LOCK the", "ones you like, then", "MAKE again."]):
+    comment(line_, [572.0, 124.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
 
 # ------------------------------------------------------------------ parameters + patcher
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Amount", "Change", "-", "-", "-", "-", "-", "-"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Amount", "Change", "Style", "-", "-", "-", "-", "-"]}}
 params["inherited_shortname"] = 1
 
 WIDTH = 652.0
