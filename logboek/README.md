@@ -1,12 +1,12 @@
 # LOGBOEK
 
 **Where was I?** A small Max for Live audio effect that keeps a log book inside your Live Set:
-a note for next time, a focus-block timer and up to eight mixer snapshots. Everything is saved with the Set (and, if you like, also as a text file),
+a note for next time, a to-do list, markers, a focus-block timer and up to eight mixer snapshots. Everything is saved with the Set (and, if you like, also as a text file),
 so when you open the Set again, your note is the first thing you see.
 
 ![LOGBOEK](images/logboek.png)
 
-Version: **v1.4.5** (the version is shown under the name on the device).
+Version: **v1.5.0** (the version is shown under the name on the device).
 
 ## What it does
 
@@ -28,13 +28,30 @@ The log keeps the last 80 entries.
 
 The location is remembered in the Set. Click **TXT FILE** again to choose another place.
 
+### To do and markers
+
+1. Type a task in the field of the **TO DO** panel, for example "vocals mixen", and press **Enter** (or **+ TASK**).
+2. Click the box in front of a task when it is done: it gets a green tick and goes into the log. Click **x** to remove a
+   task, **CLEAR** removes all ticked tasks. Drag up or down to scroll a long list (20 tasks at most).
+3. **MARK** puts a locator in the Arrangement at the play position, named with the text in the field
+   (or "Note" when the field is empty), and writes it in the log with the bar number. If there is already a locator
+   at that spot, it gets the new name.
+
+### Opening the Set
+
+Each time you open the Set, the log gets a "Set opened" line. Live does not tell a device when you save, so LOGBOEK
+cannot log saving. The "Set opened" line is saved together with the next real change, so just opening a Set
+never marks it as changed.
+
 ### Focus block (timer)
 
 1. Pick a block length in the menu (1, 10 to 60 minutes, default 20). 1 min is handy to try it out.
 2. Click **START**. The ring fills while you work; **PAUSE** stops it, **RESET** starts over.
 3. When the block is done, the timer flashes orange until you click it (or press START or RESET), and the log
    gets an entry. Good moment for a break, and to write your next step in the note.
-4. Want to hear it too? Switch on **BELL**: LOGBOEK then plays three soft chimes through its own track when a
+4. **Break reminder**: choose in the menu above START after how many blocks in a row LOGBOEK suggests a real break
+   (about 15 minutes; default 3 blocks). A pause of 10 minutes or more starts a new row.
+5. Want to hear it too? Switch on **BELL**: LOGBOEK then plays three soft chimes through its own track when a
    block is done. Switching BELL on plays one chime right away, so you can check that you hear it.
    BELL is off by default, so nothing sounds in your mix unless you switch it on.
    The bell sounds on the track LOGBOEK is on: put it on a track you hear, for example the Main track
@@ -61,7 +78,9 @@ Total focus time is saved when you pause, reset or finish a block.
 3. Click **STORE**. The slot shows the time and letters for what it holds (M, S, D, K, T, X, C).
 4. Click a slot and **RECALL** to put it back. Only the parts that the snapshot holds **and** that are switched
    on now are put back, so you can, for example, recall only the volumes of a snapshot that also has devices.
-5. Didn't like it? **BACK** returns everything to how it was just before the recall.
+5. **A/B** switches between the last two snapshots you recalled, so you can hear two mixes one after the other.
+   The slots show NOW and A/B.
+6. Didn't like it? **BACK** returns everything to how it was just before the recall.
 
 Tracks are found by name, so you can move tracks around. Renamed or deleted tracks are skipped;
 the status line tells you how many. Tracks added later are left alone. Devices are matched by position and name
@@ -100,6 +119,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
 
 ## Version history
 
+- **v1.5.0**: TO DO list, MARK (locator with a note), A/B between two snapshots, break reminder, "Set opened" in the log.
 - **v1.4.5**: fixed: buttons now really light up in Live (START, RESET, STORE ...).
 - **v1.4.4**: buttons light up when clicked; START stays lit (PAUSE) while a block runs.
 - **v1.4.3**: colours: only Live's own colours, the same as NACHTBUS.

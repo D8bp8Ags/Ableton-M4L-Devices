@@ -25,6 +25,7 @@ function track(n, v) {
     return { name: n, mute: 0, mixer_device: { volume: { value: v }, panning: { value: 0 }, sends: [{ value: 0 }, { value: 0.2 }] } };
 }
 const set = {
+    current_song_time: 128, signature_numerator: 4, signature_denominator: 4, cue_points: [],
     tracks: [track("Kick", 0.85), track("Bass", 0.7), track("Chords", 0.6), track("Hats", 0.55), track("Vox", 0.5)],
     return_tracks: [track("A-Reverb", 0.6), track("B-Delay", 0.6)],
     master_track: { name: "Main", mixer_device: { volume: { value: 0.85 }, panning: { value: 0 }, sends: [] } },
@@ -44,6 +45,7 @@ function resolve(p) {
 Object.defineProperty(LiveAPI.prototype, "id", { get() { return resolve(this.path) ? 1 : 0; } });
 LiveAPI.prototype.get = function (p) { return [resolve(this.path)[p]]; };
 LiveAPI.prototype.set = function (p, v) { resolve(this.path)[p] = v; };
+LiveAPI.prototype.call = function (f) { if (f === "set_or_delete_cue") set.cue_points.push({ time: set.current_song_time, name: "" }); };
 LiveAPI.prototype.getcount = function (k) { const o = resolve(this.path); return o && o[k] ? o[k].length : 0; };
 
 const outs = [];
@@ -70,12 +72,16 @@ now += 3 * 60000;
 core("start", [1]);
 for (let i = 0; i < 7 * 240 + 52; i++) { now += 250; core("tick"); }        // 7 minutes into the next one
 core("text", ["Arrange the second drop, and check the bass in mono."], 1);
+core("select", [0]); core("recall");
 core("select", [1]); core("recall");
+for (const t of ["Finish the break", "Vocal chop at bar 33", "Bass in mono check", "Export stems for the remix"]) core("text", [t], 3);
+core("toggletask", [0]);
+core("want", ["mark"]); core("text", ["vocal chop here"], 3);
 
 // last message of each kind
 const last = {};
 for (const o of outs) last[o[0] + (o[1] === "textcolor" ? "c" : "")] = o;
-const views = { view_timer: last[0][2], view_log: last[1][2], view_snaps: last[2][2] };
+const views = { view_timer: last[0][2], view_log: last[1][2], view_snaps: last[2][2], view_tasks: last[11][2] };
 const texts = { note_text: last[4][2], note_head: last[5][2], snap_name: last[6][2], status: last[7][2] };
 const textcols = { note_head: last["5c"][2] };
 
@@ -88,7 +94,7 @@ const textcols = { note_head: last["5c"][2] };
     const setup = {};
     for (const k in views) setup[k] = ["json(" + JSON.stringify(views[k]) + ")"];
     const r = await page.evaluate((o) => render(o),
-        { patcher, sources, page: 0, scale: 2, setup, texts, textcols, values: { btn_start: 1, block_len: 3, snap_mix: 1, snap_solo: 1, snap_dev: 1 } });
+        { patcher, sources, page: 0, scale: 2, setup, texts, textcols, values: { btn_start: 1, block_len: 3, rest_after: 2, snap_mix: 1, snap_solo: 1, snap_dev: 1 } });
     await page.setViewportSize({ width: r.w, height: r.h });
     await page.locator("#c").screenshot({ path: path.join(OUT, "logboek.png") });
     console.log("logboek.png", r.w + "x" + r.h, "jsui:", r.jsui.join(", "));
