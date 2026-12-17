@@ -78,17 +78,7 @@ function paint() {
     col(BG);
     g.rectangle(0, 0, w, h);
     g.fill();
-    if (!D || !D.cells || !D.cells.length) {
-        for (i = 0; i < 5; i++) {
-            var e = cellRect(i, w, h);
-            col(CELL); g.rectangle(e[0], e[1], e[2], e[3]); g.fill();
-            txt(i ? String.fromCharCode(64 + i) : "ORIGINAL", e[0] + 5, e[1] + 12, 9, DIM, true);
-        }
-        var m = (D && D.msg) || "Select a MIDI clip in Session view, then press GET CLIP.";
-        col(BG, 0.85); g.rectangle(0, h / 2 - 12, w, 22); g.fill();
-        txt(m, w / 2 - tw(m, 10, true) / 2, h / 2 + 3, 10, TXT, true);
-        return;
-    }
+    if (!D || !D.cells || !D.cells.length) { paintGuide(w, h); return; }
     // shared pitch range and time range, so the five pictures can be compared
     var lo = 127, hi = 0, k, n, c;
     for (i = 0; i < D.cells.length; i++) {
@@ -101,6 +91,33 @@ function paint() {
     var ls = D.ls || 0, le = D.le || 4;
     for (i = 0; i < 5; i++) paintCell(cellRect(i, w, h), D.cells[i] || { label: "?", there: 0 }, i, lo, hi, ls, le);
 }
+
+// no clip yet: show the four steps, big and simple
+function paintGuide(w, h) {
+    var g = mgraphics, i, y;
+    col(CELL);
+    g.rectangle(0, 0, w, h);
+    g.fill();
+    var steps = [
+        ["1", "Click a MIDI clip in Session view", "(any track; the clip you want variations of)"],
+        ["2", "Press GET CLIP", "(left). Its name appears under the button"],
+        ["3", "Press MAKE", "(right). Four variants A-D appear in the slots below your clip"],
+        ["4", "Click a picture here to listen", "LOCK the ones you like, MAKE again for new tries"]
+    ];
+    var top = (D && D.msg) ? 22 : 8;
+    if (D && D.msg) txt(D.msg, 10, 15, 9, ORANGE, true);
+    var rh = (h - top - 4) / 4;
+    for (i = 0; i < 4; i++) {
+        y = top + i * rh;
+        col(ORANGE);
+        g.ellipse(10, y + rh / 2 - 9, 18, 18);
+        g.fill();
+        txt(steps[i][0], 19 - tw(steps[i][0], 11, true) / 2, y + rh / 2 + 4, 11, BG, true);
+        txt(steps[i][1], 36, y + rh / 2 - 1, 11, TXT, true);
+        txt(steps[i][2], 36, y + rh / 2 + 11, 8.5, DIM);
+    }
+}
+paintGuide.local = 1;
 
 function paintCell(r, c, i, lo, hi, ls, le) {
     var g = mgraphics, x = r[0], y = r[1], w = r[2], h = r[3], k, n;
@@ -145,7 +162,7 @@ function paintCell(r, c, i, lo, hi, ls, le) {
             }
         }
     } else if (i > 0) {
-        var t = "press MAKE";
+        var t = (D.step === 3) ? "3: press MAKE" : "press MAKE";
         txt(t, px + pw / 2 - tw(t, 8) / 2, py + ph / 2 + 3, 8, DIM);
     }
     // playing = cyan frame; clicked or waiting to start (launch quantization) = orange frame

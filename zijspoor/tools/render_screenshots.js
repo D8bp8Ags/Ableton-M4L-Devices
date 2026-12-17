@@ -100,6 +100,7 @@ const lastOf = (n) => { for (let i = outs.length - 1; i >= 0; i--) if (outs[i][0
 
 // ------------------------------------------------------------------ the session
 core("ready_in");
+const startView = lastOf(0)[2], startStatus = lastOf(1)[2];       // before any clip: the four-step guide
 set.view.highlighted_clip_slot = set.tracks[1].clip_slots[0];
 core("grab");
 core("make");
@@ -135,12 +136,18 @@ if (process.argv.includes("--test")) {
     const page = await browser.newPage({ deviceScaleFactor: 2 });
     page.on("pageerror", (e) => console.error("page error:", e.message));
     await page.goto("file://" + path.join(__dirname, "render.html"));
-    const setup = { view_cells: ["json(" + JSON.stringify(lastOf(0)[2]) + ")"] };
-    const texts = { src_name: lastOf(3)[2], status: lastOf(1)[2] };
-    const r = await page.evaluate((o) => render(o),
-        { patcher, sources, page: 0, scale: 2, setup, texts, values: { lock_b: 1, amount: 25, change_kind: 0 } });
-    await page.setViewportSize({ width: r.w, height: r.h });
-    await page.locator("#c").screenshot({ path: path.join(OUT, "zijspoor.png") });
-    console.log("zijspoor.png", r.w + "x" + r.h, "jsui:", r.jsui.join(", "));
+    const shots = [
+        ["zijspoor-start.png", startView, { src_name: "no clip yet", status: startStatus }, {}],
+        ["zijspoor.png", lastOf(0)[2], { src_name: lastOf(3)[2], status: lastOf(1)[2] }, { lock_b: 1 }],
+    ];
+    for (const [file, v, texts, vals] of shots) {
+        await page.reload();
+        const r = await page.evaluate((o) => render(o),
+            { patcher, sources, page: 0, scale: 2, setup: { view_cells: ["json(" + JSON.stringify(v) + ")"] }, texts,
+              values: Object.assign({ amount: 25, change_kind: 0 }, vals) });
+        await page.setViewportSize({ width: r.w, height: r.h });
+        await page.locator("#c").screenshot({ path: path.join(OUT, file) });
+        console.log(file, r.w + "x" + r.h);
+    }
     await browser.close();
 })();
