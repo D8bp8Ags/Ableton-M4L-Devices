@@ -1,0 +1,146 @@
+// Renders the ZIJSPOOR device image in ../images/ from the device files (no Live needed).
+// Usage (from this folder):  node render_screenshots.js
+// Needs Node.js and Playwright with Chromium (npm install playwright && npx playwright install chromium).
+//
+// zs_core.js runs here against a small pretend Live Set (one MIDI track with a bass clip): it takes the
+// clip as source and makes variants A-D, exactly as it would in Live. The display then draws what the
+// core sends it. Run with --test to only check the core (no image).
+const fs = require("fs");
+const path = require("path");
+
+const ROOT = path.join(__dirname, "..");
+const DEV = path.join(ROOT, "device");
+const OUT = path.join(ROOT, "images");
+const patcher = JSON.parse(fs.readFileSync(path.join(ROOT, "source", "ZIJSPOOR.maxpat"), "utf8"));
+const sources = {};
+for (const f of fs.readdirSync(DEV)) if (f.endsWith(".js")) sources[f] = fs.readFileSync(path.join(DEV, f), "utf8");
+
+// ------------------------------------------------------------------ seeded random, so the image is the same every time
+let seed = 11;
+const random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+// ------------------------------------------------------------------ a pretend Live Set
+function bassClip() {
+    const pat = [[36, 0, 0.5], [36, 0.75, 0.25], [43, 1.5, 0.5], [36, 2, 0.5], [39, 2.75, 0.25], [41, 3.5, 0.5],
+                 [36, 4, 0.5], [36, 4.75, 0.25], [43, 5.5, 0.5], [46, 6, 0.75], [43, 7, 0.25], [41, 7.5, 0.5]];
+    return { name: "Bass loop", is_midi_clip: 1, length: 8, loop_start: 0, loop_end: 8,
+             notes: pat.map(([p, s, d], i) => ({ note_id: i + 1, pitch: p, start_time: s, duration: d, velocity: 90 + (i % 3) * 12, mute: 0, probability: 1 })) };
+}
+const set = {
+    view: { highlighted_clip_slot: null },
+    tracks: [
+        { name: "Drums", playing_slot_index: -1, clip_slots: [] },
+        { name: "Bass", playing_slot_index: -1, clip_slots: [] },
+    ],
+};
+const NSCENES = 3;
+for (const t of set.tracks) for (let s = 0; s < NSCENES; s++) t.clip_slots.push({ clip: null, is_triggered: 0 });
+set.tracks[1].clip_slots[0].clip = bassClip();
+const ids = new Map(); let nextId = 1;
+function idOf(o) { if (!ids.has(o)) ids.set(o, nextId++); return ids.get(o); }
+function pathOf(o) {
+    for (let t = 0; t < set.tracks.length; t++) {
+        if (set.tracks[t] === o) return "live_set tracks " + t;
+        for (let s = 0; s < set.tracks[t].clip_slots.length; s++) if (set.tracks[t].clip_slots[s] === o) return "live_set tracks " + t + " clip_slots " + s;
+    }
+    return "";
+}
+function resolve(p) {
+    p = p.trim();
+    if (p.startsWith("id ")) { const n = +p.slice(3); for (const [o, i] of ids) if (i === n) return o; return null; }
+    const w = p.split(/\s+/);
+    let cur = set, i = 1;
+    while (i < w.length) {
+        if (w[i] === "tracks" || w[i] === "clip_slots") { cur = cur[w[i]][+w[i + 1]]; i += 2; }
+        else { cur = cur[w[i]]; i++; }
+        if (!cur) return null;
+    }
+    return cur;
+}
+const calls = [];
+function LiveAPI(p) { this.path = p; }
+Object.defineProperty(LiveAPI.prototype, "id", { get() { const o = resolve(this.path); return o ? idOf(o) : 0; } });
+Object.defineProperty(LiveAPI.prototype, "unquotedpath", { get() { return pathOf(resolve(this.path)); } });
+LiveAPI.prototype.get = function (k) {
+    const o = resolve(this.path);
+    if (k === "has_clip") return [o.clip ? 1 : 0];
+    if (k === "highlighted_clip_slot") return o[k] ? ["id", idOf(o[k])] : ["id", 0];
+    const v = o[k];
+    return typeof v === "string" ? v.split(" ") : [v];
+};
+LiveAPI.prototype.set = function (k, v, ...w) {
+    const o = resolve(this.path);
+    if (k === "highlighted_clip_slot") o[k] = resolve("id " + w[0]); else o[k] = v;
+};
+LiveAPI.prototype.getcount = function (k) { const o = resolve(this.path); return o && o[k] ? o[k].length : 0; };
+LiveAPI.prototype.call = function (f, ...a) {
+    const o = resolve(this.path);
+    calls.push(f);
+    switch (f) {
+        case "get_notes_extended": return JSON.stringify({ notes: o.notes.map((n) => ({ ...n })) });
+        case "remove_notes_extended": o.notes = []; return;
+        case "add_new_notes": o.notes = a[0].notes.map((n) => ({ ...n })); return;
+        case "duplicate_clip_to": resolve(a[0]).clip = JSON.parse(JSON.stringify(o.clip)); return;
+        case "delete_clip": o.clip = null; return;
+        case "create_scene": for (const t of set.tracks) t.clip_slots.push({ clip: null, is_triggered: 0 }); return;
+        case "fire": { const t = set.tracks.find((tr) => tr.clip_slots.includes(o)); t.playing_slot_index = t.clip_slots.indexOf(o); return; }
+        case "stop_all_clips": o.playing_slot_index = -1; return;
+    }
+};
+
+const outs = [];
+const env = {
+    outlet: (...a) => outs.push(a), post: () => {}, setinletassist: () => {}, setoutletassist: () => {},
+    LiveAPI, Math: Object.assign(Object.create(Math), { random }),
+};
+const core = new Function(...Object.keys(env),
+    "var inlet = 0, messagename = '';" + sources["zs_core.js"] +
+    ";return function (fn, args) { messagename = fn; return eval(fn).apply(null, args || []); };")(...Object.values(env));
+const lastOf = (n) => { for (let i = outs.length - 1; i >= 0; i--) if (outs[i][0] === n) return outs[i]; };
+
+// ------------------------------------------------------------------ the session
+core("ready_in");
+set.view.highlighted_clip_slot = set.tracks[1].clip_slots[0];
+core("grab");
+core("make");
+core("lock", [1, 1]);
+core("make");               // B is kept, the others are tried again
+core("play", [2]);          // B plays
+const names = set.tracks[1].clip_slots.map((s) => s.clip && s.clip.name);
+const view = JSON.parse(decodeURIComponent(lastOf(0)[2].replace(/_x/g, ",").replace(/_y/g, '"').replace(/_([0-9a-f]{4})/g, (m, h) => "%" + h.slice(2))));
+
+if (process.argv.includes("--test")) {
+    const assert = require("assert");
+    assert.deepStrictEqual(names.slice(0, 5), ["Bass loop", "Bass loop [A]", "Bass loop [B]", "Bass loop [C]", "Bass loop [D]"]);
+    assert.strictEqual(set.tracks[1].clip_slots.length, 5, "two scenes added");
+    assert.deepStrictEqual(view.cells.map((c) => c.kind || ""), ["", "notes", "timing", "length", "gaps"]);
+    for (const c of view.cells.slice(1)) assert.ok(c.notes.some((n) => n[5]), "each variant changes something");
+    assert.strictEqual(set.tracks[1].clip_slots[0].clip.notes.length, 12, "original untouched");
+    core("clear");
+    assert.deepStrictEqual(set.tracks[1].clip_slots.map((s) => s.clip && s.clip.name), ["Bass loop", null, "Bass loop [B]", null, null]);
+    for (let k = 1; k < 7; k++) {          // every kind once, with a high amount
+        core("lock", [1, 0]); core("changekind", [k]); core("amt", [80]); core("make");
+        const v = JSON.parse(decodeURIComponent(lastOf(0)[2].replace(/_x/g, ",").replace(/_y/g, '"').replace(/_([0-9a-f]{4})/g, (m, h) => "%" + h.slice(2))));
+        const want = ["", "notes", "notes", "timing", "length", "velocity", "gaps"][k];
+        assert.deepStrictEqual(v.cells.slice(1).map((c) => c.kind), [want, want, want, want], "kind " + k);
+    }
+    console.log("core test ok;", lastOf(1)[2]);
+    process.exit(0);
+}
+
+(async () => {
+    const { chromium } = require("playwright");
+    fs.mkdirSync(OUT, { recursive: true });
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ deviceScaleFactor: 2 });
+    page.on("pageerror", (e) => console.error("page error:", e.message));
+    await page.goto("file://" + path.join(__dirname, "render.html"));
+    const setup = { view_cells: ["json(" + JSON.stringify(lastOf(0)[2]) + ")"] };
+    const texts = { src_name: lastOf(3)[2], status: lastOf(1)[2] };
+    const r = await page.evaluate((o) => render(o),
+        { patcher, sources, page: 0, scale: 2, setup, texts, values: { lock_b: 1, amount: 25, change_kind: 0 } });
+    await page.setViewportSize({ width: r.w, height: r.h });
+    await page.locator("#c").screenshot({ path: path.join(OUT, "zijspoor.png") });
+    console.log("zijspoor.png", r.w + "x" + r.h, "jsui:", r.jsui.join(", "));
+    await browser.close();
+})();

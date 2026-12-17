@@ -1,0 +1,440 @@
+// ZIJSPOOR - core (js). Makes four variants of a MIDI clip in Session view; each variant changes only one thing.
+//
+//   GET CLIP   the clip you selected in Session view becomes the source (the original is never changed)
+//   MAKE       writes variants A-D into empty clip slots below the source on the same track
+//              (a variant that is already there is made again, a LOCKED one is kept)
+//   CLEAR      deletes the variants that are not locked
+//   click a cell in the display = play that clip (and select it, so you see it in the clip view)
+//
+// What changes (CHANGE menu): Mix (A = notes, B = timing, C = length, D = gaps), or the same kind for all four.
+// AMOUNT = how many of the notes change.
+// Variants are found again by their name: "<source name> [A]" ... "[D]", on the same track as the source.
+// The source (track, scene, clip name) is stored as one hidden Live parameter, so it is still there when you
+// open the Set again.
+autowatch = 0;
+inlets = 1;
+outlets = 4;
+setinletassist(0, "messages");
+setoutletassist(0, "display data (jsui)");
+setoutletassist(1, "status text");
+setoutletassist(2, "stored state (pattr)");
+setoutletassist(3, "source name text");
+
+var LETTERS = ["A", "B", "C", "D"];
+var CHANGES = ["mix", "notes", "octave", "timing", "length", "velocity", "gaps"];
+var CHNAME = { notes: "notes", octave: "octave", timing: "timing", length: "length", velocity: "velocity", gaps: "gaps" };
+var MIXKINDS = ["notes", "timing", "length", "gaps"];
+var GRID = 0.25;                       // one 16th note, in beats
+
+var change = 0, amount = 0.25, locks = [0, 0, 0, 0];
+var src = null;                        // {t: track index, s: scene index, n: clip name}
+var ready = 0, lastOut = "", lastView = "", tickN = 0;
+
+// ------------------------------------------------------------------ storing (one plain symbol)
+function enc(s) {
+    var out = "", i, c, h;
+    for (i = 0; i < s.length; i++) {
+        c = s.charCodeAt(i);
+        if ((c >= 48 && c <= 58) || (c >= 65 && c <= 91) || c === 93 || (c >= 97 && c <= 122) || c === 45 || c === 46)
+            out += s.charAt(i);
+        else if (c === 44) out += "_x";
+        else if (c === 34) out += "_y";
+        else { h = c.toString(16); while (h.length < 4) h = "0" + h; out += "_" + h; }
+    }
+    return out;
+}
+enc.local = 1;
+function dec(s) {
+    var out = "", i = 0;
+    while (i < s.length) {
+        if (s.charAt(i) === "_") {
+            var k = s.charAt(i + 1);
+            if (k === "x") { out += ","; i += 2; }
+            else if (k === "y") { out += "\""; i += 2; }
+            else { out += String.fromCharCode(parseInt(s.substr(i + 1, 4), 16)); i += 5; }
+        }
+        else { out += s.charAt(i); i++; }
+    }
+    return out;
+}
+dec.local = 1;
+function store() {
+    var s = "zs1" + enc(JSON.stringify({ src: src }));
+    lastOut = s;
+    outlet(2, s);
+}
+store.local = 1;
+function restore(sym) {
+    sym = String(sym);
+    if (sym === lastOut || sym.substr(0, 3) !== "zs1") return;
+    var st;
+    try { st = JSON.parse(dec(sym.substr(3))); } catch (e) { return; }
+    if (st && st.src && st.src.t !== undefined) src = { t: Number(st.src.t), s: Number(st.src.s), n: String(st.src.n || "") };
+    lastOut = sym;
+    if (ready) { findSource(); show(); }
+}
+restore.local = 1;
+
+// ------------------------------------------------------------------ Live API helpers
+var api = null;
+function at(path) {
+    if (!api) api = new LiveAPI(path);
+    else api.path = path;
+    return api;
+}
+at.local = 1;
+function ok(a) { return a.id && Number(a.id) !== 0; }
+ok.local = 1;
+function get1(path, prop) {
+    var a = at(path);
+    if (!ok(a)) return null;
+    var r = a.get(prop);
+    return (r && r.length) ? r[0] : null;
+}
+get1.local = 1;
+function clean(s) { return String(s).replace(/^"|"$/g, ""); }
+clean.local = 1;
+function nameOf(path) {
+    var a = at(path);
+    if (!ok(a)) return "";
+    var r = a.get("name");
+    return clean(r && r.length ? r.join(" ") : "");
+}
+nameOf.local = 1;
+function trackPath(t) { return "live_set tracks " + t; }
+trackPath.local = 1;
+function slotPath(t, s) { return "live_set tracks " + t + " clip_slots " + s; }
+slotPath.local = 1;
+function hasClip(t, s) { return Number(get1(slotPath(t, s), "has_clip")) === 1; }
+hasClip.local = 1;
+function numSlots(t) { return at(trackPath(t)).getcount("clip_slots"); }
+numSlots.local = 1;
+function clipName(t, s) { return nameOf(slotPath(t, s) + " clip"); }
+clipName.local = 1;
+function baseName() { return src && src.n ? src.n : "Clip"; }
+baseName.local = 1;
+function variantName(k) { return baseName() + " [" + LETTERS[k] + "]"; }
+variantName.local = 1;
+
+// notes of one clip: {ls, le, len, notes: [{pitch, start_time, duration, velocity, mute, ...}]}
+function readClip(t, s) {
+    var cp = slotPath(t, s) + " clip", a = at(cp);
+    if (!ok(a)) return null;
+    var len = Number(a.get("length")[0]), ls = Number(a.get("loop_start")[0]), le = Number(a.get("loop_end")[0]);
+    var raw = a.call("get_notes_extended", 0, 128, 0, Math.max(len, le) + 1), notes = [];
+    try { notes = JSON.parse(raw).notes || []; } catch (e) { notes = []; }
+    notes.sort(function (x, y) { return x.start_time - y.start_time || x.pitch - y.pitch; });
+    return { ls: ls, le: le, len: len, notes: notes };
+}
+readClip.local = 1;
+
+// ------------------------------------------------------------------ finding the source and the variants
+function findSource() {
+    if (!src) return 0;
+    var n = at(trackPath(src.t)).id ? numSlots(src.t) : 0;
+    if (!n) { src = null; return 0; }
+    if (src.s < n && hasClip(src.t, src.s) && clipName(src.t, src.s) === src.n) return 1;
+    for (var s = 0; s < n; s++) if (hasClip(src.t, s) && clipName(src.t, s) === src.n) { src.s = s; return 1; }
+    return 0;    // the clip is gone or was renamed: keep the place, show it as missing
+}
+findSource.local = 1;
+function sourceThere() {
+    return src && at(trackPath(src.t)).id && src.s < numSlots(src.t) && hasClip(src.t, src.s) && clipName(src.t, src.s) === src.n;
+}
+sourceThere.local = 1;
+// slot index of each variant, or -1
+function findVariants() {
+    var out = [-1, -1, -1, -1], n = numSlots(src.t), s, nm, k;
+    for (s = 0; s < n; s++) {
+        if (s === src.s || !hasClip(src.t, s)) continue;
+        nm = clipName(src.t, s);
+        for (k = 0; k < 4; k++) if (out[k] < 0 && nm === variantName(k)) out[k] = s;
+    }
+    return out;
+}
+findVariants.local = 1;
+
+// ------------------------------------------------------------------ the changes
+function rnd(n) { return Math.floor(Math.random() * n); }
+rnd.local = 1;
+function copyNote(n) {
+    var c = { pitch: n.pitch, start_time: n.start_time, duration: n.duration, velocity: n.velocity, mute: n.mute ? 1 : 0 };
+    if (n.probability !== undefined) c.probability = n.probability;
+    if (n.velocity_deviation !== undefined) c.velocity_deviation = n.velocity_deviation;
+    if (n.release_velocity !== undefined) c.release_velocity = n.release_velocity;
+    return c;
+}
+copyNote.local = 1;
+function taken(notes, skip, pitch, start) {
+    for (var i = 0; i < notes.length; i++)
+        if (i !== skip && notes[i].pitch === pitch && Math.abs(notes[i].start_time - start) < 0.001) return 1;
+    return 0;
+}
+taken.local = 1;
+// pick how many notes change: AMOUNT of the playing notes, at least one
+function pickOrder(notes) {
+    var idx = [], i, j, t;
+    for (i = 0; i < notes.length; i++) if (!notes[i].mute) idx.push(i);
+    for (i = idx.length - 1; i > 0; i--) { j = rnd(i + 1); t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    return idx;
+}
+pickOrder.local = 1;
+function wrap(x, ls, le) {
+    var L = le - ls;
+    if (L <= 0) return x;
+    while (x < ls) x += L;
+    while (x >= le) x -= L;
+    return Math.round(x * 1000) / 1000;
+}
+wrap.local = 1;
+
+// change one note in place; returns 1 when it really changed
+function changeNote(kind, notes, i, clip, pool) {
+    var n = notes[i], tries, p, k, st, d;
+    if (kind === "notes") {
+        if (pool.length < 2) return changeNote("octave", notes, i, clip, pool);
+        k = pool.indexOf(n.pitch);
+        for (tries = 0; tries < 6; tries++) {
+            var step = (amount > 0.6 ? 1 + rnd(2) : 1) * (Math.random() < 0.5 ? -1 : 1);
+            p = pool[Math.max(0, Math.min(pool.length - 1, k + step))];
+            if (p !== n.pitch && !taken(notes, i, p, n.start_time)) { n.pitch = p; return 1; }
+        }
+        return 0;
+    }
+    if (kind === "octave") {
+        p = n.pitch + (Math.random() < 0.5 ? -12 : 12);
+        if (p < 0 || p > 127) p = n.pitch - (p - n.pitch);
+        if (p < 0 || p > 127 || taken(notes, i, p, n.start_time)) return 0;
+        n.pitch = p;
+        return 1;
+    }
+    if (kind === "timing") {
+        for (tries = 0; tries < 6; tries++) {
+            d = GRID * (amount > 0.6 ? 1 + rnd(2) : 1) * (Math.random() < 0.5 ? -1 : 1);
+            st = wrap(n.start_time + d, clip.ls, clip.le);
+            if (Math.abs(st - n.start_time) > 0.001 && !taken(notes, i, n.pitch, st)) {
+                n.start_time = st;
+                n.duration = Math.min(n.duration, Math.max(GRID / 2, clip.le - st));
+                return 1;
+            }
+        }
+        return 0;
+    }
+    if (kind === "length") {
+        var L = Math.max(GRID, clip.le - clip.ls);
+        d = (n.duration <= GRID * 0.75 || Math.random() < 0.5) ? n.duration * 2 : n.duration / 2;
+        d = Math.max(GRID / 4, Math.min(L, d));
+        if (Math.abs(d - n.duration) < 0.001) d = n.duration / 2;
+        n.duration = Math.round(d * 1000) / 1000;
+        return 1;
+    }
+    if (kind === "velocity") {
+        d = (15 + rnd(30)) * (Math.random() < 0.5 ? -1 : 1);
+        if (n.velocity + d > 127 || n.velocity + d < 1) d = -d;
+        n.velocity = Math.max(1, Math.min(127, Math.round(n.velocity + d)));
+        return 1;
+    }
+    if (kind === "gaps") {
+        n.mute = 1;      // muted, not deleted: you can switch it back on in the clip
+        return 1;
+    }
+    return 0;
+}
+changeNote.local = 1;
+
+function makeNotes(clip, kind) {
+    var notes = [], i, pool = [], seen = {}, order, want, done = 0, playing = 0;
+    for (i = 0; i < clip.notes.length; i++) {
+        notes.push(copyNote(clip.notes[i]));
+        if (!seen[clip.notes[i].pitch]) { seen[clip.notes[i].pitch] = 1; pool.push(clip.notes[i].pitch); }
+        if (!clip.notes[i].mute) playing++;
+    }
+    pool.sort(function (a, b) { return a - b; });
+    order = pickOrder(notes);
+    want = Math.max(1, Math.round(amount * order.length));
+    if (kind === "gaps") want = Math.min(want, playing - 1);     // always keep at least one note playing
+    for (i = 0; i < order.length && done < want; i++) done += changeNote(kind, notes, order[i], clip, pool);
+    return notes;
+}
+makeNotes.local = 1;
+function kindFor(k) { return change === 0 ? MIXKINDS[k] : CHANGES[change]; }
+kindFor.local = 1;
+
+// ------------------------------------------------------------------ display
+function sameNote(a, b) {
+    return a.pitch === b.pitch && Math.abs(a.start_time - b.start_time) < 0.001 && Math.abs(a.duration - b.duration) < 0.001 &&
+        a.velocity === b.velocity && (a.mute ? 1 : 0) === (b.mute ? 1 : 0);
+}
+sameNote.local = 1;
+function short(clip, ref) {
+    var out = [], i, j, n, ch;
+    for (i = 0; i < clip.notes.length; i++) {
+        n = clip.notes[i];
+        ch = 0;
+        if (ref) { ch = 1; for (j = 0; j < ref.notes.length; j++) if (sameNote(n, ref.notes[j])) { ch = 0; break; } }
+        out.push([n.pitch, Math.round(n.start_time * 1000) / 1000, Math.round(n.duration * 1000) / 1000, n.velocity, n.mute ? 1 : 0, ch]);
+    }
+    return out;
+}
+short.local = 1;
+// what a variant changed, worked out by comparing it with the original (one kind per variant)
+function guessKind(v, org) {
+    function keys(c, f) { var a = [], i; for (i = 0; i < c.notes.length; i++) a.push(f(c.notes[i])); return a.sort().join(","); }
+    var tests = [["gaps", function (n) { return n.mute ? 1 : 0; }],
+                 ["velocity", function (n) { return n.velocity; }],
+                 ["timing", function (n) { return Math.round(n.start_time * 1000); }],
+                 ["length", function (n) { return Math.round(n.duration * 1000); }],
+                 ["notes", function (n) { return n.pitch; }]], i;
+    for (i = 0; i < tests.length; i++) if (keys(v, tests[i][1]) !== keys(org, tests[i][1])) return tests[i][0];
+    return "";
+}
+guessKind.local = 1;
+
+function show() {
+    var D = { change: CHANGES[change], locks: locks, cells: [] }, playing = -1;
+    if (!src) {
+        D.msg = "Select a MIDI clip in Session view, then press GET CLIP.";
+        outlet(3, "set", "no clip yet");
+        send(D);
+        return;
+    }
+    if (!sourceThere()) {
+        D.msg = "The source clip \"" + src.n + "\" is gone. Select a clip and press GET CLIP.";
+        outlet(3, "set", "missing: " + src.n);
+        send(D);
+        return;
+    }
+    outlet(3, "set", nameOf(trackPath(src.t)) + ": " + src.n);
+    playing = Number(get1(trackPath(src.t), "playing_slot_index"));
+    var org = readClip(src.t, src.s), vs = findVariants(), k, c;
+    D.ls = org.ls; D.le = org.le;
+    D.cells.push({ label: "ORIGINAL", name: src.n, notes: short(org, null), play: playing === src.s ? 1 : 0,
+                   trig: trig(src.s), there: 1 });
+    for (k = 0; k < 4; k++) {
+        if (vs[k] < 0) { D.cells.push({ label: LETTERS[k], there: 0, kind: kindFor(k) }); continue; }
+        c = readClip(src.t, vs[k]);
+        D.cells.push({ label: LETTERS[k], name: variantName(k), there: 1, notes: short(c, org),
+                       kind: guessKind(c, org), play: playing === vs[k] ? 1 : 0, trig: trig(vs[k]) });
+    }
+    send(D);
+}
+show.local = 1;
+function trig(s) { return Number(get1(slotPath(src.t, s), "is_triggered")) === 1 ? 1 : 0; }
+trig.local = 1;
+function send(D) {
+    var s = enc(JSON.stringify(D));
+    if (s === lastView) return;
+    lastView = s;
+    outlet(0, "json", s);
+}
+send.local = 1;
+function status(s) { outlet(1, "set", s); }
+status.local = 1;
+
+// ------------------------------------------------------------------ messages
+function ready_in() {
+    ready = 1;
+    findSource();
+    show();
+    status(src ? "" : "Tip: hover over a control to read what it does (Info View).");
+}
+function tick() {
+    if (!ready) return;
+    if (++tickN % 2 === 0) show();      // twice a second: playing / waiting to start, and edits you made
+}
+function data(sym) { restore(sym); }
+function changekind(v) { change = Math.max(0, Math.min(CHANGES.length - 1, Math.floor(v))); if (ready) show(); }
+function amt(v) { amount = Math.max(0.01, Math.min(1, Number(v) / 100)); }
+function lock(k, v) { if (k >= 0 && k < 4) locks[k] = v ? 1 : 0; if (ready) show(); }
+
+function grab() {
+    var hv = new LiveAPI("live_set view"), r = hv.get("highlighted_clip_slot"), id = r && r.length > 1 ? Number(r[1]) : 0;
+    if (!id) { status("No clip slot selected. Click a MIDI clip in Session view first."); return; }
+    var sl = new LiveAPI("id " + id), p = String(sl.unquotedpath || sl.path).replace(/"/g, "");
+    var m = p.match(/tracks (\d+) clip_slots (\d+)/);
+    if (!m) { status("Select a clip in a normal track in Session view."); return; }
+    var t = Number(m[1]), s = Number(m[2]);
+    if (!hasClip(t, s)) { status("That clip slot is empty. Select a MIDI clip."); return; }
+    if (Number(get1(slotPath(t, s) + " clip", "is_midi_clip")) !== 1) { status("That is an audio clip. ZIJSPOOR works with MIDI clips."); return; }
+    var nm = clipName(t, s), mm = nm.match(/^(.*) \[([A-D])\]$/), note = "";
+    // a variant selected: use its original when that is still there
+    if (mm) {
+        var n = numSlots(t), q;
+        for (q = 0; q < n; q++) if (hasClip(t, q) && clipName(t, q) === mm[1]) { s = q; nm = mm[1]; note = " (the original of the variant you selected)"; break; }
+    }
+    src = { t: t, s: s, n: nm };
+    store();
+    show();
+    status("Source: " + (nm || "a clip without a name") + note + ". Press MAKE.");
+}
+
+function make() {
+    if (!src || !sourceThere()) { status("Select a MIDI clip in Session view and press GET CLIP first."); show(); return; }
+    var org = readClip(src.t, src.s);
+    if (!org.notes.length) { status("The source clip has no notes."); return; }
+    if (!src.n) {     // give the source a name, so the variants can be found again
+        src.n = "Clip " + (src.s + 1);
+        at(slotPath(src.t, src.s) + " clip").set("name", src.n);
+        store();
+    }
+    var vs = findVariants(), k, made = 0, kept = 0, newScenes = 0, used = {}, s, n;
+    for (k = 0; k < 4; k++) if (vs[k] >= 0) used[vs[k]] = 1;
+    for (k = 0; k < 4; k++) {
+        if (locks[k] && vs[k] >= 0) { kept++; continue; }
+        var target = vs[k];
+        if (target < 0) {      // the next empty slot below the source, else a new scene at the end
+            n = numSlots(src.t);
+            for (s = src.s + 1; s < n; s++) if (!used[s] && !hasClip(src.t, s)) { target = s; break; }
+            if (target < 0) {
+                at("live_set").call("create_scene", -1);
+                newScenes++;
+                target = numSlots(src.t) - 1;
+            }
+        } else {
+            at(slotPath(src.t, target)).call("delete_clip");
+        }
+        used[target] = 1;
+        var from = new LiveAPI(slotPath(src.t, src.s)), to = new LiveAPI(slotPath(src.t, target));
+        from.call("duplicate_clip_to", "id " + to.id);
+        var cp = slotPath(src.t, target) + " clip", c = new LiveAPI(cp);
+        if (!ok(c)) { status("Could not copy the clip into slot " + (target + 1) + "."); continue; }
+        var kind = kindFor(k), notes = makeNotes(org, kind);
+        c.call("remove_notes_extended", 0, 128, 0, Math.max(org.len, org.le) + 1);
+        c.call("add_new_notes", { notes: notes });
+        c.set("name", variantName(k));
+        made++;
+    }
+    lastView = "";
+    show();
+    status("Made " + made + (made === 1 ? " variant" : " variants") + (kept ? ", kept " + kept + " locked" : "") +
+           (newScenes ? ", added " + newScenes + (newScenes === 1 ? " scene" : " scenes") : "") +
+           ". Click a picture to hear it. Ctrl/Cmd+Z undoes.");
+}
+
+function clear() {
+    if (!src || !sourceThere()) { status("No source clip."); return; }
+    var vs = findVariants(), k, n = 0;
+    for (k = 0; k < 4; k++) if (vs[k] >= 0 && !locks[k]) { at(slotPath(src.t, vs[k])).call("delete_clip"); n++; }
+    lastView = "";
+    show();
+    status(n ? "Deleted " + n + (n === 1 ? " variant" : " variants") + (locks.join("") !== "0000" ? " (locked ones kept)" : "") + "." : "Nothing to delete.");
+}
+
+// play cell i (0 = original, 1-4 = A-D) and select it, so it shows in the clip view
+function play(i) {
+    if (!src || !sourceThere()) return;
+    var s = -1;
+    if (i === 0) s = src.s;
+    else { var vs = findVariants(); s = vs[i - 1]; }
+    if (s < 0) { status("Variant " + LETTERS[i - 1] + " is not there yet. Press MAKE."); return; }
+    var sl = new LiveAPI(slotPath(src.t, s));
+    sl.call("fire");
+    new LiveAPI("live_set view").set("highlighted_clip_slot", "id", Number(sl.id));
+    show();
+    status("Playing " + (i === 0 ? "the original" : "variant " + LETTERS[i - 1]) + ".");
+}
+function stop() {
+    if (!src) return;
+    at(trackPath(src.t)).call("stop_all_clips");
+    status("Stopped.");
+}
