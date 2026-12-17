@@ -304,7 +304,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.0.0",
+     "text": "v1.1.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -334,7 +334,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "SOURCE",
+     "text": "1. CLICK A CLIP",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -366,8 +366,8 @@
     "box": {
      "maxclass": "live.text",
      "mode": 1,
-     "text": "GET CLIP",
-     "texton": "GET CLIP",
+     "text": "2. GET CLIP",
+     "texton": "2. GET CLIP",
      "numinlets": 1,
      "numoutlets": 2,
      "outlettype": [
@@ -407,7 +407,7 @@
       }
      },
      "annotation": "Takes the MIDI clip you selected in Session view as the source. The source itself is never changed.",
-     "annotation_name": "GET CLIP",
+     "annotation_name": "2. GET CLIP",
      "id": "obj-15"
     }
    },
@@ -1241,8 +1241,8 @@
     "box": {
      "maxclass": "live.text",
      "mode": 1,
-     "text": "MAKE",
-     "texton": "MAKE",
+     "text": "3. MAKE",
+     "texton": "3. MAKE",
      "numinlets": 1,
      "numoutlets": 2,
      "outlettype": [
@@ -1282,7 +1282,7 @@
       }
      },
      "annotation": "Makes variants A-D of the source clip in the empty clip slots below it (new scenes are added at the end when there is no room). Press again for new tries; locked variants stay. Ctrl/Cmd+Z undoes.",
-     "annotation_name": "MAKE",
+     "annotation_name": "3. MAKE",
      "id": "obj-45",
      "fontsize": 13.0
     }
@@ -1523,7 +1523,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "Click a picture",
+     "text": "4. Click a picture",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1554,7 +1554,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "to play it.",
+     "text": "to listen.",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1585,7 +1585,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "Lock the ones you",
+     "text": "LOCK the ones you",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [

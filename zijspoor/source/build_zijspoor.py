@@ -4,12 +4,13 @@ Usage (from this folder):  python3 build_zijspoor.py ../device/ZIJSPOOR.amxd
 Also writes ZIJSPOOR.maxpat (the same patcher as plain JSON) next to this script, for reading and diffing.
 """
 import json
+import re
 import os
 import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.0"
+VERSION = "v1.1.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -78,18 +79,19 @@ def button(label, rect, var, mode=0, texton=None, info=None):
     """live.text for an action. It is a Live parameter set to Hidden (not stored, not automatable): a live.text
     without a parameter never shows its 'on' look in Live, so the button would not light up.
     info = text shown in Live's Info View when the mouse is over it."""
+    plain = re.sub(r"^\d+\. ", "", label)     # "2. GET CLIP" -> parameter name "Btn Get Clip"
     b = {"maxclass": "live.text", "mode": mode, "text": label, "texton": texton or label,
          "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
          "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 1,
          "saved_attribute_attributes": {"valueof": {
-             "parameter_longname": "Btn " + label.title(), "parameter_shortname": label, "parameter_type": 2,
+             "parameter_longname": "Btn " + plain.title(), "parameter_shortname": plain, "parameter_type": 2,
              "parameter_enum": ["off", "on"], "parameter_mmax": 1.0, "parameter_invisible": 2,
              "parameter_initial_enable": 1, "parameter_initial": [0.0]}}}
     if info:
         b["annotation"] = info
         b["annotation_name"] = label
     i = add(b)
-    paramdict[i] = ["Btn " + label.title(), label, 0]
+    paramdict[i] = ["Btn " + plain.title(), plain, 0]
     if mode == 0:
         b["mode"] = 1
         flash_back(i)
@@ -176,8 +178,8 @@ connect(pdata, 0, core, 0)
 # ------------------------------------------------------------------ left column: source + settings
 comment("ZIJSPOOR", [4.0, 1.0, 90.0, 15.0], size=11.0, color=ORANGE)
 comment(VERSION, [4.0, 16.0, 60.0, 10.0], size=8.0, bold=False, color=DIM)
-comment("SOURCE", [4.0, 30.0, 90.0, 12.0], var="src_head", size=8.5, color=DIM)
-grab_b = button("GET CLIP", [4.0, 43.0, 90.0, 17.0], "btn_grab",
+comment("1. CLICK A CLIP", [4.0, 30.0, 90.0, 12.0], var="src_head", size=8.5, color=DIM)
+grab_b = button("2. GET CLIP", [4.0, 43.0, 90.0, 17.0], "btn_grab",
                 info="Takes the MIDI clip you selected in Session view as the source. The source itself is never changed.")
 on_press(grab_b, core, "grab")
 srcname = comment("no clip yet", [4.0, 61.0, 90.0, 24.0], var="src_name", size=8.5, bold=False, color=TXT)
@@ -240,7 +242,7 @@ stat = comment("", [102.0, 148.0, 462.0, 14.0], var="status", size=8.5, bold=Fal
 connect(core, 1, stat, 0)
 
 # ------------------------------------------------------------------ right column: actions
-make_b = button("MAKE", [572.0, 5.0, 76.0, 60.0], "btn_make",
+make_b = button("3. MAKE", [572.0, 5.0, 76.0, 60.0], "btn_make",
                 info="Makes variants A-D of the source clip in the empty clip slots below it (new scenes are added "
                      "at the end when there is no room). Press again for new tries; locked variants stay. Ctrl/Cmd+Z undoes.")
 for bx in boxes:
@@ -251,7 +253,7 @@ clr_b = button("CLEAR", [572.0, 70.0, 76.0, 17.0], "btn_clear",
                info="Deletes variants A-D that are not locked. The source clip stays.")
 on_press(clr_b, core, "clear")
 # short hint lines (one comment per line, so they look the same everywhere)
-for n_, line_ in enumerate(["Click a picture", "to play it.", "", "Lock the ones you", "like, then press", "MAKE again for", "new tries."]):
+for n_, line_ in enumerate(["4. Click a picture", "to listen.", "", "LOCK the ones you", "like, then press", "MAKE again for", "new tries."]):
     if line_:
         comment(line_, [572.0, 92.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
 

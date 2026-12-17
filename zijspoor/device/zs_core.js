@@ -293,15 +293,18 @@ guessKind.local = 1;
 function show() {
     var D = { change: CHANGES[change], locks: locks, cells: [] }, playing = -1;
     if (!src) {
-        D.msg = "Select a MIDI clip in Session view, then press GET CLIP.";
+        step = 1; D.step = 1;
         outlet(3, "set", "no clip yet");
         send(D);
+        hint();
         return;
     }
     if (!sourceThere()) {
-        D.msg = "The source clip \"" + src.n + "\" is gone. Select a clip and press GET CLIP.";
+        step = 1; D.step = 1;
+        D.msg = "The clip \"" + src.n + "\" is gone or was renamed.";
         outlet(3, "set", "missing: " + src.n);
         send(D);
+        hint();
         return;
     }
     outlet(3, "set", nameOf(trackPath(src.t)) + ": " + src.n);
@@ -316,7 +319,10 @@ function show() {
         D.cells.push({ label: LETTERS[k], name: variantName(k), there: 1, notes: short(c, org),
                        kind: guessKind(c, org), play: playing === vs[k] ? 1 : 0, trig: trig(vs[k]) });
     }
+    step = (vs[0] < 0 && vs[1] < 0 && vs[2] < 0 && vs[3] < 0) ? 3 : 4;
+    D.step = step;
     send(D);
+    hint();
 }
 show.local = 1;
 function trig(s) { return Number(get1(slotPath(src.t, s), "is_triggered")) === 1 ? 1 : 0; }
@@ -328,7 +334,19 @@ function send(D) {
     outlet(0, "json", s);
 }
 send.local = 1;
-function status(s) { outlet(1, "set", s); }
+// The status line shows a message for a few seconds, then always the next step to take.
+var msgT = 0, lastStatus = "", step = 1;
+var STEPS = {
+    1: "Step 1: click a MIDI clip in Session view.  Step 2: press GET CLIP (left).",
+    3: "Step 3: press MAKE (right). Four variants appear in the slots below your clip.",
+    4: "Step 4: click a picture to listen. LOCK the ones you like, press MAKE again for new tries."
+};
+function status(s) { msgT = Date.now(); setStatus(s); }
+status.local = 1;
+function setStatus(s) { if (s !== lastStatus) { lastStatus = s; outlet(1, "set", s); } }
+setStatus.local = 1;
+function hint() { if (Date.now() - msgT > 5000) setStatus(STEPS[step]); }
+hint.local = 1;
 status.local = 1;
 
 // ------------------------------------------------------------------ messages
@@ -336,7 +354,8 @@ function ready_in() {
     ready = 1;
     findSource();
     show();
-    status(src ? "" : "Tip: hover over a control to read what it does (Info View).");
+    msgT = 0;
+    hint();
 }
 function tick() {
     if (!ready) return;
@@ -365,7 +384,7 @@ function grab() {
     src = { t: t, s: s, n: nm };
     store();
     show();
-    status("Source: " + (nm || "a clip without a name") + note + ". Press MAKE.");
+    status("Source: " + (nm || "a clip without a name") + note + ". Now press MAKE (right).");
 }
 
 function make() {

@@ -7,14 +7,18 @@ and hear right away which one works. The original clip is never changed.
 
 ![ZIJSPOOR](images/zijspoor.png)
 
-Version: **v1.0.0** (the version is shown under the name on the device).
+Version: **v1.1.0** (the version is shown under the name on the device).
 
 ## How to use it
 
+The device shows these steps itself until you pick a clip, and the line at the bottom always says what to do next.
+
+![ZIJSPOOR before you pick a clip](images/zijspoor-start.png)
+
 1. Put ZIJSPOOR on any MIDI track (it lets MIDI pass through unchanged).
 2. In **Session view**, click the MIDI clip you want variants of. It can be on any track.
-3. Click **GET CLIP**. The source shows under the button as `track: clip name`.
-4. Click **MAKE**. Variants **A**, **B**, **C** and **D** appear in the empty clip slots below the original,
+3. Click **2. GET CLIP**. The source shows under the button as `track: clip name`.
+4. Click **3. MAKE**. Variants **A**, **B**, **C** and **D** appear in the empty clip slots below the original,
    named `<clip name> [A]` ... `[D]`. When there are not enough empty slots, new scenes are added at the end.
 5. **Click a picture** in the display to play that clip (it is also selected, so you see it in the clip view).
    A cyan frame = playing, an orange frame = waiting to start (Live's launch quantization).
@@ -63,6 +67,7 @@ note range and time, so you can compare them at a glance.
 
 ## Version history
 
+- **v1.1.0**: easier to start: numbered steps on the device, a four-step guide in the display until you pick a clip, and the status line always shows the next step.
 - **v1.0.0**: first version: GET CLIP, MAKE four variants (Mix, other notes, octave, timing, note length, velocity, gaps), AMOUNT, LOCK, CLEAR, click to play.
 
 ## License
