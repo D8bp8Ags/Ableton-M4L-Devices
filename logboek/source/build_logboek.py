@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.4.5"
+VERSION = "v1.5.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -154,7 +154,7 @@ connect(pin, 0, pout, 0)
 connect(pin, 1, pout, 1)
 
 # ------------------------------------------------------------------ core
-core = obj("js lb_core.js", 3, 11)
+core = obj("js lb_core.js", 4, 13)
 
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
@@ -184,7 +184,7 @@ connect(pat, 0, core, 0)
 # ------------------------------------------------------------------ title column
 comment("LOGBOEK", [4.0, 1.0, 70.0, 15.0], size=11.0, color=ORANGE)
 comment(VERSION, [4.0, 16.0, 64.0, 10.0], size=8.0, bold=False, color=DIM)
-comment("Notes, focus\ntimer and\nmixer snap-\nshots, saved\nin your Set.", [4.0, 34.0, 66.0, 70.0],
+comment("Notes, to-do,\nfocus timer,\nmixer snap-\nshots and\nmarkers, all\nsaved in your\nSet.", [4.0, 34.0, 66.0, 96.0],
         size=8.5, bold=False, color=DIM)
 
 # ------------------------------------------------------------------ NOTE + LOG
@@ -213,7 +213,19 @@ connect(core, 1, logv, 0)
 # ------------------------------------------------------------------ FOCUS BLOCK
 panel([358.0, 1.0, 150.0, 165.0], "panel_timer")
 comment("FOCUS BLOCK", [362.0, 3.0, 140.0, 14.0], var="timer_head", size=9.0, color=DIM)
-timerv = view("timer", [362.0, 18.0, 142.0, 104.0])
+timerv = view("timer", [362.0, 18.0, 142.0, 86.0])
+RESTS = ["No break reminder", "Break after 2 blocks", "Break after 3 blocks", "Break after 4 blocks"]
+restmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+                "parameter_enable": 1, "patching_rect": prect(80, 15), "presentation": 1,
+                "presentation_rect": [362.0, 107.0, 142.0, 15.0], "varname": "rest_after",
+                "annotation": "After this many focus blocks in a row, LOGBOEK suggests a real break (about 15 minutes). "
+                              "A pause of 10 minutes or more starts a new row.",
+                "annotation_name": "Break Reminder",
+                "saved_attribute_attributes": {"valueof": {
+                    "parameter_longname": "Break Reminder", "parameter_shortname": "Break",
+                    "parameter_type": 2, "parameter_enum": RESTS, "parameter_mmax": float(len(RESTS) - 1),
+                    "parameter_initial_enable": 1, "parameter_initial": [2.0]}}})
+paramdict[restmenu] = ["Break Reminder", "Break", 0]
 start_b = button("START", [362.0, 126.0, 69.0, 16.0], "btn_start", mode=1, texton="PAUSE",
                  info="Starts or pauses the focus block.")
 reset_b = button("RESET", [435.0, 126.0, 69.0, 16.0], "btn_reset",
@@ -237,6 +249,10 @@ pblock = obj("prepend blocklen", 1, 1)
 connect(blockmenu, 0, pblock, 0)
 connect(pblock, 0, core, 0)
 connect(tdev, 1, blockmenu, 0)
+prest = obj("prepend restafter", 1, 1)
+connect(restmenu, 0, prest, 0)
+connect(prest, 0, core, 0)
+connect(tdev, 1, restmenu, 0)
 connect(timerv, 0, core, 0)   # click on the display = stop the flashing
 
 # BELL: a soft bell through this track when a block is done. Off by default, so nothing ever sounds
@@ -299,11 +315,13 @@ for k, (key, label, ln, d, info) in enumerate(CATS):
     connect(pc, 0, core, 0)
     connect(tdev, 1, sw, 0)
 name = textfield([516.0, 103.0, 254.0, 16.0], "snap_name", 1)
-store_b = button("STORE", [516.0, 123.0, 82.0, 17.0], "btn_store",
+store_b = button("STORE", [516.0, 123.0, 61.0, 17.0], "btn_store",
                  info="Saves the parts that are switched on (MIX ... CLIPS) in the selected slot, with the name typed above.")
-recall_b = button("RECALL", [602.0, 123.0, 82.0, 17.0], "btn_recall",
+recall_b = button("RECALL", [580.0, 123.0, 61.0, 17.0], "btn_recall",
                   info="Puts the selected snapshot back: only the parts it holds that are switched on now.")
-back_b = button("BACK", [688.0, 123.0, 82.0, 17.0], "btn_back",
+ab_b = button("A/B", [644.0, 123.0, 61.0, 17.0], "btn_ab",
+              info="Switches between the last two snapshots you recalled, so you can hear two mixes one after the other.")
+back_b = button("BACK", [708.0, 123.0, 62.0, 17.0], "btn_back",
                 info="Undoes the last RECALL.")
 stat = comment("", [516.0, 145.0, 254.0, 14.0], var="status", size=8.5, bold=False, color=DIM)
 connect(snapv, 0, core, 0)
@@ -324,6 +342,36 @@ connect(t_store, 0, m_store, 0)
 connect(m_store, 0, core, 0)
 on_press(recall_b, core, "recall")
 on_press(back_b, core, "goback")
+on_press(ab_b, core, "abswap")
+
+# ------------------------------------------------------------------ TO DO + MARK
+panel([778.0, 1.0, 230.0, 165.0], "panel_todo")
+comment("TO DO", [782.0, 3.0, 222.0, 14.0], var="todo_head", size=9.0, color=DIM)
+todov = view("tasks", [782.0, 18.0, 222.0, 104.0])
+todo = textfield([782.0, 126.0, 222.0, 16.0], "todo_text", 1)
+add_b = button("+ TASK", [782.0, 146.0, 70.0, 15.0], "btn_addtask",
+               info="Adds the text above to the to-do list (the same as pressing Enter in the field).")
+mark_b = button("MARK", [856.0, 146.0, 70.0, 15.0], "btn_mark",
+                info="Puts a locator in the Arrangement at the play position, named with the text above, and writes it in the log.")
+clr_b = button("CLEAR", [930.0, 146.0, 74.0, 15.0], "btn_cleardone",
+               info="Removes the ticked (done) tasks from the list.")
+connect(core, 11, todov, 0)
+connect(todov, 0, core, 0)
+connect(todo, 0, core, 3)
+connect(core, 12, todo, 0)
+# + TASK and MARK: tell lb_core.js what the text is for, then ask the field for its text
+for btn_, what in ((add_b, "task"), (mark_b, "mark")):
+    s_ = obj("sel 0", 2, 2, ["bang", ""])
+    t_ = obj("t b b", 1, 2, ["bang", "bang"])
+    mw = msg("want " + what)
+    mb = msg("bang")
+    connect(btn_, 0, s_, 0)
+    connect(s_, 1, t_, 0)
+    connect(t_, 1, mw, 0)
+    connect(mw, 0, core, 0)
+    connect(t_, 0, mb, 0)
+    connect(mb, 0, todo, 0)
+on_press(clr_b, core, "cleardone")
 
 # ------------------------------------------------------------------ parameters + patcher
 params = {}
@@ -332,7 +380,7 @@ for i, (ln, sn, _) in paramdict.items():
 params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["-", "-", "-", "-", "-", "-", "-", "-"]}}
 params["inherited_shortname"] = 1
 
-WIDTH = 778.0
+WIDTH = 1012.0
 patcher = {"patcher": {
     "fileversion": 1, "appversion": APPV, "classnamespace": "box",
     "rect": [60.0, 80.0, 1400.0, 900.0], "openrect": [0.0, 0.0, WIDTH, 169.0],

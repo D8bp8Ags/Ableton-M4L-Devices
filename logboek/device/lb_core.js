@@ -3,11 +3,12 @@
 // pattr parameter, runs the focus-block timer and takes / recalls mixer snapshots through the Live API.
 // The three display panels (lb_view.js) only draw what this script sends them.
 autowatch = 0;
-inlets = 3;    // 0 = messages from the device, 1 = note text field, 2 = snapshot name field
-outlets = 11;
-setinletassist(0, "ready, tick, ack, bell, cat, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
+inlets = 4;    // 0 = messages from the device, 1 = note text field, 2 = snapshot name field, 3 = to-do field
+outlets = 13;
+setinletassist(0, "ready, tick, ack, bell, restafter, want, toggletask, deltask, cleardone, abswap, cat, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
 setinletassist(1, "note text field");
 setinletassist(2, "snapshot name field");
+setinletassist(3, "to-do / marker text field");
 setoutletassist(0, "timer view");
 setoutletassist(1, "log view");
 setoutletassist(2, "snapshot view");
@@ -19,15 +20,17 @@ setoutletassist(7, "status line");
 setoutletassist(8, "start button");
 setoutletassist(9, "save dialog (text file location)");
 setoutletassist(10, "bell: 1 = one chime (try-out), 3 = three chimes (block done)");
+setoutletassist(11, "to-do view");
+setoutletassist(12, "to-do text field");
 
-var NSLOT = 8, MAXLOG = 80;
+var NSLOT = 8, MAXLOG = 80, MAXTASK = 20;
 var BLOCKS = [1, 10, 15, 20, 25, 30, 45, 60];   // minutes, same order as the Block menu
 var ORANGE = [0.953, 0.694, 0.4, 1.0], DIM = [0.557, 0.557, 0.557, 1.0];
 
 // everything that is saved in the Set
 var S = emptyState();
 function emptyState() {
-    var s = { v: 1, note: "", noteT: 0, log: [], focus: 0, blocks: 0, snaps: [], txt: "" }, i;
+    var s = { v: 1, note: "", noteT: 0, log: [], focus: 0, blocks: 0, snaps: [], txt: "", tasks: [] }, i;
     for (i = 0; i < NSLOT; i++) s.snaps.push(null);
     return s;
 }
@@ -38,6 +41,7 @@ var ready = 0, restored = 0, lastOut = "";
 var sel = 0, nameField = "";
 var blockMin = 20, remain = 20 * 60, running = 0, lastTick = 0, sessionFocus = 0;
 var alarm = 0;     // block done: the timer flashes until you click it, START or RESET
+var restEvery = 0, streak = 0, lastEnd = 0, restNow = 0;   // break reminder after a number of blocks in a row
 var back = null;   // the mixer as it was just before the last recall (for BACK)
 
 // ------------------------------------------------------------------ storing
@@ -93,6 +97,7 @@ function restore(sym) {
     S.blocks = Number(st.blocks) || 0;
     if (st.snaps) for (var i = 0; i < NSLOT; i++) S.snaps[i] = st.snaps[i] || null;
     if (typeof st.txt === "string") S.txt = st.txt;
+    if (st.tasks && st.tasks.length) S.tasks = st.tasks.slice(0, MAXTASK);
     lastOut = sym;
     restored = 1;
     showAll();
@@ -146,8 +151,9 @@ send.local = 1;
 
 function showTimer() {
     var flash = alarm;
+    var rest = alarm && restNow ? 1 : 0;
     send(0, { remain: Math.max(0, remain), len: blockMin * 60, run: running, flash: flash,
-              session: sessionFocus, total: S.focus, blocks: S.blocks });
+              session: sessionFocus, total: S.focus, blocks: S.blocks, rest: rest });
 }
 showTimer.local = 1;
 function showLog() {
@@ -169,7 +175,7 @@ function showSnaps() {
         s = S.snaps[i];
         cells.push(s ? [s.name, whenShort(s.t), s.tr.length, tagsOf(s)] : null);
     }
-    send(2, { cells: cells, sel: sel, back: back ? 1 : 0 });
+    send(2, { cells: cells, sel: sel, back: back ? 1 : 0, ab: recent.length > 1 ? recent : [] });
 }
 showSnaps.local = 1;
 function showNote() {
@@ -190,7 +196,7 @@ function showName() {
 }
 showName.local = 1;
 function showAll() {
-    showNote(); showLog(); showSnaps(); showName(); showTimer();
+    showNote(); showLog(); showSnaps(); showName(); showTimer(); showTasks();
 }
 showAll.local = 1;
 var noteEdited = 0;
@@ -199,6 +205,9 @@ var noteEdited = 0;
 function ready_in() {
     ready = 1;
     lastTick = Date.now();
+    // Note the opening in the log. It is not stored right away (that would mark the Set as changed every
+    // time you open it): it is saved together with the next real change.
+    if (restored) addLog("open", "Set opened");
     showAll();
     if (!S.note && !S.snaps.join("").length) status("Tip: hover over a button to read what it does (Info View).");
     else status("");
@@ -208,11 +217,13 @@ function text() {
     var a = arrayfromargs(arguments).join(" ");
     if (inlet === 1) noteIn(a);
     else if (inlet === 2) nameIn(a);
+    else if (inlet === 3) todoIn(a);
 }
 function anything() {
     var a = arrayfromargs(messagename, arguments).join(" ");
     if (inlet === 1) { noteIn(a); return; }
     if (inlet === 2) { nameIn(a); return; }
+    if (inlet === 3) { todoIn(a); return; }
     if (messagename.substr(0, 3) === "lb1") restore(messagename);
 }
 
@@ -254,6 +265,8 @@ function blocklen(i) {
 
 function start(v) {
     alarm = 0;
+    restNow = 0;
+    if (v && lastEnd && Date.now() - lastEnd > 10 * 60000) streak = 0;   // you already had a long pause
     if (v && remain <= 0) remain = blockMin * 60;
     running = v ? 1 : 0;
     lastTick = Date.now();
@@ -267,6 +280,7 @@ function reset() {
     running = 0;
     remain = blockMin * 60;
     alarm = 0;
+    restNow = 0;
     outlet(8, "set", 0);
     showTimer();
 }
@@ -286,10 +300,15 @@ function tick() {
             alarm = 1;
             if (bellOn) outlet(10, 3);
             addLog("block", "Focus block done (" + blockMin + " min)");
+            streak++;
+            lastEnd = now;
+            restNow = (restEvery && streak >= restEvery) ? 1 : 0;
+            if (restNow) { streak = 0; addLog("block", "Break suggested after " + restEvery + " blocks"); }
             store();
             outlet(8, "set", 0);
             showLog();
-            status("Block done. Take a break, and write your next step in the note.");
+            status(restNow ? "That was " + restEvery + " blocks in a row: take a real break (about 15 min). Good for your ears."
+                           : "Block done. Take a short break, and write your next step in the note.");
         }
         showTimer();
     } else if (alarm) {
@@ -308,10 +327,16 @@ function bell(v) {
     bellOn = v;
 }
 
+// break reminder: 0 = off, otherwise after this many blocks in a row (a pause of 10 min or more starts a new row)
+function restafter(i) {
+    restEvery = [0, 2, 3, 4][Math.max(0, Math.min(3, Math.round(i)))];
+}
+
 // a click on the timer display stops the flashing
 function ack() {
     if (!alarm) return;
     alarm = 0;
+    restNow = 0;
     showTimer();
 }
 
@@ -551,19 +576,42 @@ function storesnap() {
 
 function recall() {
     if (!ready) return;
-    var snap = S.snaps[sel];
-    if (!snap) { status("Snapshot " + (sel + 1) + " is empty. Press STORE first."); return; }
+    recallSlot(sel, 0);
+}
+
+// A/B: switch between the last two snapshots you recalled, to hear two mixes one after the other
+var recent = [];   // slot numbers, most recent first
+function abswap() {
+    if (!ready) return;
+    if (recent.length < 2 || !S.snaps[recent[1]]) {
+        status("Recall two different snapshots first; then A/B switches between them.");
+        return;
+    }
+    sel = recent[1];
+    showName();
+    recallSlot(sel, 1);
+}
+
+function recallSlot(i, quiet) {
+    var snap = S.snaps[i];
+    if (!snap) { status("Snapshot " + (i + 1) + " is empty. Press STORE first."); return; }
     var c = both(snap);
     if (!c.any) { status("This snapshot has none of the switched-on parts (it has: " + catList(snapCats(snap)) + ")."); return; }
     back = readMixer(c);
     backCats = c;
     var r = applyMixer(snap, c);
-    addLog("recall", "Snapshot " + (sel + 1) + " recalled: " + snap.name);
-    store();
+    if (recent[0] !== i) { recent.unshift(i); if (recent.length > 2) recent.length = 2; }
+    if (!quiet) { addLog("recall", "Snapshot " + (i + 1) + " recalled: " + snap.name); store(); }
     showSnaps(); showLog();
-    status("Recalled " + catList(c) + " on " + r[0] + " tracks" +
-           (r[1] ? ", " + r[1] + " not found (renamed or deleted)." : ". BACK undoes it."));
+    if (quiet) {
+        var other = S.snaps[recent[1]];
+        status("A/B: now " + snap.name + (other ? ". Press A/B again for " + other.name + "." : "."));
+    } else {
+        status("Recalled " + catList(c) + " on " + r[0] + " tracks" +
+               (r[1] ? ", " + r[1] + " not found (renamed or deleted)." : ". BACK undoes it."));
+    }
 }
+recallSlot.local = 1;
 
 var backCats = null;
 function goback() {
@@ -613,6 +661,10 @@ function textLines() {
     L.push("FOCUS");
     L.push("Total focus time " + dur(S.focus) + ", " + S.blocks + (S.blocks === 1 ? " block" : " blocks") + " finished");
     L.push("");
+    L.push("TO DO");
+    if (!S.tasks.length) L.push("-");
+    for (i = 0; i < S.tasks.length; i++) L.push((S.tasks[i][1] ? "[x] " : "[ ] ") + S.tasks[i][0]);
+    L.push("");
     L.push("MIXER SNAPSHOTS");
     for (i = 0; i < NSLOT; i++) {
         s = S.snaps[i];
@@ -641,3 +693,87 @@ function writeText() {
     }
 }
 writeText.local = 1;
+
+// ------------------------------------------------------------------ to-do list + markers
+// One text field: Enter (or + TASK) adds it as a task; MARK puts it as a locator in the Arrangement.
+var intent = "task";
+function want(what) { intent = what; }
+
+function todoIn(t) {
+    t = clean(t);
+    var what = intent;
+    intent = "task";
+    if (what === "mark") { mark(t); return; }
+    if (!t) return;
+    if (S.tasks.length >= MAXTASK) { status("The list is full (" + MAXTASK + "). Remove done tasks first."); return; }
+    S.tasks.push([t.substr(0, 60), 0, Date.now()]);
+    store();
+    outlet(12, "set", "");
+    showTasks();
+    status("Task added.");
+}
+todoIn.local = 1;
+
+function showTasks() {
+    var rows = [], i;
+    for (i = 0; i < S.tasks.length; i++) rows.push([S.tasks[i][0], S.tasks[i][1]]);
+    send(11, { rows: rows });
+}
+showTasks.local = 1;
+
+function toggletask(i) {
+    var t = S.tasks[i];
+    if (!t) return;
+    t[1] = t[1] ? 0 : 1;
+    if (t[1]) addLog("task", "Done: " + t[0]);
+    store();
+    showTasks(); showLog();
+}
+
+function deltask(i) {
+    if (!S.tasks[i]) return;
+    S.tasks.splice(i, 1);
+    store();
+    showTasks();
+}
+
+function cleardone() {
+    var keep = [], i, n = 0;
+    for (i = 0; i < S.tasks.length; i++) { if (S.tasks[i][1]) n++; else keep.push(S.tasks[i]); }
+    if (!n) { status("No ticked tasks to remove."); return; }
+    S.tasks = keep;
+    store();
+    showTasks();
+    status("Removed " + n + (n === 1 ? " done task." : " done tasks."));
+}
+
+// a locator in the Arrangement at the play position, named with the text (also written in the log)
+function cueAt(pos) {
+    var n = at("live_set").getcount("cue_points"), i, ct;
+    for (i = 0; i < n; i++) {
+        ct = getNum("live_set cue_points " + i, "time");
+        if (ct !== null && Math.abs(ct - pos) < 0.001) return i;
+    }
+    return -1;
+}
+cueAt.local = 1;
+function mark(t) {
+    if (!ready) return;
+    var pos = getNum("live_set", "current_song_time"), hit, name = t || "Note";
+    if (pos === null) return;
+    hit = cueAt(pos);
+    if (hit < 0) {
+        at("live_set").call("set_or_delete_cue");     // there is no locator here, so this adds one
+        hit = cueAt(pos);
+    }
+    if (hit < 0) { status("Could not add a locator here."); return; }
+    at("live_set cue_points " + hit).set("name", name);
+    var num = getNum("live_set", "signature_numerator") || 4, den = getNum("live_set", "signature_denominator") || 4;
+    var bpb = num * 4 / den, bar = Math.floor(pos / bpb + 0.0001) + 1, beat = Math.floor(pos - (bar - 1) * bpb + 0.0001) + 1;
+    addLog("mark", "Marker " + bar + "." + beat + ": " + name);
+    store();
+    outlet(12, "set", "");
+    showLog();
+    status("Locator \"" + name + "\" at bar " + bar + "." + beat + " in the Arrangement.");
+}
+mark.local = 1;

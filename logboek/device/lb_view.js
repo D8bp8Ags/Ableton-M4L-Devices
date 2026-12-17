@@ -2,12 +2,13 @@
 //   timer  focus-block ring, time left, focus time of this session and of this Set (click = stop the flashing)
 //   log    the log book: notes, finished blocks and snapshots, newest on top (drag up / down to scroll)
 //   snaps  the 8 mixer snapshot slots (click a slot to select it)
+//   tasks  the to-do list (click the box = done / not done, click x = remove, drag up / down to scroll)
 // Drawing only: everything it shows comes from lb_core.js as "json <encoded text>".
 autowatch = 0;
 inlets = 1;
 outlets = 1;
 setinletassist(0, "json <data from lb_core.js>");
-setoutletassist(0, "select <slot> (snapshot panel), ack (timer panel)");
+setoutletassist(0, "select <slot> (snapshots), ack (timer), toggletask / deltask <n> (to-do)");
 
 mgraphics.init();
 mgraphics.relative_coords = 0;
@@ -21,7 +22,8 @@ var scroll = 0, dragY = -1, dragScroll = 0;
 var BG = [0.094, 0.094, 0.094], CELL = [0.125, 0.125, 0.125], CELLON = [0.212, 0.212, 0.212];
 var TXT = [0.88, 0.88, 0.88], DIM = [0.557, 0.557, 0.557];
 var ORANGE = [0.953, 0.694, 0.4], BLUE = [0.345, 0.753, 0.816];
-var KINDCOL = { note: TXT, block: ORANGE, snap: BLUE, recall: BLUE };
+var GREEN = [0.388, 0.843, 0.365], LIGHTBLUE = [0.725, 0.863, 0.914];
+var KINDCOL = { note: TXT, block: ORANGE, snap: BLUE, recall: BLUE, task: GREEN, mark: LIGHTBLUE, open: DIM };
 
 function dec(s) {
     var out = "", i = 0;
@@ -84,6 +86,7 @@ function paint() {
     g.rectangle(0, 0, sz[0], sz[1]);
     g.fill();
     if (ROLE === "log") paintLog(sz[0], sz[1]);
+    else if (ROLE === "tasks") paintTasks(sz[0], sz[1]);
     else if (ROLE === "snaps") paintSnaps(sz[0], sz[1]);
     else paintTimer(sz[0], sz[1]);
 }
@@ -91,7 +94,7 @@ function paint() {
 // ------------------------------------------------------------------ timer
 function paintTimer(w, h) {
     var g = mgraphics, d = D || { remain: 1200, len: 1200, run: 0, flash: 0, session: 0, total: 0, blocks: 0 };
-    var cx = w / 2, cy = 40, r = 31, a0 = -Math.PI / 2;
+    var cx = w / 2, cy = 32, r = 26, a0 = -Math.PI / 2;
     var done = d.len > 0 ? 1 - d.remain / d.len : 0;
     if (d.flash) {
         var ph = (new Date().getTime() % 1000) / 1000;
@@ -109,11 +112,11 @@ function paintTimer(w, h) {
         g.stroke();
     }
     var sec = Math.ceil(d.remain), t = Math.floor(sec / 60) + ":" + two(sec % 60);
-    txt(t, cx - tw(t, 17, true) / 2, cy + 5, 17, d.run ? TXT : DIM, true);
+    txt(t, cx - tw(t, 15, true) / 2, cy + 4, 15, d.run ? TXT : DIM, true);
     var sub = d.remain <= 0 ? "DONE" : (d.run ? "FOCUS" : (done > 0.001 ? "PAUSED" : "READY"));
-    txt(sub, cx - tw(sub, 8, true) / 2, cy + 17, 8, d.remain <= 0 ? ORANGE : DIM, true);
+    txt(sub, cx - tw(sub, 7, true) / 2, cy + 14, 7, d.remain <= 0 ? ORANGE : DIM, true);
     if (d.flash) {
-        var m1 = "Block done!", m2 = "Click here to stop";
+        var m1 = d.rest ? "Time for a real break" : "Block done!", m2 = "Click here to stop";
         txt(m1, cx - tw(m1, 10, true) / 2, h - 18, 10, ORANGE, true);
         txt(m2, cx - tw(m2, 9) / 2, h - 5, 9, TXT);
         return;
@@ -158,6 +161,39 @@ paintLog.local = 1;
 function g_rect(x, y, w, h) { mgraphics.rectangle(x, y, w, h); mgraphics.fill(); }
 g_rect.local = 1;
 
+// ------------------------------------------------------------------ to-do list
+var TROW = 13, tscroll = 0;
+function paintTasks(w, h) {
+    var g = mgraphics, rows = (D && D.rows) || [], vis = Math.floor(h / TROW), i, y, r, open = 0;
+    var maxs = Math.max(0, rows.length - vis);
+    tscroll = Math.max(0, Math.min(maxs, tscroll));
+    for (i = 0; i < rows.length; i++) if (!rows[i][1]) open++;
+    if (!rows.length) {
+        txt("Type a task below and press Enter,", 4, 14, 9, DIM);
+        txt("for example: finish the break.", 4, 27, 9, DIM);
+        return;
+    }
+    for (i = 0; i < vis && i + tscroll < rows.length; i++) {
+        r = rows[i + tscroll];
+        y = i * TROW;
+        if ((i + tscroll) % 2 === 0) { col(CELL); g_rect(0, y, w, TROW); }
+        col(r[1] ? GREEN : DIM);
+        g.set_line_width(1);
+        g.rectangle(4.5, y + 2.5, 8, 8);
+        if (r[1]) g.fill(); else g.stroke();
+        var t = fit(r[0], w - 34, 9, !r[1]);
+        txt(t, 17, y + 10, 9, r[1] ? DIM : TXT, !r[1]);
+        if (r[1]) { col(DIM); g_rect(17, y + 6, tw(t, 9, false), 1); }
+        txt("x", w - 10, y + 10, 9, DIM, true);
+    }
+    if (maxs) {
+        var bh = Math.max(8, h * vis / rows.length), by = (h - bh) * tscroll / maxs;
+        col(DIM);
+        g_rect(w - 2, by, 2, bh);
+    }
+}
+paintTasks.local = 1;
+
 // ------------------------------------------------------------------ snapshots
 var COLS = 4, ROWS = 2, GAP = 3;
 function cellRect(i, w, h) {
@@ -176,12 +212,17 @@ function paintSnaps(w, h) {
         if (c) { col(BLUE); g.rectangle(r[0], r[1], r[2], 2); g.fill(); }
         txt(String(i + 1), r[0] + 4, r[1] + 12, 9, c ? BLUE : DIM, true);
         if (c) {
-            txt(fit(c[0], r[2] - 20, 9, true), r[0] + 15, r[1] + 12, 9, TXT, true);
+            var abw = (D && D.ab && D.ab.length > 1 && (D.ab[0] === i || D.ab[1] === i)) ? tw(D.ab[0] === i ? "NOW" : "A/B", 7, true) + 4 : 0;
+            txt(fit(c[0], r[2] - 20 - abw, 9, true), r[0] + 15, r[1] + 12, 9, TXT, true);
             var tags = c[3] || "", tagw = tags ? tw(tags, 7, true) + 4 : 0;
             txt(fit(c[1], r[2] - 7 - tagw, 8), r[0] + 4, r[1] + 24, 8, DIM);
             if (tags) txt(tags, r[0] + r[2] - 3 - tagw + 4, r[1] + 24, 7, BLUE, true);
         } else {
             txt("empty", r[0] + 15, r[1] + 12, 8, DIM);
+        }
+        if (D && D.ab && D.ab.length > 1 && (D.ab[0] === i || D.ab[1] === i)) {
+            var ab = D.ab[0] === i ? "NOW" : "A/B";
+            txt(ab, r[0] + r[2] - 3 - tw(ab, 7, true), r[1] + 12, 7, ORANGE, true);
         }
         if (i === sel) {
             col(ORANGE);
@@ -205,11 +246,19 @@ function onclick(x, y) {
         dragY = y; dragScroll = scroll;
     } else if (ROLE === "timer") {
         outlet(0, "ack");
+    } else if (ROLE === "tasks") {
+        var rows = (D && D.rows) || [], k = Math.floor(y / TROW) + tscroll;
+        dragY = y; dragScroll = tscroll; moved = 0;
+        if (k < 0 || k >= rows.length) return;
+        if (x < 16) outlet(0, "toggletask", k);
+        else if (x > sz[0] - 14) outlet(0, "deltask", k);
     }
 }
+var moved = 0;
 function ondrag(x, y, but) {
-    if (ROLE !== "log" || !but) { dragY = -1; return; }
-    if (dragY < 0) { dragY = y; dragScroll = scroll; }
-    scroll = Math.round(dragScroll + (dragY - y) / ROWH);
+    if ((ROLE !== "log" && ROLE !== "tasks") || !but) { dragY = -1; return; }
+    if (dragY < 0) { dragY = y; dragScroll = ROLE === "log" ? scroll : tscroll; }
+    var rh = ROLE === "log" ? ROWH : TROW, v = Math.round(dragScroll + (dragY - y) / rh);
+    if (ROLE === "log") scroll = v; else tscroll = v;
     mgraphics.redraw();
 }
