@@ -294,7 +294,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.4.4",
+     "text": "v1.4.5",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -533,7 +533,24 @@
       14.0
      ],
      "varname": "btn_txt",
-     "parameter_enable": 0,
+     "parameter_enable": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Btn Txt File",
+       "parameter_shortname": "TXT FILE",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_invisible": 2,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
      "annotation": "Choose where LOGBOEK also saves the log book as a plain text file (for example next to your Set). It is updated after every change.",
      "annotation_name": "TXT FILE",
      "id": "obj-18"
@@ -620,7 +637,24 @@
       14.0
      ],
      "varname": "btn_save",
-     "parameter_enable": 0,
+     "parameter_enable": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Btn Save",
+       "parameter_shortname": "SAVE",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_invisible": 2,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
      "annotation": "Saves the note (the same as pressing Enter in the field).",
      "annotation_name": "SAVE",
      "id": "obj-22"
@@ -947,7 +981,24 @@
       16.0
      ],
      "varname": "btn_start",
-     "parameter_enable": 0,
+     "parameter_enable": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Btn Start",
+       "parameter_shortname": "START",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_invisible": 2,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
      "annotation": "Starts or pauses the focus block.",
      "annotation_name": "START",
      "id": "obj-36"
@@ -979,7 +1030,24 @@
       16.0
      ],
      "varname": "btn_reset",
-     "parameter_enable": 0,
+     "parameter_enable": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Btn Reset",
+       "parameter_shortname": "RESET",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_invisible": 2,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
      "annotation": "Stops the block and sets the time back to the full block length.",
      "annotation_name": "RESET",
      "id": "obj-37"
@@ -2083,7 +2151,24 @@
       17.0
      ],
      "varname": "btn_store",
-     "parameter_enable": 0,
+     "parameter_enable": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Btn Store",
+       "parameter_shortname": "STORE",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_invisible": 2,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
      "annotation": "Saves the parts that are switched on (MIX ... CLIPS) in the selected slot, with the name typed above.",
      "annotation_name": "STORE",
      "id": "obj-77"
@@ -2170,7 +2255,24 @@
       17.0
      ],
      "varname": "btn_recall",
-     "parameter_enable": 0,
+     "parameter_enable": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Btn Recall",
+       "parameter_shortname": "RECALL",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_invisible": 2,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
      "annotation": "Puts the selected snapshot back: only the parts it holds that are switched on now.",
      "annotation_name": "RECALL",
      "id": "obj-81"
@@ -2257,7 +2359,24 @@
       17.0
      ],
      "varname": "btn_back",
-     "parameter_enable": 0,
+     "parameter_enable": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Btn Back",
+       "parameter_shortname": "BACK",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_invisible": 2,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
      "annotation": "Undoes the last RECALL.",
      "annotation_name": "BACK",
      "id": "obj-85"
@@ -3898,6 +4017,26 @@
     "Logbook",
     0
    ],
+   "obj-18": [
+    "Btn Txt File",
+    "TXT FILE",
+    0
+   ],
+   "obj-22": [
+    "Btn Save",
+    "SAVE",
+    0
+   ],
+   "obj-36": [
+    "Btn Start",
+    "START",
+    0
+   ],
+   "obj-37": [
+    "Btn Reset",
+    "RESET",
+    0
+   ],
    "obj-41": [
     "Block Length",
     "Block",
@@ -3941,6 +4080,21 @@
    "obj-74": [
     "Snap Clips",
     "CLIPS",
+    0
+   ],
+   "obj-77": [
+    "Btn Store",
+    "STORE",
+    0
+   ],
+   "obj-81": [
+    "Btn Recall",
+    "RECALL",
+    0
+   ],
+   "obj-85": [
+    "Btn Back",
+    "BACK",
     0
    ],
    "parameterbanks": {
