@@ -6,7 +6,7 @@ so when you open the Set again, your note is the first thing you see.
 
 ![LOGBOEK](images/logboek.png)
 
-Version: **v1.4.1** (the version is shown under the name on the device).
+Version: **v1.4.2** (the version is shown under the name on the device).
 
 ## What it does
 
@@ -35,8 +35,10 @@ The location is remembered in the Set. Click **TXT FILE** again to choose anothe
 3. When the block is done, the timer flashes orange until you click it (or press START or RESET), and the log
    gets an entry. Good moment for a break, and to write your next step in the note.
 4. Want to hear it too? Switch on **BELL**: LOGBOEK then plays three soft chimes through its own track when a
-   block is done. BELL is off by default, so nothing sounds in your mix unless you switch it on.
-   Put LOGBOEK on a track you hear (for example the Main track) for the bell.
+   block is done. Switching BELL on plays one chime right away, so you can check that you hear it.
+   BELL is off by default, so nothing sounds in your mix unless you switch it on.
+   The bell sounds on the track LOGBOEK is on: put it on a track you hear, for example the Main track
+   (on a MIDI track it must come after an instrument).
 
 Below the ring: focus time of this session, and total focus time and finished blocks of this Set.
 Total focus time is saved when you pause, reset or finish a block.
@@ -98,6 +100,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
 
 ## Version history
 
+- **v1.4.2**: fixed the bell (it made no sound); switching BELL on plays one chime to try.
 - **v1.4.1**: 1 minute block (for trying out the timer).
 - **v1.4.0**: block done: the timer keeps flashing until you click it; optional BELL (three soft chimes).
 - **v1.3.0**: CLIPS switch: snapshots can remember which clips play and launch them again.
