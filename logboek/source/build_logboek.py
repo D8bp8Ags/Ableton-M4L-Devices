@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.4.3"
+VERSION = "v1.4.4"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -83,7 +83,23 @@ def button(label, rect, var, mode=0, texton=None, info=None):
     if info:
         b["annotation"] = info
         b["annotation_name"] = label
-    return add(b)
+    i = add(b)
+    if mode == 0:
+        b["mode"] = 1
+        flash_back(i)
+    return i
+
+
+def flash_back(btn):
+    """Action buttons are toggles that switch themselves off again after 250 ms, so a click lights the
+    button up long enough to see. (A plain live.text button is only lit while the mouse is held down.)"""
+    s = obj("sel 1", 2, 2, ["bang", ""])
+    d = obj("delay 250", 2, 1, ["bang"])
+    m = msg("set 0")
+    connect(btn, 0, s, 0)
+    connect(s, 0, d, 0)
+    connect(d, 0, m, 0)
+    connect(m, 0, btn, 0)
 
 
 def switch(label, rect, var, longname, initial, info):
