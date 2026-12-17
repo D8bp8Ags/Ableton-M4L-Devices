@@ -304,7 +304,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.2.0",
+     "text": "v1.3.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -590,7 +590,7 @@
       15.0
      ],
      "varname": "change_kind",
-     "annotation": "What changes in the variants. Mix: A gets other notes, B other timing, C other note lengths, D gaps. Or choose one kind for all four. Other notes = notes move to a neighbour note that is already in your clip, so it stays in key. Timing = notes move a 16th earlier or later. Gaps = notes are muted (not deleted).",
+     "annotation": "What changes in the variants. Mix: A gets other notes, B other timing, C other note lengths, D gaps. Or choose one kind for all four. Other notes = notes move to a neighbour note that is already in your clip, so it stays in key. Timing = notes move a 16th earlier or later. Gaps = some notes are taken out of the variant (the original keeps them).",
      "annotation_name": "Change",
      "saved_attribute_attributes": {
       "valueof": {

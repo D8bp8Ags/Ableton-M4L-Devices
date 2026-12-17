@@ -235,7 +235,7 @@ function changeNote(kind, notes, i, clip, pool) {
         return 1;
     }
     if (kind === "gaps") {
-        n.mute = 1;      // muted, not deleted: you can switch it back on in the clip
+        n.gone = 1;      // taken out of the variant (the original still has it)
         return 1;
     }
     return 0;
@@ -254,7 +254,7 @@ function makeNotes(clip, kind) {
     want = Math.max(1, Math.round(amount * order.length));
     if (kind === "gaps") want = Math.min(want, playing - 1);     // always keep at least one note playing
     for (i = 0; i < order.length && done < want; i++) done += changeNote(kind, notes, order[i], clip, pool);
-    return notes;
+    return notes.filter(function (x) { return !x.gone; });
 }
 makeNotes.local = 1;
 function kindFor(k) { return change === 0 ? MIXKINDS[k] : CHANGES[change]; }
@@ -274,12 +274,22 @@ function short(clip, ref) {
         if (ref) { ch = 1; for (j = 0; j < ref.notes.length; j++) if (sameNote(n, ref.notes[j])) { ch = 0; break; } }
         out.push([n.pitch, Math.round(n.start_time * 1000) / 1000, Math.round(n.duration * 1000) / 1000, n.velocity, n.mute ? 1 : 0, ch]);
     }
+    // notes of the original that are missing in the variant (gaps): drawn as orange outlines
+    if (ref) for (j = 0; j < ref.notes.length; j++) {
+        n = ref.notes[j];
+        if (n.mute) continue;
+        var found = 0;
+        for (i = 0; i < clip.notes.length; i++) if (clip.notes[i].pitch === n.pitch && Math.abs(clip.notes[i].start_time - n.start_time) < 0.001) { found = 1; break; }
+        if (!found && clip.notes.length < ref.notes.length)
+            out.push([n.pitch, Math.round(n.start_time * 1000) / 1000, Math.round(n.duration * 1000) / 1000, n.velocity, 1, 1]);
+    }
     return out;
 }
 short.local = 1;
 // what a variant changed, worked out by comparing it with the original (one kind per variant)
 function guessKind(v, org) {
     function keys(c, f) { var a = [], i; for (i = 0; i < c.notes.length; i++) a.push(f(c.notes[i])); return a.sort().join(","); }
+    if (v.notes.length < org.notes.length) return "gaps";
     var tests = [["gaps", function (n) { return n.mute ? 1 : 0; }],
                  ["velocity", function (n) { return n.velocity; }],
                  ["timing", function (n) { return Math.round(n.start_time * 1000); }],

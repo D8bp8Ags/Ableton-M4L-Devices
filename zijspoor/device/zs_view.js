@@ -1,5 +1,5 @@
 // ZIJSPOOR - display (jsui): the original and variants A-D side by side as small note pictures.
-// Notes that a variant changed are drawn in orange, muted notes (gaps) as outlines.
+// Notes that a variant changed are drawn in orange; notes taken out (gaps) as orange outlines, muted notes as outlines.
 // Click a cell = play that clip (sends "play <n>" to zs_core.js; 0 = original, 1-4 = A-D).
 // Drawing only: everything it shows comes from zs_core.js as "json <encoded text>".
 autowatch = 0;
