@@ -4,8 +4,8 @@
 // The three display panels (lb_view.js) only draw what this script sends them.
 autowatch = 0;
 inlets = 3;    // 0 = messages from the device, 1 = note text field, 2 = snapshot name field
-outlets = 9;
-setinletassist(0, "ready, tick, blocklen, start, reset, select, store, recall, back, stored state");
+outlets = 10;
+setinletassist(0, "ready, tick, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
 setinletassist(1, "note text field");
 setinletassist(2, "snapshot name field");
 setoutletassist(0, "timer view");
@@ -17,6 +17,7 @@ setoutletassist(5, "note header");
 setoutletassist(6, "snapshot name field");
 setoutletassist(7, "status line");
 setoutletassist(8, "start button");
+setoutletassist(9, "save dialog (text file location)");
 
 var NSLOT = 8, MAXLOG = 80;
 var BLOCKS = [10, 15, 20, 25, 30, 45, 60];   // minutes, same order as the Block menu
@@ -25,7 +26,7 @@ var ORANGE = [0.953, 0.694, 0.4, 1.0], DIM = [0.557, 0.557, 0.557, 1.0];
 // everything that is saved in the Set
 var S = emptyState();
 function emptyState() {
-    var s = { v: 1, note: "", noteT: 0, log: [], focus: 0, blocks: 0, snaps: [] }, i;
+    var s = { v: 1, note: "", noteT: 0, log: [], focus: 0, blocks: 0, snaps: [], txt: "" }, i;
     for (i = 0; i < NSLOT; i++) s.snaps.push(null);
     return s;
 }
@@ -65,6 +66,7 @@ function store() {
     var s = "lb1" + enc(JSON.stringify(S));
     lastOut = s;
     outlet(3, s);
+    writeText();
 }
 store.local = 1;
 
@@ -80,6 +82,7 @@ function restore(sym) {
     S.focus = Number(st.focus) || 0;
     S.blocks = Number(st.blocks) || 0;
     if (st.snaps) for (var i = 0; i < NSLOT; i++) S.snaps[i] = st.snaps[i] || null;
+    if (typeof st.txt === "string") S.txt = st.txt;
     lastOut = sym;
     restored = 1;
     showAll();
@@ -386,3 +389,69 @@ function goback() {
     showSnaps();
     status("Mixer is back to how it was before the recall.");
 }
+
+// ------------------------------------------------------------------ text file (a readable copy of the log book)
+// TXT FILE asks once where to save it (for example in the project folder, next to the Set).
+// After that the file is rewritten every time the log book changes. The location is saved in the Set.
+function txtfile() {
+    var nm = "LOGBOEK.txt";
+    if (S.txt) nm = S.txt.replace(/^.*[\/:]/, "");
+    outlet(9, "name", nm);
+    outlet(9, "bang");
+}
+
+function txtpath(p) {
+    p = arrayfromargs(arguments).join(" ");
+    if (!p) return;
+    if (!/\.txt$/i.test(p)) p += ".txt";
+    S.txt = p;
+    store();
+    if (fileOk) status("Text file: " + p.replace(/^.*[\/:]/, "") + ". It is updated after every change.");
+}
+
+var fileOk = 0;
+function stamp(t) {
+    if (!t) return "";
+    var d = new Date(t);
+    return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + " " + two(d.getHours()) + ":" + two(d.getMinutes());
+}
+stamp.local = 1;
+function textLines() {
+    var L = [], i, s, e;
+    L.push("LOGBOEK");
+    L.push("Updated " + stamp(Date.now()));
+    L.push("");
+    L.push("NEXT TIME" + (S.noteT ? "  (saved " + stamp(S.noteT) + ")" : ""));
+    L.push(S.note || "-");
+    L.push("");
+    L.push("FOCUS");
+    L.push("Total focus time " + dur(S.focus) + ", " + S.blocks + (S.blocks === 1 ? " block" : " blocks") + " finished");
+    L.push("");
+    L.push("MIXER SNAPSHOTS");
+    for (i = 0; i < NSLOT; i++) {
+        s = S.snaps[i];
+        L.push((i + 1) + "  " + (s ? s.name + "  (" + stamp(s.t) + ", " + (s.tr.length + s.rt.length) + " tracks)" : "-"));
+    }
+    L.push("");
+    L.push("LOG (newest first)");
+    for (i = S.log.length - 1; i >= 0; i--) { e = S.log[i]; L.push(stamp(e.t) + "  " + e.s); }
+    return L;
+}
+textLines.local = 1;
+function writeText() {
+    fileOk = 0;
+    if (!S.txt) return;
+    var f, L, i;
+    try {
+        f = new File(S.txt, "write", "TEXT");
+        if (!f.isopen) { status("Could not write the text file. Press TXT FILE to choose another place."); return; }
+        f.eof = 0;
+        L = textLines();
+        for (i = 0; i < L.length; i++) f.writeline(L[i]);
+        f.close();
+        fileOk = 1;
+    } catch (e) {
+        status("Could not write the text file. Press TXT FILE to choose another place.");
+    }
+}
+writeText.local = 1;

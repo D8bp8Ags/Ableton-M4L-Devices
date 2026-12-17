@@ -1,12 +1,12 @@
 # LOGBOEK
 
 **Where was I?** A small Max for Live audio effect that keeps a log book inside your Live Set:
-a note for next time, a focus-block timer and up to eight mixer snapshots. Everything is saved with the Set,
+a note for next time, a focus-block timer and up to eight mixer snapshots. Everything is saved with the Set (and, if you like, also as a text file),
 so when you open the Set again, your note is the first thing you see.
 
 ![LOGBOEK](images/logboek.png)
 
-Version: **v1.0.0** (the version is shown under the name on the device).
+Version: **v1.1.0** (the version is shown under the name on the device).
 
 ## What it does
 
@@ -19,6 +19,14 @@ Version: **v1.0.0** (the version is shown under the name on the device).
 Every saved note goes into the **LOG** below it, together with finished focus blocks and stored or
 recalled snapshots, newest on top, with date and time. Drag up or down in the log to scroll.
 The log keeps the last 80 entries.
+
+### Text file (optional)
+
+1. Click **TXT FILE** and choose where to save it, for example in the project folder next to your Set.
+2. From then on LOGBOEK rewrites that file after every change: note, focus time, snapshot names and the
+   whole log, as plain text you can open in any text editor.
+
+The location is remembered in the Set. Click **TXT FILE** again to choose another place.
 
 ### Focus block (timer)
 
@@ -68,6 +76,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
 
 ## Version history
 
+- **v1.1.0**: TXT FILE: also writes the log book as a plain text file, in a place you choose.
 - **v1.0.0**: first version: note for next time with log book, focus-block timer, eight mixer snapshots with BACK.
 
 ## License

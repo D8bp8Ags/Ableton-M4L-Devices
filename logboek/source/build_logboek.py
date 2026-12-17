@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.0"
+VERSION = "v1.1.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live theme colours
@@ -112,7 +112,7 @@ connect(pin, 0, pout, 0)
 connect(pin, 1, pout, 1)
 
 # ------------------------------------------------------------------ core
-core = obj("js lb_core.js", 3, 9)
+core = obj("js lb_core.js", 3, 10)
 
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
@@ -149,13 +149,21 @@ comment("Notes, focus\ntimer and\nmixer snap-\nshots, saved\nin your Set.", [4.0
 panel([72.0, 1.0, 282.0, 165.0], "panel_note")
 head = comment("NEXT TIME", [76.0, 3.0, 274.0, 14.0], var="note_head", size=9.0, color=DIM)
 note = textfield([76.0, 18.0, 274.0, 44.0], "note_text", 0)
-comment("Type, then press Enter (or SAVE).", [76.0, 64.0, 200.0, 13.0], var="note_hint", size=8.5, bold=False, color=DIM)
+comment("Type, then press Enter (or SAVE).", [76.0, 64.0, 170.0, 13.0], var="note_hint", size=8.5, bold=False, color=DIM)
+txt_b = button("TXT FILE", [246.0, 64.0, 52.0, 14.0], "btn_txt")
 save_b = button("SAVE", [302.0, 64.0, 48.0, 14.0], "btn_save")
 logv = view("log", [76.0, 81.0, 274.0, 82.0])
 connect(note, 0, core, 1)
 connect(core, 4, note, 0)
 connect(core, 5, head, 0)
 on_press(save_b, note, "bang")
+# TXT FILE: choose where the readable copy goes; lb_core.js rewrites it after every change
+on_press(txt_b, core, "txtfile")
+sdlg = obj("savedialog TEXT", 1, 3, ["", "", "bang"])
+connect(core, 9, sdlg, 0)
+ptxt = obj("prepend txtpath", 1, 1)
+connect(sdlg, 0, ptxt, 0)
+connect(ptxt, 0, core, 0)
 connect(core, 1, logv, 0)
 
 # ------------------------------------------------------------------ FOCUS BLOCK
