@@ -258,6 +258,7 @@ function start(v) {
     running = v ? 1 : 0;
     lastTick = Date.now();
     if (!running) store();           // pausing saves the focus time
+    outlet(8, "set", running);       // START stays lit (PAUSE) while the block runs
     showTimer();
 }
 

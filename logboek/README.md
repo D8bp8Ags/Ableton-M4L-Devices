@@ -6,7 +6,7 @@ so when you open the Set again, your note is the first thing you see.
 
 ![LOGBOEK](images/logboek.png)
 
-Version: **v1.4.3** (the version is shown under the name on the device).
+Version: **v1.4.4** (the version is shown under the name on the device).
 
 ## What it does
 
@@ -100,6 +100,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
 
 ## Version history
 
+- **v1.4.4**: buttons light up when clicked; START stays lit (PAUSE) while a block runs.
 - **v1.4.3**: colours: only Live's own colours, the same as NACHTBUS.
 - **v1.4.2**: fixed the bell (it made no sound); switching BELL on plays one chime to try.
 - **v1.4.1**: 1 minute block (for trying out the timer).
