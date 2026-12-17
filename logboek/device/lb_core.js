@@ -21,7 +21,7 @@ setoutletassist(9, "save dialog (text file location)");
 setoutletassist(10, "bell (block done)");
 
 var NSLOT = 8, MAXLOG = 80;
-var BLOCKS = [10, 15, 20, 25, 30, 45, 60];   // minutes, same order as the Block menu
+var BLOCKS = [1, 10, 15, 20, 25, 30, 45, 60];   // minutes, same order as the Block menu
 var ORANGE = [0.953, 0.694, 0.4, 1.0], DIM = [0.557, 0.557, 0.557, 1.0];
 
 // everything that is saved in the Set

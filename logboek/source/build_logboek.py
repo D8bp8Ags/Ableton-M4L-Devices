@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.4.0"
+VERSION = "v1.4.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live theme colours
@@ -196,14 +196,14 @@ start_b = button("START", [362.0, 126.0, 69.0, 16.0], "btn_start", mode=1, texto
                  info="Starts or pauses the focus block.")
 reset_b = button("RESET", [435.0, 126.0, 69.0, 16.0], "btn_reset",
                  info="Stops the block and sets the time back to the full block length.")
-BLOCKS = ["10 min", "15 min", "20 min", "25 min", "30 min", "45 min", "60 min"]
+BLOCKS = ["1 min", "10 min", "15 min", "20 min", "25 min", "30 min", "45 min", "60 min"]
 blockmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
                  "parameter_enable": 1, "patching_rect": prect(80, 15), "presentation": 1,
                  "presentation_rect": [362.0, 146.0, 96.0, 15.0], "varname": "block_len",
                  "saved_attribute_attributes": {"valueof": {
                      "parameter_longname": "Block Length", "parameter_shortname": "Block",
                      "parameter_type": 2, "parameter_enum": BLOCKS, "parameter_mmax": float(len(BLOCKS) - 1),
-                     "parameter_initial_enable": 1, "parameter_initial": [2.0]}}})
+                     "parameter_initial_enable": 1, "parameter_initial": [3.0]}}})
 paramdict[blockmenu] = ["Block Length", "Block", 0]
 connect(core, 0, timerv, 0)
 pstart = obj("prepend start", 1, 1)

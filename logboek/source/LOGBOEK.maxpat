@@ -294,7 +294,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.4.0",
+     "text": "v1.4.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -906,6 +906,7 @@
        "parameter_shortname": "Block",
        "parameter_type": 2,
        "parameter_enum": [
+        "1 min",
         "10 min",
         "15 min",
         "20 min",
@@ -914,10 +915,10 @@
         "45 min",
         "60 min"
        ],
-       "parameter_mmax": 6.0,
+       "parameter_mmax": 7.0,
        "parameter_initial_enable": 1,
        "parameter_initial": [
-        2.0
+        3.0
        ]
       }
      },
