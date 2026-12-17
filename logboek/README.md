@@ -1,12 +1,12 @@
 # LOGBOEK
 
 **Where was I?** A small Max for Live audio effect that keeps a log book inside your Live Set:
-a note for next time, a to-do list, markers, a focus-block timer and up to eight mixer snapshots. Everything is saved with the Set (and, if you like, also as a text file),
+a note for next time, a to-do list, markers, an idea button, a track status, a focus-block timer and up to eight mixer snapshots. Everything is saved with the Set (and, if you like, also as a text file),
 so when you open the Set again, your note is the first thing you see.
 
 ![LOGBOEK](images/logboek.png)
 
-Version: **v1.5.0** (the version is shown under the name on the device).
+Version: **v1.6.0** (the version is shown under the name on the device).
 
 ## What it does
 
@@ -36,6 +36,15 @@ The location is remembered in the Set. Click **TXT FILE** again to choose anothe
 3. **MARK** puts a locator in the Arrangement at the play position, named with the text in the field
    (or "Note" when the field is empty), and writes it in the log with the bar number. If there is already a locator
    at that spot, it gets the new name.
+
+### Idea button, track status and session summary
+
+- **IDEA** (left): one press writes "Idea at bar 33.1" in the log, with the time. No typing needed.
+  IDEA is a normal Live parameter, so you can map it: press **Cmd+M** (MIDI Map) or **Cmd+K** (Key Map) in Live,
+  click IDEA, press a button on your controller or a key, and leave Map mode again.
+- **STATUS**: where this track is: Idea, Arrange, Mix or Done. A change goes into the log and the text file.
+- **SUMMARY**: writes a summary of this session in the log: focus time, blocks, tasks done, markers, ideas and
+  snapshots. The next time you open the Set, LOGBOEK writes a summary of the session before by itself.
 
 ### Opening the Set
 
@@ -119,6 +128,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
 
 ## Version history
 
+- **v1.6.0**: IDEA button (mappable), track STATUS, session summary (SUMMARY, and automatic for the session before).
 - **v1.5.0**: TO DO list, MARK (locator with a note), A/B between two snapshots, break reminder, "Set opened" in the log.
 - **v1.4.5**: fixed: buttons now really light up in Live (START, RESET, STORE ...).
 - **v1.4.4**: buttons light up when clicked; START stays lit (PAUSE) while a block runs.

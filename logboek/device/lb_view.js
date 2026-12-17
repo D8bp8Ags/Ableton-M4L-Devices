@@ -23,7 +23,8 @@ var BG = [0.094, 0.094, 0.094], CELL = [0.125, 0.125, 0.125], CELLON = [0.212, 0
 var TXT = [0.88, 0.88, 0.88], DIM = [0.557, 0.557, 0.557];
 var ORANGE = [0.953, 0.694, 0.4], BLUE = [0.345, 0.753, 0.816];
 var GREEN = [0.388, 0.843, 0.365], LIGHTBLUE = [0.725, 0.863, 0.914];
-var KINDCOL = { note: TXT, block: ORANGE, snap: BLUE, recall: BLUE, task: GREEN, mark: LIGHTBLUE, open: DIM };
+var KINDCOL = { note: TXT, block: ORANGE, rest: ORANGE, snap: BLUE, recall: BLUE, task: GREEN, mark: LIGHTBLUE,
+                idea: LIGHTBLUE, open: DIM, summary: DIM, status: ORANGE };
 
 function dec(s) {
     var out = "", i = 0;

@@ -5,7 +5,7 @@
 autowatch = 0;
 inlets = 4;    // 0 = messages from the device, 1 = note text field, 2 = snapshot name field, 3 = to-do field
 outlets = 13;
-setinletassist(0, "ready, tick, ack, bell, restafter, want, toggletask, deltask, cleardone, abswap, cat, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
+setinletassist(0, "ready, tick, idea, summary, trackstatus, ack, bell, restafter, want, toggletask, deltask, cleardone, abswap, cat, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
 setinletassist(1, "note text field");
 setinletassist(2, "snapshot name field");
 setinletassist(3, "to-do / marker text field");
@@ -29,8 +29,13 @@ var ORANGE = [0.953, 0.694, 0.4, 1.0], DIM = [0.557, 0.557, 0.557, 1.0];
 
 // everything that is saved in the Set
 var S = emptyState();
+// this session: counted for the session summary (and saved with every change, so the next time the Set opens
+// LOGBOEK can write a summary of the session before)
+var sess = newSession();
+function newSession() { return { start: Date.now(), last: Date.now(), focus: 0, block: 0, task: 0, mark: 0, idea: 0, snap: 0 }; }
+newSession.local = 1;
 function emptyState() {
-    var s = { v: 1, note: "", noteT: 0, log: [], focus: 0, blocks: 0, snaps: [], txt: "", tasks: [] }, i;
+    var s = { v: 1, note: "", noteT: 0, log: [], focus: 0, blocks: 0, snaps: [], txt: "", tasks: [], status: 0, sess: null }, i;
     for (i = 0; i < NSLOT; i++) s.snaps.push(null);
     return s;
 }
@@ -77,6 +82,9 @@ dec.local = 1;
 
 function store() {
     S.focus = Math.round(S.focus);
+    sess.last = Date.now();
+    sess.focus = Math.round(sess.focus);
+    S.sess = sess;
     var s = "lb1" + enc(JSON.stringify(S));
     lastOut = s;
     outlet(3, s);
@@ -98,6 +106,8 @@ function restore(sym) {
     if (st.snaps) for (var i = 0; i < NSLOT; i++) S.snaps[i] = st.snaps[i] || null;
     if (typeof st.txt === "string") S.txt = st.txt;
     if (st.tasks && st.tasks.length) S.tasks = st.tasks.slice(0, MAXTASK);
+    S.status = Number(st.status) || 0;
+    if (st.sess && st.sess.start) S.sess = st.sess;
     lastOut = sym;
     restored = 1;
     showAll();
@@ -137,6 +147,7 @@ function clean(s) { return String(s).replace(/\s+/g, " ").replace(/^ | $/g, "");
 clean.local = 1;
 
 function addLog(kind, text) {
+    if (sess[kind] !== undefined) sess[kind]++;
     S.log.push({ t: Date.now(), k: kind, s: text });
     if (S.log.length > MAXLOG) S.log.splice(0, S.log.length - MAXLOG);
 }
@@ -207,7 +218,10 @@ function ready_in() {
     lastTick = Date.now();
     // Note the opening in the log. It is not stored right away (that would mark the Set as changed every
     // time you open it): it is saved together with the next real change.
-    if (restored) addLog("open", "Set opened");
+    if (restored) {
+        if (S.sess && S.sess.start) addLog("summary", sessionText(S.sess, "Last session"));
+        addLog("open", "Set opened");
+    }
     showAll();
     if (!S.note && !S.snaps.join("").length) status("Tip: hover over a button to read what it does (Info View).");
     else status("");
@@ -292,6 +306,7 @@ function tick() {
     if (running) {
         remain -= dt;
         S.focus += dt;
+        sess.focus += dt;
         sessionFocus += dt;
         if (remain <= 0) {
             remain = 0;
@@ -303,7 +318,7 @@ function tick() {
             streak++;
             lastEnd = now;
             restNow = (restEvery && streak >= restEvery) ? 1 : 0;
-            if (restNow) { streak = 0; addLog("block", "Break suggested after " + restEvery + " blocks"); }
+            if (restNow) { streak = 0; addLog("rest", "Break suggested after " + restEvery + " blocks"); }
             store();
             outlet(8, "set", 0);
             showLog();
@@ -654,6 +669,8 @@ function textLines() {
     var L = [], i, s, e;
     L.push("LOGBOEK");
     L.push("Updated " + stamp(Date.now()));
+    L.push("Track status: " + STATUSNAMES[S.status || 0]);
+    L.push(sessionText(sess, "This session, since"));
     L.push("");
     L.push("NEXT TIME" + (S.noteT ? "  (saved " + stamp(S.noteT) + ")" : ""));
     L.push(S.note || "-");
@@ -777,3 +794,54 @@ function mark(t) {
     status("Locator \"" + name + "\" at bar " + bar + "." + beat + " in the Arrangement.");
 }
 mark.local = 1;
+
+// ------------------------------------------------------------------ idea button, session summary, track status
+// IDEA: one press writes "idea" in the log with the time and the bar. It is a Live parameter, so you can
+// map it to a key or a button on your controller (MIDI Map mode) and press it while playing.
+function idea() {
+    if (!ready) return;
+    var pos = getNum("live_set", "current_song_time"), where = "";
+    if (pos !== null) {
+        var num = getNum("live_set", "signature_numerator") || 4, den = getNum("live_set", "signature_denominator") || 4;
+        var bpb = num * 4 / den, bar = Math.floor(pos / bpb + 0.0001) + 1, beat = Math.floor(pos - (bar - 1) * bpb + 0.0001) + 1;
+        where = " at bar " + bar + "." + beat;
+    }
+    addLog("idea", "Idea" + where);
+    store();
+    showLog();
+    status("Idea written in the log" + where + ".");
+}
+
+function plural(n, one, more) { return n + " " + (n === 1 ? one : more); }
+plural.local = 1;
+function sessionText(x, label) {
+    var parts = [dur(x.focus) + " focus", plural(x.block || 0, "block", "blocks")];
+    if (x.task) parts.push(plural(x.task, "task done", "tasks done"));
+    if (x.mark) parts.push(plural(x.mark, "marker", "markers"));
+    if (x.idea) parts.push(plural(x.idea, "idea", "ideas"));
+    if (x.snap) parts.push(plural(x.snap, "snapshot", "snapshots"));
+    var t = label + " " + when(x.start);
+    var len = (x.last || x.start) - x.start;
+    if (len > 60000) t += " (" + dur(len / 1000) + " open)";
+    return t + ": " + parts.join(", ");
+}
+sessionText.local = 1;
+function summary() {
+    if (!ready) return;
+    var t = sessionText(sess, "This session, since");
+    addLog("summary", t);
+    store();
+    showLog();
+    status(t);
+}
+
+var STATUSNAMES = ["Idea", "Arrange", "Mix", "Done"];
+function trackstatus(i) {
+    i = Math.max(0, Math.min(STATUSNAMES.length - 1, Math.round(i)));
+    if (i === S.status) return;
+    S.status = i;
+    if (!ready) return;           // the menu sending its saved value when the Set opens is not a change
+    addLog("status", "Track status: " + STATUSNAMES[i]);
+    store();
+    showLog();
+}

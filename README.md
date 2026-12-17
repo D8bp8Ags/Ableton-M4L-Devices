@@ -7,7 +7,7 @@ Free Max for Live devices for Ableton Live.
 | Device | Type | Description | Latest |
 |---|---|---|---|
 | [NACHTBUS](nachtbus/) | Instrument + MIDI effect | Dub techno groovebox: six step-sequencer lanes (1–64 steps), its own kick / sub / chord / hats / echo / room engine, master bus and a dancer. NACHTBUS MIDI sends the same sequencer as MIDI to your own instruments. | [v2.10.1](https://github.com/D8bp8Ags/Ableton-M4L-Devices/releases/tag/nachtbus-v2.10.1) |
-| [LOGBOEK](logboek/) | Audio effect | Where was I? A note for next time that greets you when you open the Set, a log book, a to-do list, markers, a focus-block timer with break reminder and eight snapshots (mix, solo, devices, knobs, tempo, crossfader, playing clips) with A/B and BACK. All saved in the Set, and optionally as a text file. | v1.5.0 |
+| [LOGBOEK](logboek/) | Audio effect | Where was I? A note for next time that greets you when you open the Set, a log book, a to-do list, markers, an idea button, track status, session summaries, a focus-block timer with break reminder and eight snapshots (mix, solo, devices, knobs, tempo, crossfader, playing clips) with A/B and BACK. All saved in the Set, and optionally as a text file. | v1.6.0 |
 
 [![NACHTBUS](nachtbus/images/nachtbus-seq.png)](nachtbus/)
 
