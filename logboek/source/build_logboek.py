@@ -9,13 +9,13 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.4.2"
+VERSION = "v1.4.3"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
-# colours: only Live theme colours
+# colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
 ORANGE = [0.953, 0.694, 0.4, 1.0]
 DIM = [0.557, 0.557, 0.557, 1.0]
-TXT = [0.86, 0.86, 0.86, 1.0]
+TXT = [0.88, 0.88, 0.88, 1.0]
 FIELD = [0.094, 0.094, 0.094, 1.0]
 FRAME = [0.27, 0.27, 0.27, 1.0]
 

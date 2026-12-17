@@ -17,9 +17,9 @@ var ROLE = (jsarguments.length > 1) ? String(jsarguments[1]) : "timer";
 var D = null;          // last data from lb_core.js
 var scroll = 0, dragY = -1, dragScroll = 0;
 
-// colours: only Live theme colours (display background, text greys, Live orange, theme blue)
+// colours: only Live's own colours, the same set NACHTBUS uses (display greys, text, Live orange, Live cyan)
 var BG = [0.094, 0.094, 0.094], CELL = [0.125, 0.125, 0.125], CELLON = [0.212, 0.212, 0.212];
-var TXT = [0.86, 0.86, 0.86], DIM = [0.557, 0.557, 0.557], FAINT = [0.33, 0.33, 0.33];
+var TXT = [0.88, 0.88, 0.88], DIM = [0.557, 0.557, 0.557];
 var ORANGE = [0.953, 0.694, 0.4], BLUE = [0.345, 0.753, 0.816];
 var KINDCOL = { note: TXT, block: ORANGE, snap: BLUE, recall: BLUE };
 
@@ -100,7 +100,7 @@ function paintTimer(w, h) {
         g.fill();
     }
     g.set_line_width(5);
-    col(FAINT);
+    col(CELLON);
     g.arc(cx, cy, r, 0, Math.PI * 2);
     g.stroke();
     if (done > 0.001) {
@@ -132,10 +132,10 @@ function paintLog(w, h) {
     scroll = Math.max(0, Math.min(maxs, scroll));
     txt("LOG", 4, 10, 8, DIM, true);
     var info = rows.length ? (rows.length + (rows.length === 1 ? " entry" : " entries") + (maxs ? ", drag to scroll" : "")) : "";
-    txt(info, w - 4 - tw(info, 8), 10, 8, FAINT);
+    txt(info, w - 4 - tw(info, 8), 10, 8, DIM);
     if (!rows.length) {
-        txt("Your notes, focus blocks and snapshots", 4, HEAD + 14, 9, FAINT);
-        txt("are written here, with the date.", 4, HEAD + 27, 9, FAINT);
+        txt("Your notes, focus blocks and snapshots", 4, HEAD + 14, 9, DIM);
+        txt("are written here, with the date.", 4, HEAD + 27, 9, DIM);
         return;
     }
     for (i = 0; i < vis && i + scroll < rows.length; i++) {
@@ -150,7 +150,7 @@ function paintLog(w, h) {
     }
     if (maxs) {   // scroll bar
         var bh = Math.max(8, (h - HEAD) * vis / rows.length), by = HEAD + (h - HEAD - bh) * scroll / maxs;
-        col(FAINT);
+        col(DIM);
         g_rect(w - 3, by, 2, bh);
     }
 }
@@ -174,14 +174,14 @@ function paintSnaps(w, h) {
         g.rectangle(r[0], r[1], r[2], r[3]);
         g.fill();
         if (c) { col(BLUE); g.rectangle(r[0], r[1], r[2], 2); g.fill(); }
-        txt(String(i + 1), r[0] + 4, r[1] + 12, 9, c ? BLUE : FAINT, true);
+        txt(String(i + 1), r[0] + 4, r[1] + 12, 9, c ? BLUE : DIM, true);
         if (c) {
             txt(fit(c[0], r[2] - 20, 9, true), r[0] + 15, r[1] + 12, 9, TXT, true);
             var tags = c[3] || "", tagw = tags ? tw(tags, 7, true) + 4 : 0;
             txt(fit(c[1], r[2] - 7 - tagw, 8), r[0] + 4, r[1] + 24, 8, DIM);
             if (tags) txt(tags, r[0] + r[2] - 3 - tagw + 4, r[1] + 24, 7, BLUE, true);
         } else {
-            txt("empty", r[0] + 15, r[1] + 12, 8, FAINT);
+            txt("empty", r[0] + 15, r[1] + 12, 8, DIM);
         }
         if (i === sel) {
             col(ORANGE);
