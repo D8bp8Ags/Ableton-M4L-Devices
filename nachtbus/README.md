@@ -6,6 +6,8 @@ NACHTBUS is a Max for Live instrument for dub techno. It has six sequencer lanes
 
 Version: shown in small grey text under the device title.
 
+![NACHTBUS, SEQ page](images/nachtbus-seq.png)
+
 ## Download
 
 Get the latest `NACHTBUS-vX.Y.Z.zip` from the [Releases page](https://github.com/D8bp8Ags/Ableton-M4L-Devices/releases?q=nachtbus) and unzip it. The same files are in the [`device/`](device/) folder of this repository.
@@ -77,6 +79,8 @@ Right column: **PAT** (current pattern), bar buttons **1–4** (which bar you se
 
 ### Instrument pages: KICK · SUB · CHORD · HATS · FX
 
+![NACHTBUS, CHORD page](images/nachtbus-chord.png)
+
 Every page has the same layout:
 - **SOUND** (left): the main knobs to play with.
 - **SYNTH** (middle): the deeper sound knobs, always in the same 2 × 4 layout. Top row = the source (pitch, shape, colour, drive). Bottom row = how it develops (attack, envelope/tail, tone, space).
@@ -94,6 +98,8 @@ Useful knobs:
 If a lane is muted, the knobs on its page that only change the internal sound turn grey. Knobs that also change the MIDI output stay active.
 
 ### MASTER
+
+![NACHTBUS, MASTER page](images/nachtbus-master.png)
 
 - **Mix**: Kick, Sub, Chord, Echo, Room, Hats, Master, Ceiling and **LIMIT** (output never goes above Ceiling).
 - **STEMS**: see Separate outputs.
@@ -143,6 +149,8 @@ Besides the main stereo output, NACHTBUS has six extra stereo outputs:
 4. Turn **STEMS** on (MASTER page). Output 1/2 goes silent so you hear nothing twice.
 
 ## NACHTBUS MIDI: every lane on its own track
+
+![NACHTBUS MIDI](images/nachtbus-midi.png)
 
 `NACHTBUS MIDI.amxd` is a MIDI effect with the same sequencer. Each lane is sent as MIDI:
 
@@ -207,6 +215,8 @@ python3 build_midi.py "../device/NACHTBUS MIDI.amxd"
 | `*.genexpr`, `*.maxpat` | Generated output, kept in the repository so changes are easy to compare |
 
 The other `nb_*.js` files in `device/` are written by hand.
+
+The images in [`images/`](images/) are rendered from the device files by [`tools/render_screenshots.js`](tools/) (Node.js + Playwright): it draws the Live controls from the `.maxpat` and runs the device's own `nb_*.js` display code, so no Live is needed. Run `node render_screenshots.js` in `tools/` after a UI change.
 
 ## License
 
