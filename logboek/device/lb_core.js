@@ -5,7 +5,7 @@
 autowatch = 0;
 inlets = 3;    // 0 = messages from the device, 1 = note text field, 2 = snapshot name field
 outlets = 11;
-setinletassist(0, "ready, tick, ack, cat, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
+setinletassist(0, "ready, tick, ack, bell, cat, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
 setinletassist(1, "note text field");
 setinletassist(2, "snapshot name field");
 setoutletassist(0, "timer view");
@@ -18,7 +18,7 @@ setoutletassist(6, "snapshot name field");
 setoutletassist(7, "status line");
 setoutletassist(8, "start button");
 setoutletassist(9, "save dialog (text file location)");
-setoutletassist(10, "bell (block done)");
+setoutletassist(10, "bell: 1 = one chime (try-out), 3 = three chimes (block done)");
 
 var NSLOT = 8, MAXLOG = 80;
 var BLOCKS = [1, 10, 15, 20, 25, 30, 45, 60];   // minutes, same order as the Block menu
@@ -283,7 +283,7 @@ function tick() {
             running = 0;
             S.blocks++;
             alarm = 1;
-            outlet(10, "bang");
+            if (bellOn) outlet(10, 3);
             addLog("block", "Focus block done (" + blockMin + " min)");
             store();
             outlet(8, "set", 0);
@@ -294,6 +294,17 @@ function tick() {
     } else if (alarm) {
         showTimer();      // keeps the flashing going
     }
+}
+
+// BELL switch. Switching it on plays one chime right away, so you hear where the bell will sound.
+var bellOn = 0;
+function bell(v) {
+    v = v ? 1 : 0;
+    if (v && !bellOn && ready) {
+        outlet(10, 1);
+        status("Bell on. Did you hear a chime? If not, check this track's volume, or put LOGBOEK on the Main track.");
+    }
+    bellOn = v;
 }
 
 // a click on the timer display stops the flashing

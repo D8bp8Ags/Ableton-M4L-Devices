@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.4.1"
+VERSION = "v1.4.2"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live theme colours
@@ -220,19 +220,23 @@ connect(timerv, 0, core, 0)   # click on the display = stop the flashing
 # BELL: a soft bell through this track when a block is done. Off by default, so nothing ever sounds
 # in your mix unless you switch it on.
 bell = switch("BELL", [462.0, 146.0, 42.0, 15.0], "timer_bell", "Timer Bell", 0,
-              "When a focus block is done, play a soft bell through this track (three short chimes). Off = silent.")
-bgate = obj("gate 1 0", 2, 1)
-connect(bell, 0, bgate, 0)
+              "When a focus block is done, play a soft bell through this track (three short chimes). Switching it on plays one chime to try. Off = silent.")
+pbell = obj("prepend bell", 1, 1)
+connect(bell, 0, pbell, 0)
+connect(pbell, 0, core, 0)
 connect(tdev, 1, bell, 0)
-connect(core, 10, bgate, 1)
-# three chimes, 700 ms apart: each one a quick rise and a slow fade on two sine tones (A5 and E6)
+# lb_core.js sends 1 (one chime, when you switch BELL on) or 3 (three chimes, block done; only when BELL is on)
+bsel = obj("sel 1 3", 3, 3, ["bang", "bang", ""])
+connect(core, 10, bsel, 0)
 chimes = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
-connect(bgate, 0, chimes, 0)
+connect(bsel, 1, chimes, 0)
 d1 = obj("delay 700", 2, 1, ["bang"])
 d2 = obj("delay 1400", 2, 1, ["bang"])
 connect(chimes, 1, d1, 0)
 connect(chimes, 2, d2, 0)
-strike = msg("0.12 4, 0 1600")
+# line~ takes target/time pairs in one list: rise to 0.12 in 4 ms, then fade to 0 in 1.6 s
+strike = msg("0.12 4 0 1600")
+connect(bsel, 0, strike, 0)
 for src_ in (chimes, d1, d2):
     connect(src_, 0, strike, 0)
 env = obj("line~", 2, 2, ["signal", "bang"])
