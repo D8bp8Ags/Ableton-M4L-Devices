@@ -1,0 +1,33 @@
+
+blep(t, dt) {
+	bx1 = t / dt;
+	bx2 = (t - 1) / dt;
+	return (t < dt) ? (bx1 + bx1 - bx1 * bx1 - 1) : ((t > 1 - dt) ? (bx2 * bx2 + bx2 + bx2 + 1) : 0);
+}
+
+lanepos(n, lnin, dr) {
+	lnn = max(1, floor(lnin + 0.5));
+	fw = n - floor((n + 0.5) / lnn) * lnn;   // +0.5: whole-number division must not come out as 0.9999 in gen~
+	per = max(1, 2 * lnn - 2);
+	pp = n - floor((n + 0.5) / per) * per;
+	pg = (pp < lnn) ? pp : per - pp;
+	return (dr < 0.5) ? fw : ((dr < 1.5) ? (lnn - 1 - fw) : pg);
+}
+
+bitof(m, i) {
+	ba = floor(m / pow(2, i) + 0.000001);
+	return ba - 2 * floor((ba + 0.5) / 2);
+}
+
+degsemi(d, sc) {
+	oc = floor((floor(d + 0.5) + 0.5) / 7);   // +0.5: 7/7 can come out as 0.9999 in gen~ (gave E instead of F# an octave up)
+	di = floor(d + 0.5) - 7 * oc;
+	s1 = (sc > 1.5) ? 1 : 2;
+	s5 = (sc > 0.5 && sc < 1.5) ? 9 : 8;
+	st = (di < 0.5) ? 0 : (di < 1.5) ? s1 : (di < 2.5) ? 3 : (di < 3.5) ? 5 : (di < 4.5) ? 7 : (di < 5.5) ? s5 : 10;
+	return st + 12 * oc;
+}
+
+dbgain(db) {
+	return (db <= -69.9) ? 0 : dbtoa(db);
+}

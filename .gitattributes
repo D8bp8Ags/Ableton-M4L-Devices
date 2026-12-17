@@ -1,0 +1,6 @@
+* text=auto
+*.amxd binary
+*.png binary
+*.mp3 binary
+*.wav binary
+*.zip binary
