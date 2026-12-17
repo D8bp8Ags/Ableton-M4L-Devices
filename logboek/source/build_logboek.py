@@ -1,0 +1,256 @@
+"""Builds LOGBOEK.amxd (Max for Live audio effect) from code.
+
+Usage (from this folder):  python3 build_logboek.py ../device/LOGBOEK.amxd
+Also writes LOGBOEK.maxpat (the same patcher as plain JSON) next to this script, for reading and diffing.
+"""
+import json
+import os
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+VERSION = "v1.0.0"
+APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
+
+# colours: only Live theme colours
+ORANGE = [0.953, 0.694, 0.4, 1.0]
+DIM = [0.557, 0.557, 0.557, 1.0]
+TXT = [0.86, 0.86, 0.86, 1.0]
+FIELD = [0.094, 0.094, 0.094, 1.0]
+FRAME = [0.27, 0.27, 0.27, 1.0]
+
+boxes, lines, paramdict = [], [], {}
+_id = [0]
+_pp = [0]
+
+
+def nid():
+    _id[0] += 1
+    return "obj-%d" % _id[0]
+
+
+def prect(w=120, h=22):
+    i = _pp[0]
+    _pp[0] += 1
+    return [20 + (i % 8) * 170, 20 + (i // 8) * 40, w, h]
+
+
+def add(box):
+    box.setdefault("id", nid())
+    boxes.append({"box": box})
+    return box["id"]
+
+
+def obj(text, ni, no, otypes=None, **kw):
+    b = {"maxclass": "newobj", "text": text, "numinlets": ni, "numoutlets": no,
+         "outlettype": otypes if otypes is not None else [""] * no, "patching_rect": prect()}
+    b.update(kw)
+    return add(b)
+
+
+def msg(text):
+    return add({"maxclass": "message", "text": text, "numinlets": 2, "numoutlets": 1,
+                "outlettype": [""], "patching_rect": prect(80)})
+
+
+def connect(a, ao, b, bi):
+    lines.append({"patchline": {"source": [a, ao], "destination": [b, bi]}})
+
+
+def comment(text, rect, var=None, size=9.5, bold=True, color=None):
+    b = {"maxclass": "comment", "text": text, "numinlets": 1, "numoutlets": 0,
+         "patching_rect": prect(100, 18), "presentation": 1, "presentation_rect": rect,
+         "fontsize": size, "fontface": 1 if bold else 0}
+    if color:
+        b["textcolor"] = color
+    if var:
+        b["varname"] = var
+    return add(b)
+
+
+def panel(rect, var):
+    return add({"maxclass": "panel", "numinlets": 1, "numoutlets": 0, "patching_rect": prect(100, 60),
+                "presentation": 1, "presentation_rect": rect, "background": 1, "varname": var,
+                "bgcolor": [0.15, 0.15, 0.15, 1.0], "border": 1, "rounded": 6, "bordercolor": FRAME})
+
+
+def button(label, rect, var, mode=0, texton=None):
+    """live.text without a Live parameter (an action, nothing to store or automate)"""
+    return add({"maxclass": "live.text", "mode": mode, "text": label, "texton": texton or label,
+                "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
+                "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 0})
+
+
+def on_press(btn, target, message):
+    s = obj("sel 0", 2, 2, ["bang", ""])
+    m = msg(message)
+    connect(btn, 0, s, 0)
+    connect(s, 1, m, 0)
+    connect(m, 0, target, 0)
+    return s
+
+
+def textfield(rect, var, lines_):
+    """textedit: Return sends the text (one symbol). lb_core.js puts stored text back with 'set'."""
+    return add({"maxclass": "textedit", "numinlets": 1, "numoutlets": 4, "outlettype": ["", "int", "", ""],
+                "patching_rect": prect(rect[2], rect[3]), "presentation": 1, "presentation_rect": rect,
+                "varname": var, "parameter_enable": 0, "keymode": 0, "lines": lines_, "wordwrap": 1,
+                "outputmode": 1, "nosymquotes": 1, "tabmode": 0, "fontname": "Arial", "fontsize": 10.0,
+                "bgcolor": FIELD, "textcolor": TXT, "bordercolor": FRAME, "border": 1.0, "rounded": 3.0})
+
+
+def view(role, rect):
+    return add({"maxclass": "jsui", "filename": "lb_view.js", "jsarguments": [role], "numinlets": 1,
+                "numoutlets": 1, "outlettype": [""], "parameter_enable": 0, "patching_rect": prect(rect[2], rect[3]),
+                "presentation": 1, "presentation_rect": rect, "varname": "view_" + role})
+
+
+# ------------------------------------------------------------------ audio passes straight through
+pin = obj("plugin~ 1 2", 2, 2, ["signal", "signal"])
+pout = obj("plugout~ 1 2", 2, 0, [])
+connect(pin, 0, pout, 0)
+connect(pin, 1, pout, 1)
+
+# ------------------------------------------------------------------ core
+core = obj("js lb_core.js", 3, 9)
+
+thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
+tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
+connect(thisdev, 0, tdev, 0)
+mready = msg("ready_in")
+connect(tdev, 0, mready, 0)
+connect(mready, 0, core, 0)
+metro = obj("metro 250", 2, 1, ["bang"])
+mone = msg("1")
+connect(tdev, 2, mone, 0)
+connect(mone, 0, metro, 0)
+mtick = msg("tick")
+connect(metro, 0, mtick, 0)
+connect(mtick, 0, core, 0)
+
+# The whole log book is one hidden Live parameter. A pattr is a newobj, so its Parameter Mode lives in
+# saved_object_attributes; Live then stores the value in the Set and gives it back when the Set opens.
+pat = obj("pattr lb_data", 1, 3, ["", "", ""], varname="lb_data",
+          saved_object_attributes={"parameter_enable": 1, "type": "symbol"},
+          saved_attribute_attributes={"valueof": {"parameter_longname": "Logbook Data", "parameter_shortname": "Logbook",
+                                                  "parameter_type": 3, "parameter_invisible": 1,
+                                                  "parameter_initial_enable": 0}})
+paramdict[pat] = ["Logbook Data", "Logbook", 0]
+connect(core, 3, pat, 0)
+connect(pat, 0, core, 0)
+
+# ------------------------------------------------------------------ title column
+comment("LOGBOEK", [4.0, 1.0, 70.0, 15.0], size=11.0, color=ORANGE)
+comment(VERSION, [4.0, 16.0, 64.0, 10.0], size=8.0, bold=False, color=DIM)
+comment("Notes, focus\ntimer and\nmixer snap-\nshots, saved\nin your Set.", [4.0, 34.0, 66.0, 70.0],
+        size=8.5, bold=False, color=DIM)
+
+# ------------------------------------------------------------------ NOTE + LOG
+panel([72.0, 1.0, 282.0, 165.0], "panel_note")
+head = comment("NEXT TIME", [76.0, 3.0, 274.0, 14.0], var="note_head", size=9.0, color=DIM)
+note = textfield([76.0, 18.0, 274.0, 44.0], "note_text", 0)
+comment("Type, then press Enter (or SAVE).", [76.0, 64.0, 200.0, 13.0], var="note_hint", size=8.5, bold=False, color=DIM)
+save_b = button("SAVE", [302.0, 64.0, 48.0, 14.0], "btn_save")
+logv = view("log", [76.0, 81.0, 274.0, 82.0])
+connect(note, 0, core, 1)
+connect(core, 4, note, 0)
+connect(core, 5, head, 0)
+on_press(save_b, note, "bang")
+connect(core, 1, logv, 0)
+
+# ------------------------------------------------------------------ FOCUS BLOCK
+panel([358.0, 1.0, 150.0, 165.0], "panel_timer")
+comment("FOCUS BLOCK", [362.0, 3.0, 140.0, 14.0], var="timer_head", size=9.0, color=DIM)
+timerv = view("timer", [362.0, 18.0, 142.0, 104.0])
+start_b = button("START", [362.0, 126.0, 69.0, 16.0], "btn_start", mode=1, texton="PAUSE")
+reset_b = button("RESET", [435.0, 126.0, 69.0, 16.0], "btn_reset")
+BLOCKS = ["10 min", "15 min", "20 min", "25 min", "30 min", "45 min", "60 min"]
+blockmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+                 "parameter_enable": 1, "patching_rect": prect(80, 15), "presentation": 1,
+                 "presentation_rect": [362.0, 146.0, 142.0, 15.0], "varname": "block_len",
+                 "saved_attribute_attributes": {"valueof": {
+                     "parameter_longname": "Block Length", "parameter_shortname": "Block",
+                     "parameter_type": 2, "parameter_enum": BLOCKS, "parameter_mmax": float(len(BLOCKS) - 1),
+                     "parameter_initial_enable": 1, "parameter_initial": [2.0]}}})
+paramdict[blockmenu] = ["Block Length", "Block", 0]
+connect(core, 0, timerv, 0)
+pstart = obj("prepend start", 1, 1)
+connect(start_b, 0, pstart, 0)
+connect(pstart, 0, core, 0)
+on_press(reset_b, core, "reset")
+connect(core, 8, start_b, 0)
+pblock = obj("prepend blocklen", 1, 1)
+connect(blockmenu, 0, pblock, 0)
+connect(pblock, 0, core, 0)
+connect(tdev, 1, blockmenu, 0)
+
+# ------------------------------------------------------------------ MIXER SNAPSHOTS
+panel([512.0, 1.0, 262.0, 165.0], "panel_snaps")
+comment("MIXER SNAPSHOTS", [516.0, 3.0, 254.0, 14.0], var="snaps_head", size=9.0, color=DIM)
+snapv = view("snaps", [516.0, 18.0, 254.0, 82.0])
+name = textfield([516.0, 104.0, 254.0, 16.0], "snap_name", 1)
+store_b = button("STORE", [516.0, 124.0, 82.0, 18.0], "btn_store")
+recall_b = button("RECALL", [602.0, 124.0, 82.0, 18.0], "btn_recall")
+back_b = button("BACK", [688.0, 124.0, 82.0, 18.0], "btn_back")
+stat = comment("", [516.0, 146.0, 254.0, 14.0], var="status", size=8.5, bold=False, color=DIM)
+connect(snapv, 0, core, 0)
+connect(core, 2, snapv, 0)
+connect(name, 0, core, 2)
+connect(core, 6, name, 0)
+connect(core, 7, stat, 0)
+# STORE: first ask the name field for its text (also when Enter was not pressed), then store
+s_store = obj("sel 0", 2, 2, ["bang", ""])
+t_store = obj("t b b", 1, 2, ["bang", "bang"])
+m_nbang = msg("bang")
+m_store = msg("storesnap")
+connect(store_b, 0, s_store, 0)
+connect(s_store, 1, t_store, 0)
+connect(t_store, 1, m_nbang, 0)
+connect(m_nbang, 0, name, 0)
+connect(t_store, 0, m_store, 0)
+connect(m_store, 0, core, 0)
+on_press(recall_b, core, "recall")
+on_press(back_b, core, "goback")
+
+# ------------------------------------------------------------------ parameters + patcher
+params = {}
+for i, (ln, sn, _) in paramdict.items():
+    params[i] = [ln, sn, 0]
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["-", "-", "-", "-", "-", "-", "-", "-"]}}
+params["inherited_shortname"] = 1
+
+WIDTH = 778.0
+patcher = {"patcher": {
+    "fileversion": 1, "appversion": APPV, "classnamespace": "box",
+    "rect": [60.0, 80.0, 1400.0, 900.0], "openrect": [0.0, 0.0, WIDTH, 169.0],
+    "bglocked": 0, "openinpresentation": 1, "default_fontsize": 10.0, "default_fontface": 0,
+    "default_fontname": "Arial Bold", "gridonopen": 1, "gridsize": [8.0, 8.0], "gridsnaponopen": 1,
+    "objectsnaponopen": 1, "statusbarvisible": 2, "toolbarvisible": 1, "lefttoolbarpinned": 0,
+    "toptoolbarpinned": 0, "righttoolbarpinned": 0, "bottomtoolbarpinned": 0, "toolbars_unpinned_last_save": 0,
+    "tallnewobj": 0, "boxanimatetime": 500, "enablehscroll": 1, "enablevscroll": 1,
+    "devicewidth": WIDTH, "description": "LOGBOEK - session notes, focus timer and mixer snapshots",
+    "digest": "", "tags": "", "style": "", "subpatcher_template": "", "assistshowspatchername": 0,
+    "boxes": boxes, "lines": lines, "parameters": params,
+    "dependency_cache": [
+        {"name": "lb_core.js", "bootpath": "", "patcherrelativepath": ".", "type": "TEXT", "implicit": 1},
+        {"name": "lb_view.js", "bootpath": "", "patcherrelativepath": ".", "type": "TEXT", "implicit": 1}],
+    "project": {"version": 1, "creationdate": 3590052493, "modificationdate": 3590052493,
+                "viewrect": [0.0, 0.0, 300.0, 500.0], "autoorganize": 1, "hideprojectwindow": 1,
+                "showdependencies": 1, "autolocalize": 0, "contents": {"patchers": {}}, "layout": {},
+                "searchpath": {}, "detailsvisible": 0, "amxdtype": 1633771873, "readonly": 0, "devpathtype": 0,
+                "devpath": ".", "sortmode": 0, "viewmode": 0, "includepackages": 0},
+    "latency": 0, "is_mpe": 0, "minimum_live_version": "", "minimum_max_version": "",
+    "platform_compatibility": 0, "autosave": 0}}
+
+if __name__ == "__main__":
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "device", "LOGBOEK.amxd")
+    text = json.dumps(patcher, indent=1)
+    data = text.encode("utf-8") + b"\n\x00"
+    with open(out, "wb") as f:
+        f.write(b"ampf" + struct.pack("<I", 4) + b"aaaa")     # aaaa = audio effect
+        f.write(b"meta" + struct.pack("<I", 4) + struct.pack("<I", 0))
+        f.write(b"ptch" + struct.pack("<I", len(data)))
+        f.write(data)
+    with open(os.path.join(HERE, "LOGBOEK.maxpat"), "w") as f:
+        f.write(text)
+    print("LOGBOEK", VERSION, "boxes", len(boxes), "lines", len(lines), "params", len(paramdict))
