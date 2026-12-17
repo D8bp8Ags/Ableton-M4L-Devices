@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.4.4"
+VERSION = "v1.4.5"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -75,15 +75,21 @@ def panel(rect, var):
 
 
 def button(label, rect, var, mode=0, texton=None, info=None):
-    """live.text without a Live parameter (an action, nothing to store or automate).
+    """live.text for an action. It is a Live parameter set to Hidden (not stored, not automatable): a live.text
+    without a parameter never shows its 'on' look in Live, so the button would not light up.
     info = text shown in Live's Info View when the mouse is over it."""
     b = {"maxclass": "live.text", "mode": mode, "text": label, "texton": texton or label,
          "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
-         "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 0}
+         "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 1,
+         "saved_attribute_attributes": {"valueof": {
+             "parameter_longname": "Btn " + label.title(), "parameter_shortname": label, "parameter_type": 2,
+             "parameter_enum": ["off", "on"], "parameter_mmax": 1.0, "parameter_invisible": 2,
+             "parameter_initial_enable": 1, "parameter_initial": [0.0]}}}
     if info:
         b["annotation"] = info
         b["annotation_name"] = label
     i = add(b)
+    paramdict[i] = ["Btn " + label.title(), label, 0]
     if mode == 0:
         b["mode"] = 1
         flash_back(i)
