@@ -8,6 +8,8 @@ Free Max for Live devices for Ableton Live.
 |---|---|---|---|
 | [NACHTBUS](nachtbus/) | Instrument + MIDI effect | Dub techno groovebox: six step-sequencer lanes (1–64 steps), its own kick / sub / chord / hats / echo / room engine, master bus and a dancer. NACHTBUS MIDI sends the same sequencer as MIDI to your own instruments. | [v2.10.1](https://github.com/D8bp8Ags/Ableton-M4L-Devices/releases/tag/nachtbus-v2.10.1) |
 
+[![NACHTBUS](nachtbus/images/nachtbus-seq.png)](nachtbus/)
+
 ## Download and install
 
 1. Open [Releases](https://github.com/D8bp8Ags/Ableton-M4L-Devices/releases) and download the zip of the device you want.
@@ -22,7 +24,9 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live. macOS and Wi
 <device>/
   README.md     manual and version history
   device/       the files you install (.amxd + scripts)
+  images/       screenshots used in the README
   source/       build scripts and generated sources
+  tools/        helper scripts (for example rendering the screenshots)
 ```
 
 Releases are tagged per device and version, for example `nachtbus-v2.10.1`.
