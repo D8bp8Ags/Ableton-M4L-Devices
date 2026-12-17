@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.5.0"
+VERSION = "v1.6.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -184,8 +184,43 @@ connect(pat, 0, core, 0)
 # ------------------------------------------------------------------ title column
 comment("LOGBOEK", [4.0, 1.0, 70.0, 15.0], size=11.0, color=ORANGE)
 comment(VERSION, [4.0, 16.0, 64.0, 10.0], size=8.0, bold=False, color=DIM)
-comment("Notes, to-do,\nfocus timer,\nmixer snap-\nshots and\nmarkers, all\nsaved in your\nSet.", [4.0, 34.0, 66.0, 96.0],
-        size=8.5, bold=False, color=DIM)
+# track status (saved with the Set, also in the text file)
+comment("STATUS", [4.0, 31.0, 64.0, 12.0], var="status_head", size=8.5, color=DIM)
+STATUSES = ["Idea", "Arrange", "Mix", "Done"]
+statmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+                "parameter_enable": 1, "patching_rect": prect(64, 15), "presentation": 1,
+                "presentation_rect": [4.0, 44.0, 64.0, 15.0], "varname": "track_status",
+                "annotation": "Where this track is: Idea, Arrange, Mix or Done. Changes go into the log and the text file.",
+                "annotation_name": "Track Status",
+                "saved_attribute_attributes": {"valueof": {
+                    "parameter_longname": "Track Status", "parameter_shortname": "Status",
+                    "parameter_type": 2, "parameter_enum": STATUSES, "parameter_mmax": float(len(STATUSES) - 1),
+                    "parameter_initial_enable": 1, "parameter_initial": [0.0]}}})
+paramdict[statmenu] = ["Track Status", "Status", 0]
+pstat = obj("prepend trackstatus", 1, 1)
+connect(statmenu, 0, pstat, 0)
+connect(pstat, 0, core, 0)
+connect(tdev, 1, statmenu, 0)
+
+# IDEA: a visible Live parameter, so it can be MIDI- or key-mapped
+idea_b = add({"maxclass": "live.text", "mode": 1, "text": "IDEA", "texton": "IDEA",
+              "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
+              "presentation": 1, "presentation_rect": [4.0, 68.0, 64.0, 40.0], "varname": "btn_idea",
+              "parameter_enable": 1, "fontsize": 11.0,
+              "annotation": "Writes 'idea' in the log with the time and the bar, without typing. "
+                            "Map it to a key or a controller button (MIDI Map mode) to use it while you play.",
+              "annotation_name": "Idea",
+              "saved_attribute_attributes": {"valueof": {
+                  "parameter_longname": "Idea", "parameter_shortname": "Idea", "parameter_type": 2,
+                  "parameter_enum": ["off", "on"], "parameter_mmax": 1.0,
+                  "parameter_initial_enable": 1, "parameter_initial": [0.0]}}})
+paramdict[idea_b] = ["Idea", "Idea", 0]
+flash_back(idea_b)
+on_press(idea_b, core, "idea")
+sum_b = button("SUMMARY", [4.0, 112.0, 64.0, 16.0], "btn_summary",
+               info="Writes a summary of this session in the log: focus time, blocks, tasks done, markers, ideas. "
+                    "The next time you open the Set, LOGBOEK also writes a summary of the session before.")
+on_press(sum_b, core, "summary")
 
 # ------------------------------------------------------------------ NOTE + LOG
 panel([72.0, 1.0, 282.0, 165.0], "panel_note")
