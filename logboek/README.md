@@ -6,7 +6,7 @@ so when you open the Set again, your note is the first thing you see.
 
 ![LOGBOEK](images/logboek.png)
 
-Version: **v1.2.0** (the version is shown under the name on the device).
+Version: **v1.3.0** (the version is shown under the name on the device).
 
 ## What it does
 
@@ -51,8 +51,9 @@ Total focus time is saved when you pause, reset or finish a block.
    | **KNOBS** | every control of those devices (can be a lot of data) | off |
    | **TEMPO** | the song tempo | off |
    | **XFADE** | the crossfader and the A/B assignment of every track | off |
+   | **CLIPS** | which Session clip plays on every track, or that the track is stopped | off |
 
-3. Click **STORE**. The slot shows the time and letters for what it holds (M, S, D, K, T, X).
+3. Click **STORE**. The slot shows the time and letters for what it holds (M, S, D, K, T, X, C).
 4. Click a slot and **RECALL** to put it back. Only the parts that the snapshot holds **and** that are switched
    on now are put back, so you can, for example, recall only the volumes of a snapshot that also has devices.
 5. Didn't like it? **BACK** returns everything to how it was just before the recall.
@@ -60,6 +61,10 @@ Total focus time is saved when you pause, reset or finish a block.
 Tracks are found by name, so you can move tracks around. Renamed or deleted tracks are skipped;
 the status line tells you how many. Tracks added later are left alone. Devices are matched by position and name
 on their track; a device that was replaced or moved is left alone. LOGBOEK never changes itself.
+
+KNOBS saves every control a device shows to Live, also menus and switches (for example a pattern choice).
+CLIPS launches the clips again with Live's launch quantization, like pressing them yourself; a clip is only
+launched when its slot still holds a clip with the same name. Group tracks are skipped.
 
 Hover over any button to read what it does in Live's Info View.
 
@@ -90,6 +95,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
 
 ## Version history
 
+- **v1.3.0**: CLIPS switch: snapshots can remember which clips play and launch them again.
 - **v1.2.0**: snapshots can also hold solo, devices on/off, device knobs, tempo and crossfader (switches MIX ... XFADE); Info View texts on all buttons.
 - **v1.1.0**: TXT FILE: also writes the log book as a plain text file, in a place you choose.
 - **v1.0.0**: first version: note for next time with log book, focus-block timer, eight mixer snapshots with BACK.

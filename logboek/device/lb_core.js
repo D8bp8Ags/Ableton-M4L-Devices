@@ -154,9 +154,9 @@ function showLog() {
     send(1, { rows: rows });
 }
 showLog.local = 1;
-// short letters for what a snapshot holds: M mix, S solo, D devices on/off, K knobs, T tempo, X crossfader
+// short letters for what a snapshot holds: M mix, S solo, D devices on/off, K knobs, T tempo, X crossfader, C clips
 function tagsOf(snap) {
-    var sc = snap.c || { mix: 1 }, L = { mix: "M", solo: "S", dev: "D", knobs: "K", tempo: "T", xfade: "X" }, out = "", k;
+    var sc = snap.c || { mix: 1 }, L = { mix: "M", solo: "S", dev: "D", knobs: "K", tempo: "T", xfade: "X", clips: "C" }, out = "", k;
     for (k in L) if (sc[k]) out += L[k];
     return out;
 }
@@ -301,11 +301,12 @@ function tick() {
 //   knobs every control of those devices (can be a lot of data: off by default)
 //   tempo the song tempo
 //   xfade the crossfader and each track's A / B assignment
+//   clips which Session clip plays on each track (or that the track is stopped); RECALL launches them again
 // STORE saves only the switched-on categories. RECALL puts back what the snapshot has AND is switched on,
 // so you can, for example, recall only the volumes of a snapshot that also holds device settings.
-var CATS = ["mix", "solo", "dev", "knobs", "tempo", "xfade"];
-var CATNAME = { mix: "mix", solo: "solo", dev: "devices on/off", knobs: "device knobs", tempo: "tempo", xfade: "crossfader" };
-var cats = { mix: 1, solo: 1, dev: 1, knobs: 0, tempo: 0, xfade: 0 };
+var CATS = ["mix", "solo", "dev", "knobs", "tempo", "xfade", "clips"];
+var CATNAME = { mix: "mix", solo: "solo", dev: "devices on/off", knobs: "device knobs", tempo: "tempo", xfade: "crossfader", clips: "playing clips" };
+var cats = { mix: 1, solo: 1, dev: 1, knobs: 0, tempo: 0, xfade: 0, clips: 0 };
 function cat(name, v) {
     if (cats[name] === undefined) return;
     cats[name] = v ? 1 : 0;
@@ -389,9 +390,9 @@ function writeDevices(base, list, c) {
 }
 writeDevices.local = 1;
 
-// one track: [name, volume, pan, mute, [sends], solo, crossfade A/B, [devices]] (null = not saved)
+// one track: [name, volume, pan, mute, [sends], solo, crossfade A/B, [devices], [clip slot, clip name]] (null = not saved)
 function readTrack(base, isMain, c) {
-    var md = base + " mixer_device", sends = [], k, ns, t = [nameOf(base), null, null, null, null, null, null, null];
+    var md = base + " mixer_device", sends = [], k, ns, t = [nameOf(base), null, null, null, null, null, null, null, null];
     if (c.mix) {
         t[1] = getNum(md + " volume", "value");
         t[2] = getNum(md + " panning", "value");
@@ -405,6 +406,10 @@ function readTrack(base, isMain, c) {
     if (c.solo && !isMain) t[5] = getNum(base, "solo");
     if (c.xfade && !isMain) t[6] = getNum(md, "crossfade_assign");
     if (c.dev || c.knobs) t[7] = readDevices(base, c);
+    if (c.clips && !isMain && !isGroup(base)) {
+        var ps = getNum(base, "playing_slot_index");
+        t[8] = (ps !== null && ps >= 0) ? [ps, nameOf(base + " clip_slots " + ps + " clip")] : [-1, ""];
+    }
     return t;
 }
 readTrack.local = 1;
@@ -425,7 +430,26 @@ function writeTrack(base, t, isMain, c) {
     if (c.solo && !isMain && differs(base, "solo", t[5])) setNum(base, "solo", t[5]);
     if (c.xfade && !isMain && differs(md, "crossfade_assign", t[6])) setNum(md, "crossfade_assign", t[6]);
     if ((c.dev || c.knobs) && t[7]) writeDevices(base, t[7], c);
+    if (c.clips && !isMain && t[8] && !isGroup(base)) writeClip(base, t[8]);
 }
+
+// group tracks are skipped: launching a group slot would launch every track in the group
+function isGroup(base) { return getNum(base, "is_foldable") === 1; }
+isGroup.local = 1;
+// launch the saved clip again (only if that slot still holds a clip with the same name), or stop the track.
+// Launching follows Live's launch quantization, like pressing the clip yourself.
+function writeClip(base, cl) {
+    var now = getNum(base, "playing_slot_index");
+    if (cl[0] >= 0) {
+        if (now === cl[0]) return;
+        var sp = base + " clip_slots " + cl[0];
+        if (getNum(sp, "has_clip") !== 1 || nameOf(sp + " clip") !== cl[1]) return;
+        at(sp).call("fire");
+    } else if (now !== null && now >= 0) {
+        at(base).call("stop_all_clips");
+    }
+}
+writeClip.local = 1;
 writeTrack.local = 1;
 
 function readMixer(c) {
@@ -493,7 +517,7 @@ function storesnap() {
     if (!ready) return;
     var c = {}, i, any = 0;
     for (i = 0; i < CATS.length; i++) { c[CATS[i]] = cats[CATS[i]]; any += cats[CATS[i]]; }
-    if (!any) { status("Switch on at least one of MIX ... XFADE first."); return; }
+    if (!any) { status("Switch on at least one of MIX ... CLIPS first."); return; }
     var snap = readMixer(c), old = S.snaps[sel];
     snap.name = nameField || (old ? old.name : "") || ("Mix " + (sel + 1));
     S.snaps[sel] = snap;

@@ -293,7 +293,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.2.0",
+     "text": "v1.3.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1116,13 +1116,14 @@
      "presentation_rect": [
       516.0,
       84.0,
-      39.833333333333336,
+      34.57142857142857,
       15.0
      ],
      "varname": "snap_mix",
      "parameter_enable": 1,
      "annotation": "STORE saves this part, RECALL puts it back. Volume, pan, sends and mute (track on/off) of every track, plus volume and pan of the Main track.",
      "annotation_name": "Snap Mix",
+     "fontsize": 8.0,
      "saved_attribute_attributes": {
       "valueof": {
        "parameter_longname": "Snap Mix",
@@ -1180,15 +1181,16 @@
      ],
      "presentation": 1,
      "presentation_rect": [
-      558.8333333333334,
+      552.5714285714286,
       84.0,
-      39.833333333333336,
+      34.57142857142857,
       15.0
      ],
      "varname": "snap_solo",
      "parameter_enable": 1,
      "annotation": "STORE saves this part, RECALL puts it back. Solo of every track.",
      "annotation_name": "Snap Solo",
+     "fontsize": 8.0,
      "saved_attribute_attributes": {
       "valueof": {
        "parameter_longname": "Snap Solo",
@@ -1246,15 +1248,16 @@
      ],
      "presentation": 1,
      "presentation_rect": [
-      601.6666666666666,
+      589.1428571428571,
       84.0,
-      39.833333333333336,
+      34.57142857142857,
       15.0
      ],
      "varname": "snap_dev",
      "parameter_enable": 1,
      "annotation": "STORE saves this part, RECALL puts it back. Which devices are switched on or off on every track (not devices inside racks).",
      "annotation_name": "Snap Devices",
+     "fontsize": 8.0,
      "saved_attribute_attributes": {
       "valueof": {
        "parameter_longname": "Snap Devices",
@@ -1312,15 +1315,16 @@
      ],
      "presentation": 1,
      "presentation_rect": [
-      644.5,
+      625.7142857142857,
       84.0,
-      39.833333333333336,
+      34.57142857142857,
       15.0
      ],
      "varname": "snap_knobs",
      "parameter_enable": 1,
      "annotation": "STORE saves this part, RECALL puts it back. Every control of the devices on every track. Can be a lot of data, so it is off by default.",
      "annotation_name": "Snap Knobs",
+     "fontsize": 8.0,
      "saved_attribute_attributes": {
       "valueof": {
        "parameter_longname": "Snap Knobs",
@@ -1378,15 +1382,16 @@
      ],
      "presentation": 1,
      "presentation_rect": [
-      687.3333333333334,
+      662.2857142857142,
       84.0,
-      39.833333333333336,
+      34.57142857142857,
       15.0
      ],
      "varname": "snap_tempo",
      "parameter_enable": 1,
      "annotation": "STORE saves this part, RECALL puts it back. The song tempo.",
      "annotation_name": "Snap Tempo",
+     "fontsize": 8.0,
      "saved_attribute_attributes": {
       "valueof": {
        "parameter_longname": "Snap Tempo",
@@ -1444,15 +1449,16 @@
      ],
      "presentation": 1,
      "presentation_rect": [
-      730.1666666666667,
+      698.8571428571429,
       84.0,
-      39.833333333333336,
+      34.57142857142857,
       15.0
      ],
      "varname": "snap_xfade",
      "parameter_enable": 1,
      "annotation": "STORE saves this part, RECALL puts it back. The crossfader and the A/B assignment of every track.",
      "annotation_name": "Snap Crossfader",
+     "fontsize": 8.0,
      "saved_attribute_attributes": {
       "valueof": {
        "parameter_longname": "Snap Crossfader",
@@ -1492,6 +1498,73 @@
    },
    {
     "box": {
+     "maxclass": "live.text",
+     "mode": 1,
+     "text": "CLIPS",
+     "texton": "CLIPS",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "",
+      ""
+     ],
+     "patching_rect": [
+      530,
+      260,
+      44,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      735.4285714285714,
+      84.0,
+      34.57142857142857,
+      15.0
+     ],
+     "varname": "snap_clips",
+     "parameter_enable": 1,
+     "annotation": "STORE saves this part, RECALL puts it back. Which Session clip plays on every track, or that the track is stopped. RECALL launches them again (with Live's launch quantization). Group tracks are skipped.",
+     "annotation_name": "Snap Clips",
+     "fontsize": 8.0,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Snap Clips",
+       "parameter_shortname": "CLIPS",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-52"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend cat clips",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      700,
+      260,
+      120,
+      22
+     ],
+     "id": "obj-53"
+    }
+   },
+   {
+    "box": {
      "maxclass": "textedit",
      "numinlets": 1,
      "numoutlets": 4,
@@ -1502,7 +1575,7 @@
       ""
      ],
      "patching_rect": [
-      530,
+      870,
       260,
       254.0,
       16.0
@@ -1544,7 +1617,7 @@
      ],
      "border": 1.0,
      "rounded": 3.0,
-     "id": "obj-52"
+     "id": "obj-54"
     }
    },
    {
@@ -1560,7 +1633,7 @@
       ""
      ],
      "patching_rect": [
-      700,
+      1040,
       260,
       44,
       18
@@ -1574,9 +1647,9 @@
      ],
      "varname": "btn_store",
      "parameter_enable": 0,
-     "annotation": "Saves the parts that are switched on (MIX ... XFADE) in the selected slot, with the name typed above.",
+     "annotation": "Saves the parts that are switched on (MIX ... CLIPS) in the selected slot, with the name typed above.",
      "annotation_name": "STORE",
-     "id": "obj-53"
+     "id": "obj-55"
     }
    },
    {
@@ -1592,7 +1665,7 @@
       ""
      ],
      "patching_rect": [
-      870,
+      1210,
       260,
       44,
       18
@@ -1608,7 +1681,7 @@
      "parameter_enable": 0,
      "annotation": "Puts the selected snapshot back: only the parts it holds that are switched on now.",
      "annotation_name": "RECALL",
-     "id": "obj-54"
+     "id": "obj-56"
     }
    },
    {
@@ -1624,8 +1697,8 @@
       ""
      ],
      "patching_rect": [
-      1040,
-      260,
+      20,
+      300,
       44,
       18
      ],
@@ -1640,7 +1713,7 @@
      "parameter_enable": 0,
      "annotation": "Undoes the last RECALL.",
      "annotation_name": "BACK",
-     "id": "obj-55"
+     "id": "obj-57"
     }
    },
    {
@@ -1650,8 +1723,8 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      1210,
-      260,
+      190,
+      300,
       100,
       18
      ],
@@ -1671,7 +1744,7 @@
       1.0
      ],
      "varname": "status",
-     "id": "obj-56"
+     "id": "obj-58"
     }
    },
    {
@@ -1685,12 +1758,12 @@
       ""
      ],
      "patching_rect": [
-      20,
+      360,
       300,
       120,
       22
      ],
-     "id": "obj-57"
+     "id": "obj-59"
     }
    },
    {
@@ -1704,12 +1777,12 @@
       "bang"
      ],
      "patching_rect": [
-      190,
+      530,
       300,
       120,
       22
      ],
-     "id": "obj-58"
+     "id": "obj-60"
     }
    },
    {
@@ -1722,46 +1795,9 @@
       ""
      ],
      "patching_rect": [
-      360,
-      300,
-      80,
-      22
-     ],
-     "id": "obj-59"
-    }
-   },
-   {
-    "box": {
-     "maxclass": "message",
-     "text": "storesnap",
-     "numinlets": 2,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ],
-     "patching_rect": [
-      530,
-      300,
-      80,
-      22
-     ],
-     "id": "obj-60"
-    }
-   },
-   {
-    "box": {
-     "maxclass": "newobj",
-     "text": "sel 0",
-     "numinlets": 2,
-     "numoutlets": 2,
-     "outlettype": [
-      "bang",
-      ""
-     ],
-     "patching_rect": [
       700,
       300,
-      120,
+      80,
       22
      ],
      "id": "obj-61"
@@ -1770,7 +1806,7 @@
    {
     "box": {
      "maxclass": "message",
-     "text": "recall",
+     "text": "storesnap",
      "numinlets": 2,
      "numoutlets": 1,
      "outlettype": [
@@ -1807,7 +1843,7 @@
    {
     "box": {
      "maxclass": "message",
-     "text": "goback",
+     "text": "recall",
      "numinlets": 2,
      "numoutlets": 1,
      "outlettype": [
@@ -1820,6 +1856,43 @@
       22
      ],
      "id": "obj-64"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "sel 0",
+     "numinlets": 2,
+     "numoutlets": 2,
+     "outlettype": [
+      "bang",
+      ""
+     ],
+     "patching_rect": [
+      20,
+      340,
+      120,
+      22
+     ],
+     "id": "obj-65"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "message",
+     "text": "goback",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      190,
+      340,
+      80,
+      22
+     ],
+     "id": "obj-66"
     }
    }
   ],
@@ -2451,6 +2524,42 @@
    {
     "patchline": {
      "source": [
+      "obj-52",
+      0
+     ],
+     "destination": [
+      "obj-53",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-53",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-52",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
       "obj-39",
       0
      ],
@@ -2475,7 +2584,7 @@
    {
     "patchline": {
      "source": [
-      "obj-52",
+      "obj-54",
       0
      ],
      "destination": [
@@ -2491,7 +2600,7 @@
       6
      ],
      "destination": [
-      "obj-52",
+      "obj-54",
       0
      ]
     }
@@ -2503,115 +2612,7 @@
       7
      ],
      "destination": [
-      "obj-56",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-53",
-      0
-     ],
-     "destination": [
-      "obj-57",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-57",
-      1
-     ],
-     "destination": [
       "obj-58",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-58",
-      1
-     ],
-     "destination": [
-      "obj-59",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-59",
-      0
-     ],
-     "destination": [
-      "obj-52",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-58",
-      0
-     ],
-     "destination": [
-      "obj-60",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-60",
-      0
-     ],
-     "destination": [
-      "obj-3",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-54",
-      0
-     ],
-     "destination": [
-      "obj-61",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-61",
-      1
-     ],
-     "destination": [
-      "obj-62",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-62",
-      0
-     ],
-     "destination": [
-      "obj-3",
       0
      ]
     }
@@ -2623,6 +2624,78 @@
       0
      ],
      "destination": [
+      "obj-59",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-59",
+      1
+     ],
+     "destination": [
+      "obj-60",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-60",
+      1
+     ],
+     "destination": [
+      "obj-61",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-61",
+      0
+     ],
+     "destination": [
+      "obj-54",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-60",
+      0
+     ],
+     "destination": [
+      "obj-62",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-62",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-56",
+      0
+     ],
+     "destination": [
       "obj-63",
       0
      ]
@@ -2644,6 +2717,42 @@
     "patchline": {
      "source": [
       "obj-64",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-57",
+      0
+     ],
+     "destination": [
+      "obj-65",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-65",
+      1
+     ],
+     "destination": [
+      "obj-66",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-66",
       0
      ],
      "destination": [
@@ -2692,6 +2801,11 @@
    "obj-50": [
     "Snap Crossfader",
     "XFADE",
+    0
+   ],
+   "obj-52": [
+    "Snap Clips",
+    "CLIPS",
     0
    ],
    "parameterbanks": {
