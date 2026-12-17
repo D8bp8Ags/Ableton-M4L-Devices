@@ -6,7 +6,7 @@ so when you open the Set again, your note is the first thing you see.
 
 ![LOGBOEK](images/logboek.png)
 
-Version: **v1.3.0** (the version is shown under the name on the device).
+Version: **v1.4.0** (the version is shown under the name on the device).
 
 ## What it does
 
@@ -32,8 +32,11 @@ The location is remembered in the Set. Click **TXT FILE** again to choose anothe
 
 1. Pick a block length in the menu (10 to 60 minutes, default 20).
 2. Click **START**. The ring fills while you work; **PAUSE** stops it, **RESET** starts over.
-3. When the block is done, the panel flashes orange and the log gets an entry. Good moment for a break,
-   and to write your next step in the note.
+3. When the block is done, the timer flashes orange until you click it (or press START or RESET), and the log
+   gets an entry. Good moment for a break, and to write your next step in the note.
+4. Want to hear it too? Switch on **BELL**: LOGBOEK then plays three soft chimes through its own track when a
+   block is done. BELL is off by default, so nothing sounds in your mix unless you switch it on.
+   Put LOGBOEK on a track you hear (for example the Main track) for the bell.
 
 Below the ring: focus time of this session, and total focus time and finished blocks of this Set.
 Total focus time is saved when you pause, reset or finish a block.
@@ -73,7 +76,7 @@ Hover over any button to read what it does in Live's Info View.
 1. Download the zip from [Releases](https://github.com/D8bp8Ags/Ableton-M4L-Devices/releases).
 2. Unzip it into your User Library, for example `User Library/MaxforLive/LOGBOEK/`.
    Keep `LOGBOEK.amxd`, `lb_core.js` and `lb_view.js` together in that folder.
-3. Drag `LOGBOEK.amxd` onto any audio track, a return track or the main track. Audio passes through unchanged.
+3. Drag `LOGBOEK.amxd` onto any audio track, a return track or the main track. Audio passes through unchanged (only the optional timer bell is added).
    One LOGBOEK per Set is enough.
 
 Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
@@ -95,6 +98,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
 
 ## Version history
 
+- **v1.4.0**: block done: the timer keeps flashing until you click it; optional BELL (three soft chimes).
 - **v1.3.0**: CLIPS switch: snapshots can remember which clips play and launch them again.
 - **v1.2.0**: snapshots can also hold solo, devices on/off, device knobs, tempo and crossfader (switches MIX ... XFADE); Info View texts on all buttons.
 - **v1.1.0**: TXT FILE: also writes the log book as a plain text file, in a place you choose.

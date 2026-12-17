@@ -4,8 +4,8 @@
 // The three display panels (lb_view.js) only draw what this script sends them.
 autowatch = 0;
 inlets = 3;    // 0 = messages from the device, 1 = note text field, 2 = snapshot name field
-outlets = 10;
-setinletassist(0, "ready, tick, cat, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
+outlets = 11;
+setinletassist(0, "ready, tick, ack, cat, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
 setinletassist(1, "note text field");
 setinletassist(2, "snapshot name field");
 setoutletassist(0, "timer view");
@@ -18,6 +18,7 @@ setoutletassist(6, "snapshot name field");
 setoutletassist(7, "status line");
 setoutletassist(8, "start button");
 setoutletassist(9, "save dialog (text file location)");
+setoutletassist(10, "bell (block done)");
 
 var NSLOT = 8, MAXLOG = 80;
 var BLOCKS = [10, 15, 20, 25, 30, 45, 60];   // minutes, same order as the Block menu
@@ -35,7 +36,8 @@ emptyState.local = 1;
 // this session only
 var ready = 0, restored = 0, lastOut = "";
 var sel = 0, nameField = "";
-var blockMin = 20, remain = 20 * 60, running = 0, lastTick = 0, sessionFocus = 0, flashUntil = 0;
+var blockMin = 20, remain = 20 * 60, running = 0, lastTick = 0, sessionFocus = 0;
+var alarm = 0;     // block done: the timer flashes until you click it, START or RESET
 var back = null;   // the mixer as it was just before the last recall (for BACK)
 
 // ------------------------------------------------------------------ storing
@@ -143,7 +145,7 @@ function send(o, obj) { outlet(o, "json", enc(JSON.stringify(obj))); }
 send.local = 1;
 
 function showTimer() {
-    var flash = flashUntil > Date.now() ? 1 : 0;
+    var flash = alarm;
     send(0, { remain: Math.max(0, remain), len: blockMin * 60, run: running, flash: flash,
               session: sessionFocus, total: S.focus, blocks: S.blocks });
 }
@@ -251,6 +253,7 @@ function blocklen(i) {
 }
 
 function start(v) {
+    alarm = 0;
     if (v && remain <= 0) remain = blockMin * 60;
     running = v ? 1 : 0;
     lastTick = Date.now();
@@ -262,7 +265,7 @@ function reset() {
     if (running) store();
     running = 0;
     remain = blockMin * 60;
-    flashUntil = 0;
+    alarm = 0;
     outlet(8, "set", 0);
     showTimer();
 }
@@ -279,7 +282,8 @@ function tick() {
             remain = 0;
             running = 0;
             S.blocks++;
-            flashUntil = now + 10000;
+            alarm = 1;
+            outlet(10, "bang");
             addLog("block", "Focus block done (" + blockMin + " min)");
             store();
             outlet(8, "set", 0);
@@ -287,10 +291,16 @@ function tick() {
             status("Block done. Take a break, and write your next step in the note.");
         }
         showTimer();
-    } else if (flashUntil) {
-        if (now > flashUntil) flashUntil = 0;
-        showTimer();
+    } else if (alarm) {
+        showTimer();      // keeps the flashing going
     }
+}
+
+// a click on the timer display stops the flashing
+function ack() {
+    if (!alarm) return;
+    alarm = 0;
+    showTimer();
 }
 
 // ------------------------------------------------------------------ mixer snapshots (Live API)

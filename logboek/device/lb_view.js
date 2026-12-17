@@ -1,5 +1,5 @@
 // LOGBOEK - display panels (jsui). One script, three instances; the argument says which panel:
-//   timer  focus-block ring, time left, focus time of this session and of this Set
+//   timer  focus-block ring, time left, focus time of this session and of this Set (click = stop the flashing)
 //   log    the log book: notes, finished blocks and snapshots, newest on top (drag up / down to scroll)
 //   snaps  the 8 mixer snapshot slots (click a slot to select it)
 // Drawing only: everything it shows comes from lb_core.js as "json <encoded text>".
@@ -7,7 +7,7 @@ autowatch = 0;
 inlets = 1;
 outlets = 1;
 setinletassist(0, "json <data from lb_core.js>");
-setoutletassist(0, "select <slot> (snapshot panel)");
+setoutletassist(0, "select <slot> (snapshot panel), ack (timer panel)");
 
 mgraphics.init();
 mgraphics.relative_coords = 0;
@@ -95,7 +95,7 @@ function paintTimer(w, h) {
     var done = d.len > 0 ? 1 - d.remain / d.len : 0;
     if (d.flash) {
         var ph = (new Date().getTime() % 1000) / 1000;
-        col(ORANGE, 0.12 + 0.12 * Math.sin(ph * Math.PI * 2));
+        col(ORANGE, 0.25 + 0.2 * Math.sin(ph * Math.PI * 2));
         g.rectangle(0, 0, w, h);
         g.fill();
     }
@@ -112,6 +112,12 @@ function paintTimer(w, h) {
     txt(t, cx - tw(t, 17, true) / 2, cy + 5, 17, d.run ? TXT : DIM, true);
     var sub = d.remain <= 0 ? "DONE" : (d.run ? "FOCUS" : (done > 0.001 ? "PAUSED" : "READY"));
     txt(sub, cx - tw(sub, 8, true) / 2, cy + 17, 8, d.remain <= 0 ? ORANGE : DIM, true);
+    if (d.flash) {
+        var m1 = "Block done!", m2 = "Click here to stop";
+        txt(m1, cx - tw(m1, 10, true) / 2, h - 18, 10, ORANGE, true);
+        txt(m2, cx - tw(m2, 9) / 2, h - 5, 9, TXT);
+        return;
+    }
     var l1 = "This session  " + dur(d.session), l2 = "This Set  " + dur(d.total) + ", " + d.blocks + (d.blocks === 1 ? " block" : " blocks");
     txt(l1, cx - tw(l1, 9) / 2, h - 18, 9, DIM);
     txt(l2, cx - tw(l2, 9) / 2, h - 5, 9, DIM);
@@ -197,6 +203,8 @@ function onclick(x, y) {
         }
     } else if (ROLE === "log") {
         dragY = y; dragScroll = scroll;
+    } else if (ROLE === "timer") {
+        outlet(0, "ack");
     }
 }
 function ondrag(x, y, but) {
