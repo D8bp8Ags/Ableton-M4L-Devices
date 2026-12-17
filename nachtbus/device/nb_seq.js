@@ -43,10 +43,10 @@ var LANECOL = [
 var slots = [], used = [1, 0, 0, 0, 0, 0, 0, 0], cur = 0, queued = -1;
 var locks = [0, 0, 0, 0, 0, 0, 0];
 var lenLocks = [0, 0, 0, 0, 0, 0];   // shift-click LEN: ROLL, RND and INIT keep this lane's length
-// what RND and ROLL may change per lane: [H = velocity, T = tone, % = chance]; off = keep what you set
+// what RND and ROLL may change per lane: [V = velocity, T = tone, % = chance]; off = keep what you set
 var rndOpt = [[1, 0, 1], [1, 1, 1], [1, 1, 1], [0, 1, 0], [1, 0, 1], [1, 0, 1]];
 var OPTHAS = [[1, 0, 1], [1, 1, 1], [1, 1, 1], [0, 1, 0], [1, 0, 1], [1, 0, 1]];   // which lane has which switch
-var OPTNAMES = ["H", "T", "%"];
+var OPTNAMES = ["V", "T", "%"];
 function defaultRndOpt() { return [[1, 0, 0], [1, 1, 0], [1, 1, 0], [0, 1, 0], [1, 0, 0], [1, 0, 0]]; }
 defaultRndOpt.local = 1;
 rndOpt = defaultRndOpt();
@@ -412,14 +412,14 @@ function lock(lane) {
     mgraphics.redraw();
 }
 
-// RND switch per lane: k 0 = H (velocity), 1 = T (tone), 2 = % (chance)
+// RND switch per lane: k 0 = V (velocity), 1 = T (tone), 2 = % (chance)
 function rndopt(lane, k, v) {
     if (linked) return;
     lane = clampi(lane, 0, 5); k = clampi(k, 0, 2);
     if (!OPTHAS[lane][k]) return;
     rndOpt[lane][k] = (arguments.length > 2) ? (v ? 1 : 0) : (rndOpt[lane][k] ? 0 : 1);
     markDirty();
-    showFlash("RND " + ["H", "T", "%"][k] + (rndOpt[lane][k] ? " ON" : " OFF"));
+    showFlash("RND " + OPTNAMES[k] + (rndOpt[lane][k] ? " ON" : " OFF"));
     mgraphics.redraw();
 }
 
@@ -572,7 +572,7 @@ function rollLane(l) {
         state.len[l] = wpick([16, 15, 14, 12], [80, 7, 7, 6]);
         state.dir[l] = 0;
     }
-    // H on: accents (strong on the beat, softer in between). CHORD already has its own levels.
+    // V on: accents (strong on the beat, softer in between). CHORD already has its own levels.
     if (useH && l != CHORD) for (i = 0; i < 16; i++) if (s[i] > 0) s[i] = accent(l, i);
     // chance on: a few steps get less than 100 % (never the kick on the beat)
     var pr = full100();
@@ -585,7 +585,7 @@ function rollLane(l) {
     }
     // one-bar lanes: repeat bar 1 in all 4 bars, so a longer LEN repeats the groove
     if (l != CHORD) { s = repeatBar(s.slice(0, 16)); if (useP) pr = repeatBar(pr.slice(0, 16)); }
-    // H off: steps that were already on keep their velocity, new ones get full
+    // V off: steps that were already on keep their velocity, new ones get full
     if (!useH) for (i = 0; i < NSTEP; i++) if (s[i] > 0) s[i] = oldS[i] > 0 ? oldS[i] : 1;
     // % off: keep the chances you set
     if (!useP) pr = oldP;
@@ -594,7 +594,7 @@ function rollLane(l) {
     state.prob[l] = pr;
 }
 
-// velocity accents for RND (H on): 1 = full, lower = softer
+// velocity accents for RND (V on): 1 = full, lower = softer
 function accent(l, i) {
     var q = Math.round(rnd() * 20) / 100;     // 0 .. 0.2
     if (l == KICK) return i % 4 == 0 ? 1 : 0.55 + q;
@@ -900,7 +900,7 @@ function lenLockCell(g, y, n) {
     g.show_text(t);
 }
 
-// RND switches H / T / % next to the lock: lit = RND and ROLL may change this; dark = they keep what you set.
+// RND switches V / T / % next to the lock: lit = RND and ROLL may change this; dark = they keep what you set.
 // A lane without that setting gets an empty dark slot.
 function optCell(g, l, k, y) {
     var x = OPTX + k * (OPTW + 1), on = rndOpt[l][k], t = OPTNAMES[k], m;

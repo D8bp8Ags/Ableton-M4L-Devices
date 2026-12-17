@@ -46,11 +46,11 @@ Lanes: **KICK**, **SUB** (the sub bass; each step can have its own tone, so you 
 
 Per lane, to the right of the steps:
 - **Lock**: lit = ROLL leaves this lane alone.
-- **H / T / %**: what RND and ROLL may change in this lane. Lit (orange) = they may change it; dark = your own setting stays.
-  - **H** (velocity): lit = strong steps on the beat, softer ones in between. Dark = steps that were already on keep their velocity, new steps are full.
+- **V / T / %**: what RND and ROLL may change in this lane. Lit (orange) = they may change it; dark = your own setting stays.
+  - **V** (velocity): lit = strong steps on the beat, softer ones in between. Dark = steps that were already on keep their velocity, new steps are full.
   - **T** (tone, SUB / CHORD / PITCH): dark = your tones stay. PITCH with T off is not changed at all.
   - **%** (chance): lit = a few steps get less than 100 % (never the kick on the beat). Dark = your chances stay.
-  - Default: H and T on, % off. A lane without that setting shows an empty dark slot.
+  - Default: V and T on, % off. A lane without that setting shows an empty dark slot.
 - **LEN**: 1–64 steps (drag; double-click = 16). 16 = 1 bar, 32 = 2 bars, 64 = 4 bars. **Shift-click LEN** locks the length (light cell): ROLL, RND and INIT then keep it.
 - **DIR**: FWD, REV or PING.
 - **RATE** (PITCH only): BAR (each cell is one bar) or 1/16.
@@ -179,15 +179,16 @@ Why not MIDI channels? Live can't filter by channel when a track's "MIDI From" i
 
 ## Saving, presets, automation
 
-- The pattern (all 8 slots), lane settings (locks, H/T/%, length locks), hiss and all knobs are saved in the Live Set and in presets, and copied when you duplicate the device or track.
+- The pattern (all 8 slots), lane settings (locks, V/T/%, length locks), hiss and all knobs are saved in the Live Set and in presets, and copied when you duplicate the device or track.
 - Presets: use Live's **Save Preset** button in the device title bar. Keep NACHTBUS in one fixed folder and overwrite it on updates, so your presets and Sets keep working.
 - All knobs can be automated. The sequencer, echo, LFO and dancer follow Live's tempo. Works in Session and Arrangement view.
 
 ## Version history
 
+- **v2.10.2**: RND switch H renamed to V (velocity); last Dutch texts removed.
 - **v2.10.1**: RND/ROLL (T on) sometimes gives a later chord stab in the bar its own tone, also at LEN 16 (the first stab of a bar stays on the root).
 - **v2.10.0**: all text in English. MIDI clip export adds Velocity Range (from Humanize) and keeps 0 % steps as deactivated notes.
-- **v2.9.0**: per-lane H / T / % switches for RND and ROLL.
+- **v2.9.0**: per-lane V / T / % switches (velocity / tone / chance) for RND and ROLL.
 - **v2.8**: every lane is edited the same way (velocity per step, Option-drag for tones), clearer cells, export button feedback.
 - **v2.7**: reliable pattern saving, Play-start fix, Link Bus A–H, PITCH RATE BAR display, version label.
 - **v2.0 – v2.6**: lanes up to 64 steps, Voicing, LEN lock, tones per SUB and CHORD step, SUB TIE, chord Length, OUT menu, Live colours, sample-accurate MIDI timing.
