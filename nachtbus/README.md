@@ -207,3 +207,7 @@ python3 build_midi.py "../device/NACHTBUS MIDI.amxd"
 | `*.genexpr`, `*.maxpat` | Generated output, kept in the repository so changes are easy to compare |
 
 The other `nb_*.js` files in `device/` are written by hand.
+
+## License
+
+NACHTBUS is licensed under [CC BY-NC-SA 4.0](../LICENSE).
