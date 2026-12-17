@@ -6,7 +6,7 @@ so when you open the Set again, your note is the first thing you see.
 
 ![LOGBOEK](images/logboek.png)
 
-Version: **v1.4.0** (the version is shown under the name on the device).
+Version: **v1.4.1** (the version is shown under the name on the device).
 
 ## What it does
 
@@ -30,7 +30,7 @@ The location is remembered in the Set. Click **TXT FILE** again to choose anothe
 
 ### Focus block (timer)
 
-1. Pick a block length in the menu (10 to 60 minutes, default 20).
+1. Pick a block length in the menu (1, 10 to 60 minutes, default 20). 1 min is handy to try it out.
 2. Click **START**. The ring fills while you work; **PAUSE** stops it, **RESET** starts over.
 3. When the block is done, the timer flashes orange until you click it (or press START or RESET), and the log
    gets an entry. Good moment for a break, and to write your next step in the note.
@@ -98,6 +98,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
 
 ## Version history
 
+- **v1.4.1**: 1 minute block (for trying out the timer).
 - **v1.4.0**: block done: the timer keeps flashing until you click it; optional BELL (three soft chimes).
 - **v1.3.0**: CLIPS switch: snapshots can remember which clips play and launch them again.
 - **v1.2.0**: snapshots can also hold solo, devices on/off, device knobs, tempo and crossfader (switches MIX ... XFADE); Info View texts on all buttons.

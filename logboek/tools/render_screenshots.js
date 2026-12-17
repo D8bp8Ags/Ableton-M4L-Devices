@@ -64,7 +64,7 @@ now += 25 * 60000;
 core("select", [1]); core("text", ["Break"], 2); core("storesnap");
 now += 40 * 60000;
 core("cat", ["tempo", 1]); core("select", [2]); core("text", ["Drop loud"], 2); core("storesnap"); core("cat", ["tempo", 0]);
-core("blocklen", [2]); core("start", [1]);
+core("blocklen", [3]); core("start", [1]);
 for (let i = 0; i < 20 * 240 + 2; i++) { now += 250; core("tick"); }          // a full 20 minute block
 now += 3 * 60000;
 core("start", [1]);
@@ -88,7 +88,7 @@ const textcols = { note_head: last["5c"][2] };
     const setup = {};
     for (const k in views) setup[k] = ["json(" + JSON.stringify(views[k]) + ")"];
     const r = await page.evaluate((o) => render(o),
-        { patcher, sources, page: 0, scale: 2, setup, texts, textcols, values: { btn_start: 1, block_len: 2, snap_mix: 1, snap_solo: 1, snap_dev: 1 } });
+        { patcher, sources, page: 0, scale: 2, setup, texts, textcols, values: { btn_start: 1, block_len: 3, snap_mix: 1, snap_solo: 1, snap_dev: 1 } });
     await page.setViewportSize({ width: r.w, height: r.h });
     await page.locator("#c").screenshot({ path: path.join(OUT, "logboek.png") });
     console.log("logboek.png", r.w + "x" + r.h, "jsui:", r.jsui.join(", "));
