@@ -5,7 +5,7 @@
 autowatch = 0;
 inlets = 3;    // 0 = messages from the device, 1 = note text field, 2 = snapshot name field
 outlets = 10;
-setinletassist(0, "ready, tick, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
+setinletassist(0, "ready, tick, cat, blocklen, start, reset, select, storesnap, recall, goback, txtfile, txtpath, stored state");
 setinletassist(1, "note text field");
 setinletassist(2, "snapshot name field");
 setoutletassist(0, "timer view");
@@ -39,13 +39,16 @@ var blockMin = 20, remain = 20 * 60, running = 0, lastTick = 0, sessionFocus = 0
 var back = null;   // the mixer as it was just before the last recall (for BACK)
 
 // ------------------------------------------------------------------ storing
-// The state is stored as one plain symbol: letters, digits and . - : [ ] as they are, everything else as _xxxx (hex).
+// The state is stored as one plain symbol: letters, digits and . - : [ ] as they are, comma as _x, quote as _y,
+// everything else as _xxxx (hex).
 function enc(s) {
     var out = "", i, c, h;
     for (i = 0; i < s.length; i++) {
         c = s.charCodeAt(i);
         if ((c >= 48 && c <= 58) || (c >= 65 && c <= 91) || c === 93 || (c >= 97 && c <= 122) || c === 45 || c === 46)
             out += s.charAt(i);
+        else if (c === 44) out += "_x";
+        else if (c === 34) out += "_y";
         else { h = c.toString(16); while (h.length < 4) h = "0" + h; out += "_" + h; }
     }
     return out;
@@ -54,7 +57,12 @@ enc.local = 1;
 function dec(s) {
     var out = "", i = 0;
     while (i < s.length) {
-        if (s.charAt(i) === "_") { out += String.fromCharCode(parseInt(s.substr(i + 1, 4), 16)); i += 5; }
+        if (s.charAt(i) === "_") {
+            var k = s.charAt(i + 1);
+            if (k === "x") { out += ","; i += 2; }
+            else if (k === "y") { out += "\""; i += 2; }
+            else { out += String.fromCharCode(parseInt(s.substr(i + 1, 4), 16)); i += 5; }
+        }
         else { out += s.charAt(i); i++; }
     }
     return out;
@@ -104,6 +112,14 @@ function when(t) {
     return s + " " + hm;
 }
 when.local = 1;
+// short form for the snapshot cells: "21:05" today, otherwise "14 Dec"
+function whenShort(t) {
+    if (!t) return "";
+    var d = new Date(t), now = new Date();
+    if (d.toDateString() === now.toDateString()) return two(d.getHours()) + ":" + two(d.getMinutes());
+    return d.getDate() + " " + MON[d.getMonth()];
+}
+whenShort.local = 1;
 function dur(sec) {
     sec = Math.max(0, Math.round(sec));
     var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
@@ -138,11 +154,18 @@ function showLog() {
     send(1, { rows: rows });
 }
 showLog.local = 1;
+// short letters for what a snapshot holds: M mix, S solo, D devices on/off, K knobs, T tempo, X crossfader
+function tagsOf(snap) {
+    var sc = snap.c || { mix: 1 }, L = { mix: "M", solo: "S", dev: "D", knobs: "K", tempo: "T", xfade: "X" }, out = "", k;
+    for (k in L) if (sc[k]) out += L[k];
+    return out;
+}
+tagsOf.local = 1;
 function showSnaps() {
     var cells = [], i, s;
     for (i = 0; i < NSLOT; i++) {
         s = S.snaps[i];
-        cells.push(s ? [s.name, when(s.t), s.tr.length] : null);
+        cells.push(s ? [s.name, whenShort(s.t), s.tr.length, tagsOf(s)] : null);
     }
     send(2, { cells: cells, sel: sel, back: back ? 1 : 0 });
 }
@@ -175,7 +198,7 @@ function ready_in() {
     ready = 1;
     lastTick = Date.now();
     showAll();
-    if (!S.note && !S.snaps.join("").length) status("Type what you want to do next time, then press Enter.");
+    if (!S.note && !S.snaps.join("").length) status("Tip: hover over a button to read what it does (Info View).");
     else status("");
 }
 
@@ -271,66 +294,174 @@ function tick() {
 }
 
 // ------------------------------------------------------------------ mixer snapshots (Live API)
-var api = null;
+// What STORE saves and RECALL puts back is chosen with six switches (each one is a "category"):
+//   mix   volume, pan, sends and mute (track on/off) of every track and return track; volume + pan of the main
+//   solo  solo of every track and return track
+//   dev   which devices are switched on or off (top level of each track)
+//   knobs every control of those devices (can be a lot of data: off by default)
+//   tempo the song tempo
+//   xfade the crossfader and each track's A / B assignment
+// STORE saves only the switched-on categories. RECALL puts back what the snapshot has AND is switched on,
+// so you can, for example, recall only the volumes of a snapshot that also holds device settings.
+var CATS = ["mix", "solo", "dev", "knobs", "tempo", "xfade"];
+var CATNAME = { mix: "mix", solo: "solo", dev: "devices on/off", knobs: "device knobs", tempo: "tempo", xfade: "crossfader" };
+var cats = { mix: 1, solo: 1, dev: 1, knobs: 0, tempo: 0, xfade: 0 };
+function cat(name, v) {
+    if (cats[name] === undefined) return;
+    cats[name] = v ? 1 : 0;
+}
+
+var api = null, selfId = -1;
 function at(path) {
     if (!api) api = new LiveAPI(path);
     else api.path = path;
     return api;
 }
 at.local = 1;
+function ok(a) { return a.id && Number(a.id) !== 0; }
+ok.local = 1;
+function r4(x) { return Math.round(Number(x) * 10000) / 10000; }
+r4.local = 1;
 function getNum(path, prop) {
     var a = at(path);
-    if (!a.id || Number(a.id) === 0) return null;
+    if (!ok(a)) return null;
     var r = a.get(prop);
-    return (r && r.length) ? Math.round(Number(r[0]) * 10000) / 10000 : null;
+    return (r && r.length) ? r4(r[0]) : null;
 }
 getNum.local = 1;
 function setNum(path, prop, v) {
     if (v === null || v === undefined) return;
     var a = at(path);
-    if (!a.id || Number(a.id) === 0) return;
+    if (!ok(a)) return;
     a.set(prop, v);
 }
 setNum.local = 1;
 function nameOf(path) {
     var a = at(path);
+    if (!ok(a)) return "";
     var r = a.get("name");
     return clean(r && r.length ? r.join(" ") : "");
 }
 nameOf.local = 1;
+function myId() {
+    if (selfId < 0) { var a = new LiveAPI("this_device"); selfId = ok(a) ? Number(a.id) : 0; }
+    return selfId;
+}
+myId.local = 1;
 
-// one track as [name, volume, pan, mute (or null), [sends]]
-function readTrack(base, hasMute) {
-    var md = base + " mixer_device", sends = [], k, ns;
-    ns = at(md).getcount("sends");
-    for (k = 0; k < ns; k++) sends.push(getNum(md + " sends " + k, "value"));
-    return [nameOf(base), getNum(md + " volume", "value"), getNum(md + " panning", "value"),
-            hasMute ? getNum(base, "mute") : null, sends];
+// devices on one track: [[name, on (or null), [knob values] (or null)], ...]; LOGBOEK itself is left out
+function readDevices(base, c) {
+    var list = [], n = at(base).getcount("devices"), d, p, np, dp, on, knobs, nm;
+    for (d = 0; d < n; d++) {
+        dp = base + " devices " + d;
+        if (Number(at(dp).id) === myId()) { list.push(null); continue; }
+        nm = nameOf(dp);
+        on = null; knobs = null;
+        np = at(dp).getcount("parameters");
+        if (c.dev && np > 0 && nameOf(dp + " parameters 0") === "Device On") on = getNum(dp + " parameters 0", "value");
+        if (c.knobs) {
+            knobs = [];
+            for (p = 1; p < np; p++) knobs.push(getNum(dp + " parameters " + p, "value"));
+        }
+        list.push([nm, on, knobs]);
+    }
+    return list;
+}
+readDevices.local = 1;
+function writeDevices(base, list, c) {
+    var n = at(base).getcount("devices"), d, p, dp, e, pp;
+    for (d = 0; d < n && d < list.length; d++) {
+        e = list[d];
+        if (!e) continue;
+        dp = base + " devices " + d;
+        if (Number(at(dp).id) === myId() || nameOf(dp) !== e[0]) continue;   // a different device now: leave it
+        if (c.knobs && e[2]) {
+            for (p = 0; p < e[2].length; p++) {
+                pp = dp + " parameters " + (p + 1);
+                var a = at(pp);
+                if (!ok(a) || Number(a.get("is_enabled")[0]) !== 1) continue;
+                if (e[2][p] !== null && getNum(pp, "value") !== e[2][p]) a.set("value", e[2][p]);
+            }
+        }
+        if (c.dev && e[1] !== null && e[1] !== undefined && getNum(dp + " parameters 0", "value") !== e[1])
+            setNum(dp + " parameters 0", "value", e[1]);
+    }
+}
+writeDevices.local = 1;
+
+// one track: [name, volume, pan, mute, [sends], solo, crossfade A/B, [devices]] (null = not saved)
+function readTrack(base, isMain, c) {
+    var md = base + " mixer_device", sends = [], k, ns, t = [nameOf(base), null, null, null, null, null, null, null];
+    if (c.mix) {
+        t[1] = getNum(md + " volume", "value");
+        t[2] = getNum(md + " panning", "value");
+        if (!isMain) {
+            t[3] = getNum(base, "mute");
+            ns = at(md).getcount("sends");
+            for (k = 0; k < ns; k++) sends.push(getNum(md + " sends " + k, "value"));
+            t[4] = sends;
+        }
+    }
+    if (c.solo && !isMain) t[5] = getNum(base, "solo");
+    if (c.xfade && !isMain) t[6] = getNum(md, "crossfade_assign");
+    if (c.dev || c.knobs) t[7] = readDevices(base, c);
+    return t;
 }
 readTrack.local = 1;
-function writeTrack(base, t, hasMute) {
+function differs(path, prop, v) { return v !== null && v !== undefined && getNum(path, prop) !== v; }
+differs.local = 1;
+function writeTrack(base, t, isMain, c) {
     var md = base + " mixer_device", k, ns;
-    setNum(md + " volume", "value", t[1]);
-    setNum(md + " panning", "value", t[2]);
-    ns = at(md).getcount("sends");
-    for (k = 0; k < ns && k < t[4].length; k++) setNum(md + " sends " + k, "value", t[4][k]);
-    if (hasMute && t[3] !== null && t[3] !== undefined && getNum(base, "mute") !== t[3]) setNum(base, "mute", t[3]);
+    if (c.mix) {
+        if (differs(md + " volume", "value", t[1])) setNum(md + " volume", "value", t[1]);
+        if (differs(md + " panning", "value", t[2])) setNum(md + " panning", "value", t[2]);
+        if (!isMain && t[4]) {
+            ns = at(md).getcount("sends");
+            for (k = 0; k < ns && k < t[4].length; k++)
+                if (differs(md + " sends " + k, "value", t[4][k])) setNum(md + " sends " + k, "value", t[4][k]);
+        }
+        if (!isMain && differs(base, "mute", t[3])) setNum(base, "mute", t[3]);
+    }
+    if (c.solo && !isMain && differs(base, "solo", t[5])) setNum(base, "solo", t[5]);
+    if (c.xfade && !isMain && differs(md, "crossfade_assign", t[6])) setNum(md, "crossfade_assign", t[6]);
+    if ((c.dev || c.knobs) && t[7]) writeDevices(base, t[7], c);
 }
 writeTrack.local = 1;
 
-function readMixer() {
-    var snap = { t: Date.now(), tr: [], rt: [], ms: null }, i, n;
+function readMixer(c) {
+    var snap = { t: Date.now(), c: {}, tr: [], rt: [], ms: null, tempo: null, xf: null }, i, n;
+    for (i = 0; i < CATS.length; i++) snap.c[CATS[i]] = c[CATS[i]] ? 1 : 0;
     n = at("live_set").getcount("tracks");
-    for (i = 0; i < n; i++) snap.tr.push(readTrack("live_set tracks " + i, 1));
+    for (i = 0; i < n; i++) snap.tr.push(readTrack("live_set tracks " + i, 0, c));
     n = at("live_set").getcount("return_tracks");
-    for (i = 0; i < n; i++) snap.rt.push(readTrack("live_set return_tracks " + i, 1));
-    snap.ms = readTrack("live_set master_track", 0);
+    for (i = 0; i < n; i++) snap.rt.push(readTrack("live_set return_tracks " + i, 0, c));
+    snap.ms = readTrack("live_set master_track", 1, c);
+    if (c.tempo) snap.tempo = getNum("live_set", "tempo");
+    if (c.xfade) snap.xf = getNum("live_set master_track mixer_device crossfader", "value");
     return snap;
 }
 readMixer.local = 1;
 
+// old snapshots (v1.0/v1.1) hold [name, vol, pan, mute, sends] and only the mix
+function snapCats(snap) { return snap.c || { mix: 1 }; }
+snapCats.local = 1;
+// categories to recall: in the snapshot AND switched on
+function both(snap) {
+    var sc = snapCats(snap), c = {}, i, any = 0;
+    for (i = 0; i < CATS.length; i++) { c[CATS[i]] = (sc[CATS[i]] && cats[CATS[i]]) ? 1 : 0; any += c[CATS[i]]; }
+    c.any = any;
+    return c;
+}
+both.local = 1;
+function catList(c) {
+    var out = [], i;
+    for (i = 0; i < CATS.length; i++) if (c[CATS[i]]) out.push(CATNAME[CATS[i]]);
+    return out.join(", ");
+}
+catList.local = 1;
+
 // put saved tracks back on the tracks with the same name (in order, so two tracks called "Audio" both work)
-function applyList(list, kind) {
+function applyList(list, kind, c) {
     var n = at("live_set").getcount(kind), names = [], used = [], i, j, missing = 0, done = 0;
     for (i = 0; i < n; i++) { names.push(nameOf("live_set " + kind + " " + i)); used.push(0); }
     for (j = 0; j < list.length; j++) {
@@ -338,15 +469,17 @@ function applyList(list, kind) {
         for (i = 0; i < n; i++) if (!used[i] && names[i] === list[j][0]) { hit = i; break; }
         if (hit < 0) { missing++; continue; }
         used[hit] = 1;
-        writeTrack("live_set " + kind + " " + hit, list[j], 1);
+        writeTrack("live_set " + kind + " " + hit, list[j], 0, c);
         done++;
     }
     return [done, missing];
 }
 applyList.local = 1;
-function applyMixer(snap) {
-    var a = applyList(snap.tr, "tracks"), b = applyList(snap.rt, "return_tracks");
-    if (snap.ms) writeTrack("live_set master_track", snap.ms, 0);
+function applyMixer(snap, c) {
+    var a = applyList(snap.tr, "tracks", c), b = applyList(snap.rt, "return_tracks", c);
+    if (snap.ms) writeTrack("live_set master_track", snap.ms, 1, c);
+    if (c.tempo && snap.tempo && differs("live_set", "tempo", snap.tempo)) setNum("live_set", "tempo", snap.tempo);
+    if (c.xfade && snap.xf !== null && snap.xf !== undefined) setNum("live_set master_track mixer_device crossfader", "value", snap.xf);
     return [a[0] + b[0], a[1] + b[1]];
 }
 applyMixer.local = 1;
@@ -358,36 +491,43 @@ function select(i) {
 
 function storesnap() {
     if (!ready) return;
-    var snap = readMixer(), old = S.snaps[sel];
+    var c = {}, i, any = 0;
+    for (i = 0; i < CATS.length; i++) { c[CATS[i]] = cats[CATS[i]]; any += cats[CATS[i]]; }
+    if (!any) { status("Switch on at least one of MIX ... XFADE first."); return; }
+    var snap = readMixer(c), old = S.snaps[sel];
     snap.name = nameField || (old ? old.name : "") || ("Mix " + (sel + 1));
     S.snaps[sel] = snap;
     addLog("snap", "Snapshot " + (sel + 1) + " stored: " + snap.name);
     store();
     showSnaps(); showName(); showLog();
-    status("Stored " + (snap.tr.length + snap.rt.length) + " tracks in snapshot " + (sel + 1) + ".");
+    status("Stored " + catList(c) + " of " + (snap.tr.length + snap.rt.length) + " tracks in " + (sel + 1) + ".");
 }
 
 function recall() {
     if (!ready) return;
     var snap = S.snaps[sel];
     if (!snap) { status("Snapshot " + (sel + 1) + " is empty. Press STORE first."); return; }
-    back = readMixer();
-    var r = applyMixer(snap);
+    var c = both(snap);
+    if (!c.any) { status("This snapshot has none of the switched-on parts (it has: " + catList(snapCats(snap)) + ")."); return; }
+    back = readMixer(c);
+    backCats = c;
+    var r = applyMixer(snap, c);
     addLog("recall", "Snapshot " + (sel + 1) + " recalled: " + snap.name);
     store();
     showSnaps(); showLog();
-    status("Recalled " + snap.name + " on " + r[0] + " tracks" +
+    status("Recalled " + catList(c) + " on " + r[0] + " tracks" +
            (r[1] ? ", " + r[1] + " not found (renamed or deleted)." : ". BACK undoes it."));
 }
 
+var backCats = null;
 function goback() {
     if (!ready) return;
     if (!back) { status("Nothing to go back to yet."); return; }
     var b = back;
     back = null;
-    applyMixer(b);
+    applyMixer(b, backCats);
     showSnaps();
-    status("Mixer is back to how it was before the recall.");
+    status("Back to how it was before the recall.");
 }
 
 // ------------------------------------------------------------------ text file (a readable copy of the log book)
@@ -430,7 +570,7 @@ function textLines() {
     L.push("MIXER SNAPSHOTS");
     for (i = 0; i < NSLOT; i++) {
         s = S.snaps[i];
-        L.push((i + 1) + "  " + (s ? s.name + "  (" + stamp(s.t) + ", " + (s.tr.length + s.rt.length) + " tracks)" : "-"));
+        L.push((i + 1) + "  " + (s ? s.name + "  (" + stamp(s.t) + ", " + (s.tr.length + s.rt.length) + " tracks: " + catList(snapCats(s)) + ")" : "-"));
     }
     L.push("");
     L.push("LOG (newest first)");

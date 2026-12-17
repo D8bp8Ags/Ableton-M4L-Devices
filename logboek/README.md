@@ -6,7 +6,7 @@ so when you open the Set again, your note is the first thing you see.
 
 ![LOGBOEK](images/logboek.png)
 
-Version: **v1.1.0** (the version is shown under the name on the device).
+Version: **v1.2.0** (the version is shown under the name on the device).
 
 ## What it does
 
@@ -41,13 +41,27 @@ Total focus time is saved when you pause, reset or finish a block.
 ### Mixer snapshots
 
 1. Click a slot (1 to 8) and type a name in the field below, for example "drop".
-2. Click **STORE**: LOGBOEK remembers volume, pan, sends and mute of every track and return track,
-   plus volume and pan of the main track.
-3. Click a slot and **RECALL** to put the mixer back like that.
-4. Didn't like it? **BACK** returns the mixer to how it was just before the recall.
+2. Choose with the switches what a snapshot holds (orange = on):
+
+   | Switch | What it saves | Default |
+   |---|---|---|
+   | **MIX** | volume, pan, sends and mute (track on/off) of every track and return track; volume and pan of the Main track | on |
+   | **SOLO** | solo of every track | on |
+   | **DEV** | which devices are switched on or off on every track (not devices inside racks) | on |
+   | **KNOBS** | every control of those devices (can be a lot of data) | off |
+   | **TEMPO** | the song tempo | off |
+   | **XFADE** | the crossfader and the A/B assignment of every track | off |
+
+3. Click **STORE**. The slot shows the time and letters for what it holds (M, S, D, K, T, X).
+4. Click a slot and **RECALL** to put it back. Only the parts that the snapshot holds **and** that are switched
+   on now are put back, so you can, for example, recall only the volumes of a snapshot that also has devices.
+5. Didn't like it? **BACK** returns everything to how it was just before the recall.
 
 Tracks are found by name, so you can move tracks around. Renamed or deleted tracks are skipped;
-the status line tells you how many. Tracks added later are left alone.
+the status line tells you how many. Tracks added later are left alone. Devices are matched by position and name
+on their track; a device that was replaced or moved is left alone. LOGBOEK never changes itself.
+
+Hover over any button to read what it does in Live's Info View.
 
 ## Install
 
@@ -76,6 +90,7 @@ Requirements: Live 12 Suite, or Live 12 Standard with Max for Live.
 
 ## Version history
 
+- **v1.2.0**: snapshots can also hold solo, devices on/off, device knobs, tempo and crossfader (switches MIX ... XFADE); Info View texts on all buttons.
 - **v1.1.0**: TXT FILE: also writes the log book as a plain text file, in a place you choose.
 - **v1.0.0**: first version: note for next time with log book, focus-block timer, eight mixer snapshots with BACK.
 
