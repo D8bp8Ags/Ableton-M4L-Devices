@@ -31,6 +31,7 @@ const set = {
 };
 function LiveAPI(p) { this.path = p; }
 function resolve(p) {
+    if (p === "this_device") return null;
     const w = p.trim().split(/\s+/);
     let cur = set, i = 1;
     while (i < w.length) {
@@ -43,7 +44,7 @@ function resolve(p) {
 Object.defineProperty(LiveAPI.prototype, "id", { get() { return resolve(this.path) ? 1 : 0; } });
 LiveAPI.prototype.get = function (p) { return [resolve(this.path)[p]]; };
 LiveAPI.prototype.set = function (p, v) { resolve(this.path)[p] = v; };
-LiveAPI.prototype.getcount = function (k) { return resolve(this.path)[k].length; };
+LiveAPI.prototype.getcount = function (k) { const o = resolve(this.path); return o && o[k] ? o[k].length : 0; };
 
 const outs = [];
 const env = {
@@ -55,13 +56,14 @@ const core = new Function(...Object.keys(env),
     "var inlet = 0, messagename = '';" + sources["lb_core.js"] +
     ";return function (fn, args, inl) { inlet = inl || 0; messagename = fn; return eval(fn).apply(null, args || []); };")(...Object.values(env));
 
+for (const c of ["mix", "solo", "dev"]) core("cat", [c, 1]);
 core("ready_in");
 core("text", ["Finish the break: shorter reverb tail, try the vocal chop at bar 33."], 1);
 core("text", ["Intro"], 2); core("storesnap");
 now += 25 * 60000;
 core("select", [1]); core("text", ["Break"], 2); core("storesnap");
 now += 40 * 60000;
-core("select", [2]); core("text", ["Drop loud"], 2); core("storesnap");
+core("cat", ["tempo", 1]); core("select", [2]); core("text", ["Drop loud"], 2); core("storesnap"); core("cat", ["tempo", 0]);
 core("blocklen", [2]); core("start", [1]);
 for (let i = 0; i < 20 * 240 + 2; i++) { now += 250; core("tick"); }          // a full 20 minute block
 now += 3 * 60000;
@@ -86,7 +88,7 @@ const textcols = { note_head: last["5c"][2] };
     const setup = {};
     for (const k in views) setup[k] = ["json(" + JSON.stringify(views[k]) + ")"];
     const r = await page.evaluate((o) => render(o),
-        { patcher, sources, page: 0, scale: 2, setup, texts, textcols, values: { btn_start: 1, block_len: 2 } });
+        { patcher, sources, page: 0, scale: 2, setup, texts, textcols, values: { btn_start: 1, block_len: 2, snap_mix: 1, snap_solo: 1, snap_dev: 1 } });
     await page.setViewportSize({ width: r.w, height: r.h });
     await page.locator("#c").screenshot({ path: path.join(OUT, "logboek.png") });
     console.log("logboek.png", r.w + "x" + r.h, "jsui:", r.jsui.join(", "));

@@ -9,7 +9,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.1.0"
+VERSION = "v1.2.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live theme colours
@@ -74,11 +74,31 @@ def panel(rect, var):
                 "bgcolor": [0.15, 0.15, 0.15, 1.0], "border": 1, "rounded": 6, "bordercolor": FRAME})
 
 
-def button(label, rect, var, mode=0, texton=None):
-    """live.text without a Live parameter (an action, nothing to store or automate)"""
-    return add({"maxclass": "live.text", "mode": mode, "text": label, "texton": texton or label,
-                "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
-                "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 0})
+def button(label, rect, var, mode=0, texton=None, info=None):
+    """live.text without a Live parameter (an action, nothing to store or automate).
+    info = text shown in Live's Info View when the mouse is over it."""
+    b = {"maxclass": "live.text", "mode": mode, "text": label, "texton": texton or label,
+         "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
+         "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 0}
+    if info:
+        b["annotation"] = info
+        b["annotation_name"] = label
+    return add(b)
+
+
+def switch(label, rect, var, longname, initial, info):
+    """on/off live.text that is a Live parameter (saved with the Set)"""
+    b = {"maxclass": "live.text", "mode": 1, "text": label, "texton": label,
+         "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
+         "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 1,
+         "annotation": info, "annotation_name": longname,
+         "saved_attribute_attributes": {"valueof": {
+             "parameter_longname": longname, "parameter_shortname": label, "parameter_type": 2,
+             "parameter_enum": ["off", "on"], "parameter_mmax": 1.0,
+             "parameter_initial_enable": 1, "parameter_initial": [float(initial)]}}}
+    i = add(b)
+    paramdict[i] = [longname, label, 0]
+    return i
 
 
 def on_press(btn, target, message):
@@ -150,8 +170,10 @@ panel([72.0, 1.0, 282.0, 165.0], "panel_note")
 head = comment("NEXT TIME", [76.0, 3.0, 274.0, 14.0], var="note_head", size=9.0, color=DIM)
 note = textfield([76.0, 18.0, 274.0, 44.0], "note_text", 0)
 comment("Type, then press Enter (or SAVE).", [76.0, 64.0, 170.0, 13.0], var="note_hint", size=8.5, bold=False, color=DIM)
-txt_b = button("TXT FILE", [246.0, 64.0, 52.0, 14.0], "btn_txt")
-save_b = button("SAVE", [302.0, 64.0, 48.0, 14.0], "btn_save")
+txt_b = button("TXT FILE", [246.0, 64.0, 52.0, 14.0], "btn_txt",
+                info="Choose where LOGBOEK also saves the log book as a plain text file (for example next to your Set). It is updated after every change.")
+save_b = button("SAVE", [302.0, 64.0, 48.0, 14.0], "btn_save",
+                 info="Saves the note (the same as pressing Enter in the field).")
 logv = view("log", [76.0, 81.0, 274.0, 82.0])
 connect(note, 0, core, 1)
 connect(core, 4, note, 0)
@@ -170,8 +192,10 @@ connect(core, 1, logv, 0)
 panel([358.0, 1.0, 150.0, 165.0], "panel_timer")
 comment("FOCUS BLOCK", [362.0, 3.0, 140.0, 14.0], var="timer_head", size=9.0, color=DIM)
 timerv = view("timer", [362.0, 18.0, 142.0, 104.0])
-start_b = button("START", [362.0, 126.0, 69.0, 16.0], "btn_start", mode=1, texton="PAUSE")
-reset_b = button("RESET", [435.0, 126.0, 69.0, 16.0], "btn_reset")
+start_b = button("START", [362.0, 126.0, 69.0, 16.0], "btn_start", mode=1, texton="PAUSE",
+                 info="Starts or pauses the focus block.")
+reset_b = button("RESET", [435.0, 126.0, 69.0, 16.0], "btn_reset",
+                 info="Stops the block and sets the time back to the full block length.")
 BLOCKS = ["10 min", "15 min", "20 min", "25 min", "30 min", "45 min", "60 min"]
 blockmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
                  "parameter_enable": 1, "patching_rect": prect(80, 15), "presentation": 1,
@@ -195,12 +219,32 @@ connect(tdev, 1, blockmenu, 0)
 # ------------------------------------------------------------------ MIXER SNAPSHOTS
 panel([512.0, 1.0, 262.0, 165.0], "panel_snaps")
 comment("MIXER SNAPSHOTS", [516.0, 3.0, 254.0, 14.0], var="snaps_head", size=9.0, color=DIM)
-snapv = view("snaps", [516.0, 18.0, 254.0, 82.0])
-name = textfield([516.0, 104.0, 254.0, 16.0], "snap_name", 1)
-store_b = button("STORE", [516.0, 124.0, 82.0, 18.0], "btn_store")
-recall_b = button("RECALL", [602.0, 124.0, 82.0, 18.0], "btn_recall")
-back_b = button("BACK", [688.0, 124.0, 82.0, 18.0], "btn_back")
-stat = comment("", [516.0, 146.0, 254.0, 14.0], var="status", size=8.5, bold=False, color=DIM)
+snapv = view("snaps", [516.0, 18.0, 254.0, 62.0])
+# what STORE saves / RECALL puts back (one switch per part)
+CATS = [  # key, label, long name, default, info text
+    ("mix", "MIX", "Snap Mix", 1, "Volume, pan, sends and mute (track on/off) of every track, plus volume and pan of the Main track."),
+    ("solo", "SOLO", "Snap Solo", 1, "Solo of every track."),
+    ("dev", "DEV", "Snap Devices", 1, "Which devices are switched on or off on every track (not devices inside racks)."),
+    ("knobs", "KNOBS", "Snap Knobs", 0, "Every control of the devices on every track. Can be a lot of data, so it is off by default."),
+    ("tempo", "TEMPO", "Snap Tempo", 0, "The song tempo."),
+    ("xfade", "XFADE", "Snap Crossfader", 0, "The crossfader and the A/B assignment of every track."),
+]
+cw = (254.0 - 5 * 3.0) / 6
+for k, (key, label, ln, d, info) in enumerate(CATS):
+    sw = switch(label, [516.0 + k * (cw + 3.0), 84.0, cw, 15.0], "snap_" + key, ln, d,
+                "STORE saves this part, RECALL puts it back. " + info)
+    pc = obj("prepend cat " + key, 1, 1)
+    connect(sw, 0, pc, 0)
+    connect(pc, 0, core, 0)
+    connect(tdev, 1, sw, 0)
+name = textfield([516.0, 103.0, 254.0, 16.0], "snap_name", 1)
+store_b = button("STORE", [516.0, 123.0, 82.0, 17.0], "btn_store",
+                 info="Saves the parts that are switched on (MIX ... XFADE) in the selected slot, with the name typed above.")
+recall_b = button("RECALL", [602.0, 123.0, 82.0, 17.0], "btn_recall",
+                  info="Puts the selected snapshot back: only the parts it holds that are switched on now.")
+back_b = button("BACK", [688.0, 123.0, 82.0, 17.0], "btn_back",
+                info="Undoes the last RECALL.")
+stat = comment("", [516.0, 145.0, 254.0, 14.0], var="status", size=8.5, bold=False, color=DIM)
 connect(snapv, 0, core, 0)
 connect(core, 2, snapv, 0)
 connect(name, 0, core, 2)

@@ -26,7 +26,12 @@ var KINDCOL = { note: TXT, block: ORANGE, snap: BLUE, recall: BLUE };
 function dec(s) {
     var out = "", i = 0;
     while (i < s.length) {
-        if (s.charAt(i) === "_") { out += String.fromCharCode(parseInt(s.substr(i + 1, 4), 16)); i += 5; }
+        if (s.charAt(i) === "_") {
+            var k = s.charAt(i + 1);
+            if (k === "x") { out += ","; i += 2; }
+            else if (k === "y") { out += "\""; i += 2; }
+            else { out += String.fromCharCode(parseInt(s.substr(i + 1, 4), 16)); i += 5; }
+        }
         else { out += s.charAt(i); i++; }
     }
     return out;
@@ -165,10 +170,12 @@ function paintSnaps(w, h) {
         if (c) { col(BLUE); g.rectangle(r[0], r[1], r[2], 2); g.fill(); }
         txt(String(i + 1), r[0] + 4, r[1] + 12, 9, c ? BLUE : FAINT, true);
         if (c) {
-            txt(fit(c[0], r[2] - 8, 9, true), r[0] + 4, r[1] + 24, 9, TXT, true);
-            txt(fit(c[1], r[2] - 8, 8), r[0] + 4, r[1] + 35, 8, DIM);
+            txt(fit(c[0], r[2] - 20, 9, true), r[0] + 15, r[1] + 12, 9, TXT, true);
+            var tags = c[3] || "", tagw = tags ? tw(tags, 7, true) + 4 : 0;
+            txt(fit(c[1], r[2] - 7 - tagw, 8), r[0] + 4, r[1] + 24, 8, DIM);
+            if (tags) txt(tags, r[0] + r[2] - 3 - tagw + 4, r[1] + 24, 7, BLUE, true);
         } else {
-            txt("empty", r[0] + 4, r[1] + 24, 8, FAINT);
+            txt("empty", r[0] + 15, r[1] + 12, 8, FAINT);
         }
         if (i === sel) {
             col(ORANGE);
