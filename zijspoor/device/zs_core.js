@@ -2,7 +2,7 @@
 //
 //   GET CLIP   the clip you selected in Session view becomes the source (the original is never changed)
 //   MAKE       writes variants A-D into empty clip slots below the source on the same track
-//              (a variant that is already there is made again, a LOCKED one is kept)
+//              (a variant that is already there gets new notes in place, so it keeps playing; a LOCKED one is kept)
 //   CLEAR      deletes the variants that are not locked
 //   click a cell in the display = play that clip (and select it, so you see it in the clip view)
 //
@@ -409,12 +409,14 @@ function make() {
                 newScenes++;
                 target = numSlots(src.t) - 1;
             }
-        } else {
-            at(slotPath(src.t, target)).call("delete_clip");
         }
         used[target] = 1;
-        var from = new LiveAPI(slotPath(src.t, src.s)), to = new LiveAPI(slotPath(src.t, target));
-        from.call("duplicate_clip_to", "id " + to.id);
+        // A new variant is a copy of the source. A variant that is already there only gets new notes, so it keeps
+        // playing (now with the new notes) and stays selected.
+        if (vs[k] < 0) {
+            var from = new LiveAPI(slotPath(src.t, src.s)), to = new LiveAPI(slotPath(src.t, target));
+            from.call("duplicate_clip_to", "id " + to.id);
+        }
         var cp = slotPath(src.t, target) + " clip", c = new LiveAPI(cp);
         if (!ok(c)) { status("Could not copy the clip into slot " + (target + 1) + "."); continue; }
         var kind = kindFor(k), notes = makeNotes(org, kind);

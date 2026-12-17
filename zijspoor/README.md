@@ -7,7 +7,7 @@ and hear right away which one works. The original clip is never changed.
 
 ![ZIJSPOOR](images/zijspoor.png)
 
-Version: **v1.1.0** (the version is shown under the name on the device).
+Version: **v1.2.0** (the version is shown under the name on the device).
 
 ## How to use it
 
@@ -23,6 +23,8 @@ The device shows these steps itself until you pick a clip, and the line at the b
 5. **Click a picture** in the display to play that clip (it is also selected, so you see it in the clip view).
    A cyan frame = playing, an orange frame = waiting to start (Live's launch quantization).
 6. Like one? Click **LOCK** under it. Press **MAKE** again: the locked variants stay, the others get a new try.
+   A variant that is playing keeps playing (with its new notes) and stays selected, so you can change **CHANGE** or
+   **AMOUNT**, press **MAKE** and hear the result right away.
 7. **CLEAR** deletes the variants that are not locked. **STOP** stops the clips on that track.
 
 To keep a variant for good, rename the clip (or move it). ZIJSPOOR only touches clips named `<clip name> [A]` ... `[D]`.
@@ -67,6 +69,7 @@ note range and time, so you can compare them at a glance.
 
 ## Version history
 
+- **v1.2.0**: MAKE again no longer stops or deselects a playing variant: it gets its new notes in place and keeps playing.
 - **v1.1.0**: easier to start: numbered steps on the device, a four-step guide in the display until you pick a clip, and the status line always shows the next step.
 - **v1.0.0**: first version: GET CLIP, MAKE four variants (Mix, other notes, octave, timing, note length, velocity, gaps), AMOUNT, LOCK, CLEAR, click to play.
 
