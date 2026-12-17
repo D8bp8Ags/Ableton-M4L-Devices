@@ -106,6 +106,9 @@ core("grab");
 core("make");
 core("lock", [1, 1]);
 core("make");               // B is kept, the others are tried again
+core("play", [1]);          // A plays and is selected
+core("make");               // A gets new notes in place: it keeps playing and stays selected
+const aStill = set.tracks[1].playing_slot_index === 1 && set.view.highlighted_clip_slot === set.tracks[1].clip_slots[1];
 core("play", [2]);          // B plays
 const names = set.tracks[1].clip_slots.map((s) => s.clip && s.clip.name);
 const view = JSON.parse(decodeURIComponent(lastOf(0)[2].replace(/_x/g, ",").replace(/_y/g, '"').replace(/_([0-9a-f]{4})/g, (m, h) => "%" + h.slice(2))));
@@ -117,6 +120,7 @@ if (process.argv.includes("--test")) {
     assert.deepStrictEqual(view.cells.map((c) => c.kind || ""), ["", "notes", "timing", "length", "gaps"]);
     for (const c of view.cells.slice(1)) assert.ok(c.notes.some((n) => n[5]), "each variant changes something");
     assert.strictEqual(set.tracks[1].clip_slots[0].clip.notes.length, 12, "original untouched");
+    assert.ok(aStill, "a playing, selected variant keeps playing and stays selected after MAKE");
     core("clear");
     assert.deepStrictEqual(set.tracks[1].clip_slots.map((s) => s.clip && s.clip.name), ["Bass loop", null, "Bass loop [B]", null, null]);
     for (let k = 1; k < 7; k++) {          // every kind once, with a high amount
