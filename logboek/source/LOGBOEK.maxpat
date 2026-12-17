@@ -294,7 +294,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.4.2",
+     "text": "v1.4.3",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -460,9 +460,9 @@
       1.0
      ],
      "textcolor": [
-      0.86,
-      0.86,
-      0.86,
+      0.88,
+      0.88,
+      0.88,
       1.0
      ],
      "bordercolor": [
@@ -1876,9 +1876,9 @@
       1.0
      ],
      "textcolor": [
-      0.86,
-      0.86,
-      0.86,
+      0.88,
+      0.88,
+      0.88,
       1.0
      ],
      "bordercolor": [
