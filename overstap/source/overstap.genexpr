@@ -1,0 +1,359 @@
+// OVERSTAP - one TENSION knob for transitions.
+// in1/in2 = audio left/right, in3 = song position (phasor~ over 64 bars, locked to Live's transport),
+// in4 = beat phasor (phasor~ 4n, locked), used to measure the tempo for the echo.
+// Written without user functions and without function calls inside ternaries or if blocks
+// (gen~ in Live has failed to compile those before). History values are read once at the top
+// and written once at the end.
+
+Param p_tens(0);       // TENSION knob, 0-100
+Param a_fil(70);       // how much of each effect TENSION brings in, 0-100
+Param a_noi(40);
+Param a_ech(50);
+Param a_spa(40);
+Param a_chp(0);
+Param a_wid(30);
+Param p_ftype(0);      // 0 = high-pass, 1 = low-pass
+Param p_etime(2);      // echo time: 0 = 1/16, 1 = 1/8, 2 = dotted 1/8, 3 = 1/4
+Param p_lenidx(2);     // RIDE length: 0-4 = 1, 2, 4, 8, 16 bars, 5 = Hold
+Param p_tails(1);      // echo and space ring on after the drop
+Param p_play(0);       // transport running (plugsync~)
+Param p_ride(0);       // counters from the core script: a new value = the button was pressed
+Param p_drop(0);       // drop at the next bar
+Param p_dropnow(0);    // drop now
+
+History h_ppos(0);
+History h_pbeat(0);
+History h_spb(0);
+History h_still(100000);
+History h_wasplay(0);
+History h_ride(0);
+History h_el(0);
+History h_tot(4);
+History h_hold(0);
+History h_arm(0);
+History h_latch(0);
+History h_ks(0);
+History h_ts(0);
+History h_t(0);
+History h_tail(0);
+History h_drops(0);
+History h_lride(0);
+History h_ldrop(0);
+History h_ldropnow(0);
+History h_gate(1);
+History h_wg(0);
+History h_et(0);
+History f1l(0);
+History f2l(0);
+History f1r(0);
+History f2r(0);
+History n1l(0);
+History n2l(0);
+History n1r(0);
+History n2r(0);
+History elpl(0);
+History elpr(0);
+History ehpl(0);
+History ehpr(0);
+History cz0(0);
+History cz1(0);
+History cz2(0);
+History cz3(0);
+History cz4(0);
+History cz5(0);
+History cz6(0);
+History cz7(0);
+
+Delay dl_l(400000);
+Delay dl_r(400000);
+Delay cb0(8192);
+Delay cb1(8192);
+Delay cb2(8192);
+Delay cb3(8192);
+Delay cb4(8192);
+Delay cb5(8192);
+Delay cb6(8192);
+Delay cb7(8192);
+Delay ap0(3200);
+Delay ap1(3200);
+Delay ap2(3200);
+Delay ap3(3200);
+
+sr = samplerate;
+xl = in1;
+xr = in2;
+pos = in3 * 64;
+
+// ---------------------------------------------------------------- tempo (samples per beat) from the beat phasor
+dbp = in4 - h_pbeat;
+dbp = dbp + (dbp < -0.5);
+dok = (dbp > 0.000001 && dbp < 0.005) ? 1 : 0;
+dinv = 1 / max(dbp, 0.000001);
+spbfirst = (h_spb < 1) ? 1 : 0;
+spbn = h_spb + dok * (spbfirst * (dinv - h_spb) + (1 - spbfirst) * (dinv - h_spb) * 0.002);
+spbdef = sr * 0.5;
+spbok = (spbn > 2000) ? 1 : 0;
+spb = spbok * spbn + (1 - spbok) * spbdef;
+
+// ---------------------------------------------------------------- transport
+dpos = pos - h_ppos;
+dpos = dpos + 64 * (dpos < -32);
+moving = (dpos > 0 && dpos < 0.001) ? 1 : 0;
+stillN = (1 - moving) * min(h_still + 1, 1000000);
+playing = (p_play > 0.5 && stillN < 4096) ? 1 : 0;
+bar = floor(pos + 0.000001);
+pbar = floor(h_ppos + 0.000001);
+cross = (moving > 0.5 && playing > 0.5 && bar != pbar) ? 1 : 0;
+frac = pos - bar;
+stopped = (h_wasplay > 0.5 && playing < 0.5) ? 1 : 0;
+
+// ---------------------------------------------------------------- buttons (counter changes)
+evRide = (p_ride != h_lride) ? 1 : 0;
+evDrop = (p_drop != h_ldrop) ? 1 : 0;
+evNow = (p_dropnow != h_ldropnow) ? 1 : 0;
+
+// new RIDE: it ends on the next multiple of its length in the song (a 4-bar RIDE ends on bar 5, 9, 13 ...)
+idx = floor(p_lenidx + 0.5);
+holdNew = (idx > 4.5) ? 1 : 0;
+lenB = pow(2, min(idx, 4));
+inL = pos - lenB * floor(pos / lenB + 0.0000001);
+rem = lenB - inL;
+rem = rem + lenB * (rem < 0.25);       // less than a beat left: take the next one
+totNew = holdNew * 4 + (1 - holdNew) * rem;
+
+// ---------------------------------------------------------------- the drop
+// DROP: at the next bar line. Pressed just after a bar line (a 32nd late), or with the transport stopped: right away.
+late = (frac < 0.03) ? 1 : 0;
+dropA = (evNow > 0.5 || (evDrop > 0.5 && (playing < 0.5 || late > 0.5))) ? 1 : 0;
+armA = (h_arm > 0.5 || (evDrop > 0.5 && dropA < 0.5)) ? 1 : 0;
+dropB = (armA > 0.5 && cross > 0.5) ? 1 : 0;
+el = h_el + dpos * moving * playing * h_ride;
+dropC = (h_ride > 0.5 && h_hold < 0.5 && el >= h_tot - 0.000001) ? 1 : 0;
+drop = (dropA > 0.5 || dropB > 0.5 || dropC > 0.5 || stopped > 0.5) ? 1 : 0;
+
+rideN = evRide + (1 - evRide) * (1 - drop) * h_ride;
+elN = (1 - evRide) * (1 - drop) * el;
+totN = evRide * totNew + (1 - evRide) * h_tot;
+holdN = evRide * holdNew + (1 - evRide) * h_hold;
+armN = (1 - evRide) * (1 - drop) * armA;
+rx = elN / max(totN, 0.001);
+rx = clamp(rx, 0, 1);
+rt = rideN * rx;
+
+// TENSION knob: smoothed. After a drop it is ignored until it is back at 0 (the core turns it down).
+kn = clamp(p_tens * 0.01, 0, 1);
+kup = (kn > 0.02) ? 1 : 0;
+latchN = drop * kup + (1 - drop) * h_latch * kup;
+kc = 1 - exp(-1 / (0.03 * sr));
+ksN = (h_ks + (kn * (1 - latchN) - h_ks) * kc) * (1 - drop);
+t = max(ksN, rt);
+c3 = 1 - exp(-1 / (0.003 * sr));
+ts = h_ts + (t - h_ts) * c3;
+
+// tail: after a drop, echo and space keep their feedback for a while, then let go (TAILS)
+tails = (p_tails > 0.5) ? 1 : 0;
+tdec = exp(-1 / (1.6 * sr));
+tailN = max(h_tail * tdec, drop * h_t * tails);
+tf = max(ts, tailN);
+
+// ---------------------------------------------------------------- FILTER (high-pass up or low-pass down)
+fa = clamp(a_fil * 0.01, 0, 1) * ts;
+lpsel = (p_ftype > 0.5) ? 1 : 0;
+fch = 20 * pow(150, fa);
+fcl = 20000 * pow(0.02, fa);
+fc = lpsel * fcl + (1 - lpsel) * fch;
+fc = min(fc, sr * 0.45);
+fg = tan(3.14159265 * fc / sr);
+fk = 1 / (0.707 + 1.3 * fa);
+fa1 = 1 / (1 + fg * (fg + fk));
+fa2 = fg * fa1;
+fa3 = fg * fa2;
+v3l = xl - f2l;
+v1l = fa1 * f1l + fa2 * v3l;
+v2l = f2l + fa2 * f1l + fa3 * v3l;
+f1lN = 2 * v1l - f1l;
+f2lN = 2 * v2l - f2l;
+hpl = xl - fk * v1l - v2l;
+v3r = xr - f2r;
+v1r = fa1 * f1r + fa2 * v3r;
+v2r = f2r + fa2 * f1r + fa3 * v3r;
+f1rN = 2 * v1r - f1r;
+f2rN = 2 * v2r - f2r;
+hpr = xr - fk * v1r - v2r;
+yl = lpsel * v2l + (1 - lpsel) * hpl;
+yr = lpsel * v2r + (1 - lpsel) * hpr;
+fw = min(1, fa * 30);
+fl = xl + (yl - xl) * fw;
+fr = xr + (yr - xr) * fw;
+
+// ---------------------------------------------------------------- NOISE (a rising wash)
+na = clamp(a_noi * 0.01, 0, 1);
+nlev = na * ts * ts * 0.35;
+nfc = min(300 * pow(25, ts), sr * 0.45);
+ng = tan(3.14159265 * nfc / sr);
+nk = 0.6;
+na1 = 1 / (1 + ng * (ng + nk));
+na2 = ng * na1;
+na3 = ng * na2;
+wnl = noise();
+wnr = noise();
+u3l = wnl - n2l;
+u1l = na1 * n1l + na2 * u3l;
+u2l = n2l + na2 * n1l + na3 * u3l;
+n1lN = 2 * u1l - n1l;
+n2lN = 2 * u2l - n2l;
+u3r = wnr - n2r;
+u1r = na1 * n1r + na2 * u3r;
+u2r = n2r + na2 * n1r + na3 * u3r;
+n1rN = 2 * u1r - n1r;
+n2rN = 2 * u2r - n2r;
+nzl = u1l * nlev;
+nzr = u1r * nlev;
+
+// ---------------------------------------------------------------- ECHO (ping-pong, in time with the song)
+ea = clamp(a_ech * 0.01, 0, 1);
+esend = ea * ts;
+efb = min(0.85, 0.35 + 0.5 * tf * (0.4 + 0.6 * ea));
+ei = floor(p_etime + 0.5);
+emul = (ei < 0.5) ? 0.25 : ((ei < 1.5) ? 0.5 : ((ei < 2.5) ? 0.75 : 1));
+edt = clamp(spb * emul, 16, 390000);
+etg = h_et + (edt - h_et) * 0.0005;
+etfirst = (h_et < 1) ? 1 : 0;
+et = etfirst * edt + (1 - etfirst) * etg;
+erl = dl_l.read(et);
+err = dl_r.read(et);
+clp = 1 - exp(-6.2831853 * 3500 / sr);
+chp = 1 - exp(-6.2831853 * 120 / sr);
+elplN = elpl + (erl - elpl) * clp;
+elprN = elpr + (err - elpr) * clp;
+ehplN = ehpl + (elplN - ehpl) * chp;
+ehprN = ehpr + (elprN - ehpr) * chp;
+edl = elplN - ehplN;
+edr = elprN - ehprN;
+emono = (fl + fr) * 0.5 * esend;
+dl_l.write(tanh(emono + efb * edr));
+dl_r.write(tanh(efb * edl));
+
+// ---------------------------------------------------------------- SPACE (a big wash that grows)
+sa = clamp(a_spa * 0.01, 0, 1);
+ssend = sa * pow(ts, 1.5);
+sfb = 0.75 + 0.22 * tf * (0.5 + 0.5 * sa);
+sdamp = 0.35;
+ss = sr / 44100;
+sin1 = (fl + fr) * 0.5 * ssend + (nzl + nzr) * 0.25 * sa;
+cy0 = cb0.read(1116 * ss);
+cy1 = cb1.read(1188 * ss);
+cy2 = cb2.read(1277 * ss);
+cy3 = cb3.read(1356 * ss);
+cy4 = cb4.read(1139 * ss);
+cy5 = cb5.read(1211 * ss);
+cy6 = cb6.read(1300 * ss);
+cy7 = cb7.read(1379 * ss);
+cz0N = cz0 + (cy0 - cz0) * (1 - sdamp);
+cz1N = cz1 + (cy1 - cz1) * (1 - sdamp);
+cz2N = cz2 + (cy2 - cz2) * (1 - sdamp);
+cz3N = cz3 + (cy3 - cz3) * (1 - sdamp);
+cz4N = cz4 + (cy4 - cz4) * (1 - sdamp);
+cz5N = cz5 + (cy5 - cz5) * (1 - sdamp);
+cz6N = cz6 + (cy6 - cz6) * (1 - sdamp);
+cz7N = cz7 + (cy7 - cz7) * (1 - sdamp);
+cb0.write(sin1 + cz0N * sfb);
+cb1.write(sin1 + cz1N * sfb);
+cb2.write(sin1 + cz2N * sfb);
+cb3.write(sin1 + cz3N * sfb);
+cb4.write(sin1 + cz4N * sfb);
+cb5.write(sin1 + cz5N * sfb);
+cb6.write(sin1 + cz6N * sfb);
+cb7.write(sin1 + cz7N * sfb);
+cl = (cy0 + cy1 + cy2 + cy3) * 0.25;
+cr = (cy4 + cy5 + cy6 + cy7) * 0.25;
+ao0 = ap0.read(556 * ss);
+ap0.write(cl + ao0 * 0.5);
+sl1 = ao0 - cl;
+ao1 = ap1.read(441 * ss);
+ap1.write(sl1 + ao1 * 0.5);
+spl = ao1 - sl1;
+ao2 = ap2.read(579 * ss);
+ap2.write(cr + ao2 * 0.5);
+sr1 = ao2 - cr;
+ao3 = ap3.read(464 * ss);
+ap3.write(sr1 + ao3 * 0.5);
+spr = ao3 - sr1;
+
+// ---------------------------------------------------------------- CHOP (the sound cuts up faster near the end)
+ca = clamp(a_chp * 0.01, 0, 1);
+cdepth = ca * clamp((ts - 0.5) * 4, 0, 1) * playing;
+cdiv = (ts > 0.9) ? 32 : ((ts > 0.75) ? 16 : 8);
+cph = pos * cdiv;
+cfr = cph - floor(cph);
+gopen = (cfr < 0.5) ? 1 : 0;
+gtarget = 1 - cdepth * (1 - gopen);
+cg = 1 - exp(-1 / (0.0015 * sr));
+cgate = h_gate + (gtarget - h_gate) * cg;
+dl = fl * cgate;
+dr = fr * cgate;
+
+// ---------------------------------------------------------------- WIDE (the sound opens up)
+wa = clamp(a_wid * 0.01, 0, 1);
+sideg = 1 + wa * ts * 1.2;
+mid = (dl + dr) * 0.5;
+side = (dl - dr) * 0.5 * sideg;
+
+// ---------------------------------------------------------------- out
+// TAILS off: echo and space are cut at the drop
+wgt = tails + (1 - tails) * min(1, ts * 20);
+wg = h_wg + (wgt - h_wg) * c3;
+out1 = mid + side + (edl * 0.7 + spl * 0.8) * wg + nzl;
+out2 = mid - side + (edr * 0.7 + spr * 0.8) * wg + nzr;
+// for the display (core script, via snapshot~)
+out3 = t;
+out4 = rideN * (totN - elN);
+out5 = rideN + 2 * holdN + 4 * armN + 8 * (1 - playing);
+out6 = h_drops + drop;
+out7 = tailN;
+out8 = pos;
+out9 = totN;
+
+// ---------------------------------------------------------------- remember for the next sample
+h_ppos = pos;
+h_pbeat = in4;
+h_spb = spbn;
+h_still = stillN;
+h_wasplay = playing;
+h_ride = rideN;
+h_el = elN;
+h_tot = totN;
+h_hold = holdN;
+h_arm = armN;
+h_latch = latchN;
+h_ks = ksN;
+h_ts = ts;
+h_t = t;
+h_tail = tailN;
+h_drops = h_drops + drop;
+h_lride = p_ride;
+h_ldrop = p_drop;
+h_ldropnow = p_dropnow;
+h_gate = cgate;
+h_wg = wg;
+h_et = et;
+f1l = f1lN;
+f2l = f2lN;
+f1r = f1rN;
+f2r = f2rN;
+n1l = n1lN;
+n2l = n2lN;
+n1r = n1rN;
+n2r = n2rN;
+elpl = elplN;
+elpr = elprN;
+ehpl = ehplN;
+ehpr = ehprN;
+cz0 = cz0N;
+cz1 = cz1N;
+cz2 = cz2N;
+cz3 = cz3N;
+cz4 = cz4N;
+cz5 = cz5N;
+cz6 = cz6N;
+cz7 = cz7N;
