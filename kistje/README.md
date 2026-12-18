@@ -32,7 +32,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 
 The notes are the usual drum notes, so NACHTBUS MIDI (kick C1, closed hat F#1, open hat A#1) and most drum clips play the kit right away.
 
-Normally a pad only takes samples whose file name or folder says what it is. The file name counts most: a file called "Kick ..." wins over any file that is only in a folder called "Kicks". When nothing in the folder fits a pad, any sample is used and the message line says so. Switch **ANY SAMPLE** on for surprises: any sample can land on any pad.
+Normally a pad only takes samples whose file name or folder says what it is. The file name counts most: a file called "Kick ..." wins over any file that is only in a folder called "Kicks". When nothing in the folder fits a pad, any sample is used and the message line says so. **PICK** shows how the pads choose: **BY NAME** (normal) as described here, or **MIX**: any sample can land on any pad, for surprises.
 
 ## Good to know
 
@@ -54,6 +54,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.0.6**: the ANY SAMPLE switch is now PICK with two choices, BY NAME and MIX, so you always see which one is on.
 - **v1.0.5**: drop a whole folder from Finder on the folder name (under the drop box).
 - **v1.0.4**: clicking a pad plays it (the note now goes out the same way as all other MIDI). Shorter message when no names fit.
 - **v1.0.3**: MAKE KIT fills the pads (v1.0.2 added the Drum Rack but left the pads empty). If Live refuses something, the message line now says what.

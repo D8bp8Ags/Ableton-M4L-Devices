@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.5"
+VERSION = "v1.0.6"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -224,9 +224,19 @@ up_b = button("UP", [70.0, 97.0, 24.0, 15.0], "btn_up",
               info="Use the folder one level higher, with all folders inside it. Handy after dropping a sample: drop a kick "
                    "from the Kicks folder, press UP, and the whole sample pack is used.")
 on_press(up_b, core, "up")
-bn = switch("ANY SAMPLE", [4.0, 132.0, 90.0, 16.0], "any_sample", "Any Sample", 0,
-            "Off (normal): a pad only gets samples whose name or folder says what it is (kick, BD, snare, hat, open, clap, "
-            "rim, perc, tom, crash, ride ...). On: any sample can land on any pad, for surprises.")
+# how pads pick: two choices side by side, so you always see which one is on
+bn = add({"maxclass": "live.tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+          "parameter_enable": 1, "patching_rect": prect(90, 16), "presentation": 1,
+          "presentation_rect": [4.0, 134.0, 90.0, 16.0], "varname": "pick_mode", "num_lines_presentation": 1,
+          "num_lines_patching": 1, "fontsize": 8.0,
+          "annotation": "BY NAME (normal): a pad only gets samples whose name or folder says what it is (kick on KICK, "
+                        "clap on CLAP, hats on the hat pads ...). MIX: any sample can land on any pad, for surprises.",
+          "annotation_name": "Pick",
+          "saved_attribute_attributes": {"valueof": {
+              "parameter_longname": "Pick", "parameter_shortname": "Pick", "parameter_type": 2,
+              "parameter_enum": ["BY NAME", "MIX"], "parameter_mmax": 1.0,
+              "parameter_initial_enable": 1, "parameter_initial": [0.0]}}})
+paramdict[bn] = ["Pick", "Pick", 0]
 pbn = obj("prepend anysample", 1, 1)
 connect(bn, 0, pbn, 0)
 connect(pbn, 0, core, 0)
@@ -258,7 +268,7 @@ for n_, line_ in enumerate(["3. Click a pad to", "hear it. RND = an-", "other sa
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Any Sample", "-", "-", "-", "-", "-"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Pick", "-", "-", "-", "-", "-"]}}
 params["inherited_shortname"] = 1
 
 WIDTH = 662.0

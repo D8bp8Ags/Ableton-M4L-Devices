@@ -344,7 +344,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.0.5",
+     "text": "v1.0.6",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -842,45 +842,44 @@
    },
    {
     "box": {
-     "maxclass": "live.text",
-     "mode": 1,
-     "text": "ANY SAMPLE",
-     "texton": "ANY SAMPLE",
+     "maxclass": "live.tab",
      "numinlets": 1,
-     "numoutlets": 2,
+     "numoutlets": 3,
      "outlettype": [
       "",
-      ""
+      "",
+      "float"
      ],
+     "parameter_enable": 1,
      "patching_rect": [
       360,
       180,
-      44,
-      18
+      90,
+      16
      ],
      "presentation": 1,
      "presentation_rect": [
       4.0,
-      132.0,
+      134.0,
       90.0,
       16.0
      ],
-     "varname": "any_sample",
-     "parameter_enable": 1,
-     "annotation": "Off (normal): a pad only gets samples whose name or folder says what it is (kick, BD, snare, hat, open, clap, rim, perc, tom, crash, ride ...). On: any sample can land on any pad, for surprises.",
-     "annotation_name": "Any Sample",
+     "varname": "pick_mode",
+     "num_lines_presentation": 1,
+     "num_lines_patching": 1,
      "fontsize": 8.0,
+     "annotation": "BY NAME (normal): a pad only gets samples whose name or folder says what it is (kick on KICK, clap on CLAP, hats on the hat pads ...). MIX: any sample can land on any pad, for surprises.",
+     "annotation_name": "Pick",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_longname": "Any Sample",
-       "parameter_shortname": "ANY SAMPLE",
+       "parameter_longname": "Pick",
+       "parameter_shortname": "Pick",
        "parameter_type": 2,
        "parameter_enum": [
-        "off",
-        "on"
+        "BY NAME",
+        "MIX"
        ],
        "parameter_mmax": 1.0,
-       "parameter_invisible": 1,
        "parameter_initial_enable": 1,
        "parameter_initial": [
         0.0
@@ -2129,8 +2128,8 @@
     0
    ],
    "obj-35": [
-    "Any Sample",
-    "ANY SAMPLE",
+    "Pick",
+    "Pick",
     0
    ],
    "obj-40": [
@@ -2150,7 +2149,7 @@
      "parameters": [
       "Btn Make Kit",
       "Btn Back",
-      "Any Sample",
+      "Pick",
       "-",
       "-",
       "-",
