@@ -51,6 +51,7 @@ The display shows:
 | Chop | Above half TENSION the sound is cut up in 8ths, then 16ths, then 32nds: a roll into the drop. Off by default. |
 | Wide | The sound gets wider in stereo. |
 
+While TENSION is up, OVERSTAP keeps the level in check: the output is never louder than what comes in.
 With TENSION at 0 and no tail ringing, OVERSTAP passes your sound through unchanged.
 
 ## LINK with NACHTBUS
@@ -84,6 +85,9 @@ Keep `OVERSTAP.amxd`, `ov_core.js` and `ov_view.js` together in one folder.
 
 ## Version history
 
+- **v1.0.2**: the build-up was too loud. A level keeper now makes sure that, while TENSION or a tail is in,
+  the output is never louder than what comes in (it only turns down, at most 9 dB). Noise, echo and space are
+  a bit softer too.
 - **v1.0.1**: RIDE kept waiting for play while Live was playing. The song position now comes from the beat
   clock plus Live's own song time, so RIDE and DROP no longer depend on one clock that Live may not deliver.
 - **v1.0.0**: first version. TENSION with filter, noise, echo, space, chop and wide; RIDE (1-16 bars or Hold)
