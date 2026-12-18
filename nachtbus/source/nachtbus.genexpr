@@ -908,7 +908,7 @@ Param p_hum(0.0, min=0.0, max=100.0);
 Param p_throw(0.0, min=0.0, max=1.0);
 Param p_subdec(2000.0, min=20.0, max=2000.0);
 Param p_scale(0.0, min=0.0, max=2.0);
-Param p_ppq(0.0);
+Param p_sbeat(-1.0);
 Param p_spb(22050.0);
 Param p_play(0.0, min=0.0, max=1.0);
 Param p_ktune(46.0, min=30.0, max=80.0);
@@ -1001,13 +1001,13 @@ Param p_gmake(0.0, min=0.0, max=18.0);
 Param p_tilt(0.0, min=-6.0, max=6.0);
 Param p_sat(0.0, min=0.0, max=100.0);
 Param p_width(100.0, min=0.0, max=200.0);
+History c_lsb(-1);
 History c_l2prev(0);
 History c_lconf(0);
 History c_pcnt(0);
 History c_spbest(0);
 History c_beat(0);
 History c_prevph(0);
-History c_lastppq(0);
 History c_lfoprev(0);
 History c_sh(0);
 History c_lidx(0);
@@ -1204,12 +1204,6 @@ if (ph - c_prevph < -0.5) {
 }
 c_beat = (ph - c_prevph > 0.5 && c_prevph > 0.000001) ? c_beat - 1 : c_beat;   // clock wobbled back over the beat edge
 c_prevph = ph;
-if (p_ppq != c_lastppq) {
-	c_lastppq = p_ppq;
-	if (abs(p_ppq - (c_beat + ph)) > 0.5) {
-		c_beat = floor(p_ppq - ph + 0.5);
-	}
-}
 // absolute song position: in2 = phasor~ over 64 bars (locked to Live's transport). Live's plugsync~
 // beat count can be missing, then c_beat only counted beats since loading and the pattern sat at the
 // wrong place in the bar. When in2 agrees with the beat phasor, it decides which beat we are on.
@@ -1223,6 +1217,14 @@ lbok = (p_play > 0.5 && c_lconf > 256) ? 1 : 0;
 lbeat = floor(lb - ph + 0.5);
 lbeat = lbeat - 256 * floor((lbeat + 0.5) / 256);
 c_beat = lbok * lbeat + (1 - lbok) * c_beat;
+// without that phasor: Live's song time (p_sbeat, current_song_time read by the grid script) says which beat
+// it is. Only used when it is more than half a beat off, so a late value never moves the count back and forth.
+sbnew = (p_sbeat != c_lsb && p_sbeat >= 0) ? 1 : 0;
+sbcb = floor(p_sbeat - ph + 0.5);
+sboff = abs(p_sbeat - (c_beat + ph));
+sbfix = (sbnew > 0.5 && lbok < 0.5 && sboff > 0.5) ? 1 : 0;
+c_beat = sbfix * sbcb + (1 - sbfix) * c_beat;
+c_lsb = p_sbeat;
 beats = c_beat + ph;
 pos16 = beats * 4;
 s16 = floor(pos16 + 0.0005);

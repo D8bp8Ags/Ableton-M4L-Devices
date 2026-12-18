@@ -146,7 +146,7 @@ if (process.argv.includes("--test")) {
     // renaming the original: ZIJSPOOR follows, variants are renamed too
     core("make");
     bass[0].clip.name = "Bass two";
-    core("tick"); core("tick");
+    for (let i = 0; i < 24; i++) core("tick");    // the full update runs every 6 seconds
     assert.deepStrictEqual(nm().slice(0, 2), ["Bass two", "Bass two [A]"]);
 
     // every kind with every style

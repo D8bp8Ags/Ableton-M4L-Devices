@@ -55,7 +55,6 @@ connect(sync, 0, playchg, 0)
 pplay = obj("prepend p_play", 1, 1); connect(playchg, 0, pplay, 0); connect(pplay, 0, GENID, 0)
 spbchg = obj("change", 1, 3, ["", "int", "int"]); connect(sync, 5, spbchg, 0)
 pspb = obj("prepend p_spb", 1, 1); connect(spbchg, 0, pspb, 0); connect(pspb, 0, GENID, 0)
-pppq = obj("prepend p_ppq", 1, 1); connect(sync, 6, pppq, 0); connect(pppq, 0, GENID, 0)
 
 # MIDI thru + out
 midiin = obj("midiin", 1, 1, ["int"])

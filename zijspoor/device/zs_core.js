@@ -205,6 +205,16 @@ function findVariants() {
     return out;
 }
 findVariants.local = 1;
+// the same, but first trusts where the variants were last time (a few reads instead of the whole track)
+var lastVs = null, lastVsKey = "";
+function findVariantsQuick() {
+    var key = src.t + ":" + src.n, k, okAll = lastVs && lastVsKey === key;
+    for (k = 0; okAll && k < 4; k++)
+        if (lastVs[k] >= 0 && !(lastVs[k] < numSlots(src.t) && hasClip(src.t, lastVs[k]) && clipName(src.t, lastVs[k]) === variantName(k))) okAll = 0;
+    if (!okAll) { lastVs = findVariants(); lastVsKey = key; }
+    return lastVs.slice();
+}
+findVariantsQuick.local = 1;
 
 // ------------------------------------------------------------------ the changes
 function rnd(n) { return Math.floor(Math.random() * n); }
@@ -450,11 +460,31 @@ function guessKind(v, org) {
 }
 guessKind.local = 1;
 
+// The display is updated in two ways, to keep the load on Live low:
+//   show()       everything (notes of all five clips): after each action and every 6 seconds
+//   showLight()  only which clip plays / waits to start: twice a second, a handful of reads
+var lastD = null, lastSlots = null, lastLabel = "";
+function label(s) { if (s !== lastLabel) { lastLabel = s; outlet(3, "set", s); } }
+label.local = 1;
+function showLight() {
+    if (!lastD || !lastSlots || !src) return;
+    var playing = Number(get1(trackPath(src.t), "playing_slot_index")), k, c, sl, changed = 0;
+    for (k = 0; k < lastD.cells.length; k++) {
+        c = lastD.cells[k]; sl = lastSlots[k];
+        if (sl === undefined || sl < 0) continue;
+        var p = playing === sl ? 1 : 0, tr = trig(sl);
+        if (p !== c.play || tr !== c.trig) { c.play = p; c.trig = tr; changed = 1; }
+    }
+    if (changed) send(lastD);
+    hint();
+}
+showLight.local = 1;
 function show() {
     var D = { locks: locks, cells: [] }, playing = -1;
+    lastD = null; lastSlots = null;
     if (!src) {
         step = 1; D.step = 1;
-        outlet(3, "set", "no clip yet");
+        label("no clip yet");
         send(D);
         hint();
         return;
@@ -462,14 +492,14 @@ function show() {
     if (!sourceThere() && !findSource() && !adoptRename()) {
         step = 1; D.step = 1;
         D.msg = "The clip \"" + src.n + "\" is gone or was renamed.";
-        outlet(3, "set", "missing: " + src.n);
+        label("missing: " + src.n);
         send(D);
         hint();
         return;
     }
-    outlet(3, "set", nameOf(trackPath(src.t)) + ": " + src.n);
+    label(nameOf(trackPath(src.t)) + ": " + src.n);
     playing = Number(get1(trackPath(src.t), "playing_slot_index"));
-    var org = readClip(src.t, src.s), vs = findVariants(), k, c;
+    var org = readClip(src.t, src.s), vs = findVariantsQuick(), k, c;
     D.ls = org.ls; D.le = org.le;
     D.cells.push({ label: "ORIGINAL", name: src.n, notes: short(org, null), play: playing === src.s ? 1 : 0,
                    trig: trig(src.s), there: 1 });
@@ -482,6 +512,7 @@ function show() {
     step = (vs[0] < 0 && vs[1] < 0 && vs[2] < 0 && vs[3] < 0) ? 3 : 4;
     D.step = step;
     send(D);
+    lastD = D; lastSlots = [src.s, vs[0], vs[1], vs[2], vs[3]];
     hint();
 }
 show.local = 1;
@@ -519,7 +550,9 @@ function ready_in() {
 }
 function tick() {
     if (!ready) return;
-    if (++tickN % 2 === 0) show();      // twice a second: playing / waiting to start, and edits you made
+    tickN++;
+    if (tickN % 24 === 0) show();         // every 6 seconds: notes and names (edits you made in the clips)
+    else if (tickN % 2 === 0) showLight(); // twice a second: which clip plays / waits to start
 }
 function data(sym) { restore(sym); }
 function vchange(k, v) {
@@ -558,6 +591,7 @@ function grab() {
     }
     src = { t: t, s: s, n: nm };
     undo = null;
+    lastVs = null;
     store();
     show();
     status("Source: " + (nm || "a clip without a name") + note + ". Now press MAKE (right).");
@@ -640,7 +674,7 @@ function make() {
         made++;
     }
     undo = made ? u : null;
-    lastView = "";
+    lastView = ""; lastVs = null;
     show();
     status("Made " + made + (made === 1 ? " variant" : " variants") + (kept ? ", kept " + kept + " locked" : "") +
            (newScenes ? ", added " + newScenes + (newScenes === 1 ? " scene" : " scenes") : "") +
@@ -665,7 +699,7 @@ function goback() {
         if (empty) at("live_set").call("delete_scene", sc);
     }
     undo = null;
-    lastView = "";
+    lastView = ""; lastVs = null;
     show();
     status(n ? "Back to how it was before the last MAKE." : "Nothing to go back to.");
 }
@@ -674,7 +708,7 @@ function clear() {
     if (!src || !sourceThere()) { status("No source clip."); return; }
     var vs = findVariants(), k, n = 0;
     for (k = 0; k < 4; k++) if (vs[k] >= 0 && !locks[k]) { at(slotPath(src.t, vs[k])).call("delete_clip"); n++; }
-    lastView = "";
+    lastView = ""; lastVs = null;
     show();
     status(n ? "Deleted " + n + (n === 1 ? " variant" : " variants") + (locks.join("") !== "0000" ? " (locked ones kept)" : "") + "." : "Nothing to delete.");
 }
