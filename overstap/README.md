@@ -62,7 +62,7 @@ The display shows:
 | PRESET | Fills in the effect knobs, filter type, echo time, curve and BEFORE THE DROP. Dub: lots of echo and space. Rave: noise, riser, chop and a beat of silence. Subtle: a little of everything. Dark: low-pass, big space and a tape stop. Custom leaves your knobs alone. You can change everything afterwards. |
 | CURVE | How RIDE climbs. Even: the same speed all the way. Late: slow at first, steep at the end. Early: fast at first, then it levels off. |
 | DIRECTION | Up: RIDE builds up and drops. Down: RIDE starts at full and goes back to nothing over LENGTH, for a break or an outro (Hold = 4 bars). |
-| AUTO RIDE | RIDE starts by itself, so the drop lands on every 8th, 16th or 32nd bar line of your song, also when Live plays a loop. It starts LENGTH bars before that line (Hold counts as 4 bars), so LENGTH must be shorter than the AUTO distance. RIDE and DROP still work by hand. |
+| AUTO RIDE | RIDE starts by itself, so the drop lands on every 8th, 16th or 32nd bar line of your song, also when Live plays a loop. It starts LENGTH bars before that line (Hold counts as 4 bars). Is LENGTH as long as the AUTO distance or longer, it rides the second half (4 bars when every 8). RIDE and DROP still work by hand. |
 | BEFORE THE DROP | Just before the drop of a RIDE (or a waiting DROP): Nothing, Silence (1/2 or 1 beat: everything goes quiet, then the drop hits) or Tape stop (1/2 or 1 beat: the sound slows down to a halt). |
 
 While TENSION is up, OVERSTAP keeps the level in check: the output is never louder than what comes in.
@@ -103,6 +103,8 @@ Keep `OVERSTAP.amxd`, `ov_core.js` and `ov_view.js` together in one folder.
 
 ## Version history
 
+- **v1.2.1**: AUTO RIDE did nothing when LENGTH was as long as the AUTO distance or longer; it now rides the
+  second half. The display shows the length AUTO RIDE uses.
 - **v1.2.0**: AUTO RIDE: RIDE starts by itself so the drop lands on every 8, 16 or 32 bars, also in a loop.
   An armed DROP or a RIDE that ends at the loop end now also drops when Live jumps back to the loop start.
 - **v1.1.2**: BUS and NEXT are greyed out while LINK is off (they only work with LINK on).
