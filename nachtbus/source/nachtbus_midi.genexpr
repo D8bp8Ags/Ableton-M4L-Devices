@@ -904,7 +904,7 @@ Param p_m6(0.0, min=0.0, max=1.0);
 Param p_hcol(0.0);
 Param p_hmot(0.0);
 Param p_hbr(4.0);
-Param p_ppq(0.0);
+Param p_sbeat(-1.0);
 Param p_spb(22050.0);
 Param p_play(0.0, min=0.0, max=1.0);
 Param p_hum(0.0, min=0.0, max=100.0);
@@ -925,7 +925,6 @@ History c_spbest(0);
 History ch_cnt(0);
 History c_beat(0);
 History c_prevph(0);
-History c_lastppq(0);
 History ch_lv(0);
 History ch_n0(0);
 History ch_n1(0);
@@ -940,6 +939,7 @@ History cl_vn(0);
 History oh_v(0);
 History cl_v(0);
 History c_prevstep(-1);
+History c_lsb(-1);
 History cl_pend(-1);
 History oh_pend(-1);
 
@@ -960,12 +960,6 @@ if (ph - c_prevph < -0.5) {
 }
 c_beat = (ph - c_prevph > 0.5 && c_prevph > 0.000001) ? c_beat - 1 : c_beat;   // clock wobbled back over the beat edge
 c_prevph = ph;
-if (p_ppq != c_lastppq) {
-	c_lastppq = p_ppq;
-	if (abs(p_ppq - (c_beat + ph)) > 0.5) {
-		c_beat = floor(p_ppq - ph + 0.5);
-	}
-}
 // absolute song position: in2 = phasor~ over 64 bars (locked to Live's transport). Live's plugsync~
 // beat count can be missing, then c_beat only counted beats since loading and the pattern sat at the
 // wrong place in the bar. When in2 agrees with the beat phasor, it decides which beat we are on.
@@ -979,6 +973,14 @@ lbok = (p_play > 0.5 && c_lconf > 256) ? 1 : 0;
 lbeat = floor(lb - ph + 0.5);
 lbeat = lbeat - 256 * floor((lbeat + 0.5) / 256);
 c_beat = lbok * lbeat + (1 - lbok) * c_beat;
+// without that phasor: Live's song time (p_sbeat, current_song_time read by the grid script) says which beat
+// it is. Only used when it is more than half a beat off, so a late value never moves the count back and forth.
+sbnew = (p_sbeat != c_lsb && p_sbeat >= 0) ? 1 : 0;
+sbcb = floor(p_sbeat - ph + 0.5);
+sboff = abs(p_sbeat - (c_beat + ph));
+sbfix = (sbnew > 0.5 && lbok < 0.5 && sboff > 0.5) ? 1 : 0;
+c_beat = sbfix * sbcb + (1 - sbfix) * c_beat;
+c_lsb = p_sbeat;
 beats = c_beat + ph;
 pos16 = beats * 4;
 s16 = floor(pos16 + 0.0005);
