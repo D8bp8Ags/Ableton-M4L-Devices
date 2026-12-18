@@ -188,8 +188,6 @@ spbchg = obj("change", 1, 3, ["", "int", "int"])
 connect(sync, 5, spbchg, 0)
 pspb = obj("prepend p_spb", 1, 1)
 connect(spbchg, 0, pspb, 0); connect(pspb, 0, GENID, 0)
-pppq = obj("prepend p_ppq", 1, 1)
-connect(sync, 6, pppq, 0); connect(pppq, 0, GENID, 0)
 
 # ------------------------------------------------------------------ left column (always visible)
 comment("NACHTBUS", [4.0, 1.0, 70.0, 15.0], size=11.0, color=TEAL)

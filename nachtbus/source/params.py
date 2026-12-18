@@ -140,4 +140,4 @@ def tab_of(var):
 def instr_var(var):
     """varname of a sound knob: pg<page>_<var>, pages 1..5 = KICK..FX"""
     return "pg%d_%s" % (tab_of(var) + 1, var)
-VERSION = "v2.10.2"   # shown on both devices under the title
+VERSION = "v2.10.3"   # shown on both devices under the title
