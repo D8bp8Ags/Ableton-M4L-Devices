@@ -68,6 +68,9 @@ History cz4(0);
 History cz5(0);
 History cz6(0);
 History cz7(0);
+History lv_in(0);
+History lv_out(0);
+History lv_g(1);
 
 Delay dl_l(400000);
 Delay dl_r(400000);
@@ -213,7 +216,7 @@ fr = xr + (yr - xr) * fw;
 
 // ---------------------------------------------------------------- NOISE (a rising wash)
 na = clamp(a_noi * 0.01, 0, 1);
-nlev = na * ts * ts * 0.35;
+nlev = na * ts * ts * 0.2;
 nfc = min(300 * pow(25, ts), sr * 0.45);
 ng = tan(3.14159265 * nfc / sr);
 nk = 0.6;
@@ -328,8 +331,21 @@ side = (dl - dr) * 0.5 * sideg;
 // TAILS off: echo and space are cut at the drop
 wgt = tails + (1 - tails) * min(1, ts * 20);
 wg = h_wg + (wgt - h_wg) * c3;
-out1 = mid + side + (edl * 0.7 + spl * 0.8) * wg + nzl;
-out2 = mid - side + (edr * 0.7 + spr * 0.8) * wg + nzr;
+pre1 = mid + side + (edl * 0.5 + spl * 0.55) * wg + nzl;
+pre2 = mid - side + (edr * 0.5 + spr * 0.55) * wg + nzr;
+// level keeper: while TENSION or a tail is in, the output is never louder than what comes in
+// (measured over 0.3 s). It only turns down, at most 9 dB, and does nothing at TENSION 0.
+lc = 1 - exp(-1 / (0.3 * sr));
+lvinN = lv_in + ((xl * xl + xr * xr) - lv_in) * lc;
+lvoutN = lv_out + ((pre1 * pre1 + pre2 * pre2) - lv_out) * lc;
+graw = sqrt((lvinN + 0.0000001) / (lvoutN + 0.0000001));
+gk = clamp(graw, 0.35, 1);
+act = min(1, max(ts, tailN) * 8);
+gtar = 1 - act * (1 - gk);
+lgc = 1 - exp(-1 / (0.05 * sr));
+lvgN = lv_g + (gtar - lv_g) * lgc;
+out1 = pre1 * lvgN;
+out2 = pre2 * lvgN;
 // for the display (core script, via snapshot~)
 out3 = t;
 out4 = rideN * (totN - elN);
@@ -386,3 +402,6 @@ cz4 = cz4N;
 cz5 = cz5N;
 cz6 = cz6N;
 cz7 = cz7N;
+lv_in = lvinN;
+lv_out = lvoutN;
+lv_g = lvgN;
