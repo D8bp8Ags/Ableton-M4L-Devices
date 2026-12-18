@@ -40,6 +40,11 @@ function fmtLeft(left) {
     if (beats > 0) s += (s ? " " : "") + beats + (beats == 1 ? " BEAT" : " BEATS");
     return s;
 }
+function autoLen() {
+    var p = [0, 8, 16, 32][V.auto], l = V.len == 5 ? 4 : [1, 2, 4, 8, 16][V.len];
+    l = Math.min(l, p / 2);
+    return l + (l == 1 ? " BAR" : " BARS");
+}
 function shape(k, t) {
     if (k == 1) return t * t;
     if (k == 3 || k == 4) return Math.pow(t, 1.5);
@@ -106,7 +111,7 @@ function paint() {
         for (i = 1; i < tot - 0.01 && i < 32; i++) { g.rectangle(gx + gw * (1 - i / tot), by, 1, 5); g.fill(); }
     }
     var CURV = ["EVEN", "LATE", "EARLY"];
-    txt((V.dir ? "DOWN " : "RIDE ") + (riding && !hold ? fmtLeft(V.tot) : (V.dir && V.len == 5 ? "4 BARS" : LENS[V.len])) + (V.auto ? "" : " - " + CURV[V.curve]), gx, by + 15, 8, DIM, false);
+    txt((V.dir ? "DOWN " : "RIDE ") + (riding && !hold ? fmtLeft(V.tot) : (V.auto ? autoLen() : (V.dir && V.len == 5 ? "4 BARS" : LENS[V.len]))) + (V.auto ? "" : " - " + CURV[V.curve]), gx, by + 15, 8, DIM, false);
     txt((V.auto ? "AUTO EVERY " + [0, 8, 16, 32][V.auto] + " - " : "") + (V.tails ? "TAILS ON" : "TAILS OFF"), gx + gw, by + 15, 8, V.auto ? ORANGE : DIM, false, 1);
 
     // ---- effects: grey = how much TENSION can bring in, orange = in now
