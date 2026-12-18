@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.8"
+VERSION = "v1.1.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -148,7 +148,7 @@ mo = obj("midiout", 1, 0, [])
 connect(mi, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
-core = obj("js kj_core.js", 1, 6)
+core = obj("js kj_core.js", 1, 7)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
@@ -192,42 +192,33 @@ comment(VERSION, [4.0, 16.0, 60.0, 10.0], size=8.0, bold=False, color=DIM)
 comment("1. SAMPLES", [4.0, 30.0, 90.0, 12.0], var="samples_head", size=8.5, color=DIM)
 pfold = obj("prepend folder_in", 1, 1)
 connect(pfold, 0, core, 0)
-choose_b = button("FOLDER", [4.0, 43.0, 66.0, 17.0], "btn_choose",
-                  info="Choose a folder with samples (wav, aif, flac, mp3, ogg). Folders inside it are searched too.")
+# the list of sample folders: your User Library samples, Ableton's packs, and every folder you ADD (remembered
+# for all Sets). Pick one and KISTJE uses it, with all folders inside it.
+places = add({"maxclass": "umenu", "numinlets": 1, "numoutlets": 3, "outlettype": ["int", "", ""],
+              "patching_rect": prect(90, 17), "presentation": 1, "presentation_rect": [4.0, 43.0, 90.0, 17.0],
+              "varname": "places", "items": ["choose samples"], "fontsize": 9.0, "fontname": "Arial Bold",
+              "arrow": 1, "parameter_enable": 0,
+              "bgcolor": [0.30, 0.30, 0.30, 1.0], "bgfillcolor_type": "color",
+              "bgfillcolor_color": [0.30, 0.30, 0.30, 1.0], "textcolor": [0.88, 0.88, 0.88, 1.0],
+              "color": [0.88, 0.88, 0.88, 1.0], "elementcolor": [0.30, 0.30, 0.30, 1.0],
+              "annotation": "Your sample folders: the samples in your User Library, Ableton's packs, and folders you added "
+                            "with ADD FOLDER (also with the folders inside them). Pick one and press MAKE KIT.",
+              "annotation_name": "Samples"})
+pplace = obj("prepend place", 1, 1)
+connect(places, 0, pplace, 0)
+connect(pplace, 0, core, 0)
+connect(core, 6, places, 0)
+add_b = button("ADD FOLDER", [4.0, 63.0, 90.0, 15.0], "btn_add",
+               info="Add any folder with samples to the list (a sample pack, your own sample folder ...). KISTJE remembers it in every Set.")
 dlg = obj("opendialog fold", 1, 2, ["", "bang"])
-on_press(choose_b, dlg, "bang")
+on_press(add_b, dlg, "bang")
 connect(dlg, 0, pfold, 0)
-# live.drop only works in Live as a parameter (type 4 = file), like in Ableton's own devices
-drop = add({"maxclass": "live.drop", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""],
-            "parameter_enable": 1, "decodemode": 1,
-            "saved_attribute_attributes": {"valueof": {"parameter_longname": "Sample Drop", "parameter_shortname": "Drop",
-                                                       "parameter_type": 4, "parameter_invisible": 1, "parameter_modmode": 0}}, "patching_rect": prect(90, 34), "presentation": 1,
-            "presentation_rect": [4.0, 63.0, 90.0, 30.0], "varname": "drop",
-            "legend": "or drop ONE sample", "fontsize": 8.0,
-            "annotation": "Drop one sample from Live's browser or Finder here: KISTJE uses all samples in the folder it is in. "
-                          "(Live does not let devices take a dropped folder.) Then press UP to use the folder above it.",
-            "annotation_name": "Drop samples"})
-paramdict[drop] = ["Sample Drop", "Drop", 0]
-dconf = obj("conformpath max boot", 1, 2, ["", "int"])     # the dropped path, in the form Max's Folder reads
-connect(drop, 0, dconf, 0)
-connect(dconf, 0, pfold, 0)
 froute = obj("route name count", 1, 3)
 connect(core, 3, froute, 0)
-fname = comment("drop a folder", [6.0, 99.0, 86.0, 13.0], var="folder_name", size=9.0, bold=True, color=TXT)
-fcount = comment("from Finder here", [6.0, 113.0, 86.0, 13.0], var="folder_count", size=8.5, bold=False, color=DIM)
+fname = comment("", [6.0, 86.0, 86.0, 13.0], var="folder_name", size=9.0, bold=True, color=TXT)
+fcount = comment("", [6.0, 100.0, 86.0, 13.0], var="folder_count", size=8.5, bold=False, color=DIM)
 connect(froute, 0, fname, 0)
 connect(froute, 1, fcount, 0)
-# a folder from Finder (Live's browser only drags files): Max's dropfile lies on top of the folder name
-fdrop = add({"maxclass": "dropfile", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""],
-             "patching_rect": prect(66, 34), "presentation": 1, "presentation_rect": [4.0, 95.0, 90.0, 36.0],
-             "varname": "folder_drop",
-             "annotation": "Drop a whole folder from Finder (or Explorer) here. From Live's browser, drop one sample on the box above instead.",
-             "annotation_name": "Drop a folder"})
-connect(fdrop, 0, pfold, 0)
-up_b = button("UP", [72.0, 43.0, 22.0, 17.0], "btn_up",
-              info="Use the folder one level higher, with all folders inside it. Handy after dropping a sample: drop a kick "
-                   "from the Kicks folder, press UP, and the whole sample pack is used.")
-on_press(up_b, core, "up")
 # how pads pick: two choices side by side, so you always see which one is on
 bn = add({"maxclass": "live.tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
           "parameter_enable": 1, "patching_rect": prect(90, 16), "presentation": 1,

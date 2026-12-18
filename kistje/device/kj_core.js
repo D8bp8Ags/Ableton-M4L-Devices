@@ -1,8 +1,9 @@
 // KISTJE - core (js). Makes a drum kit from a folder of samples, on the Drum Rack of its own track.
 //
-//   CHOOSE FOLDER  (or drop one sample on the drop area: its folder is used) = the samples KISTJE picks from;
-//                  sub-folders are searched too. UP = the folder one level higher. (Live does not let devices
-//                  take a dropped folder, only files.)
+//   the list       your sample folders: the samples in your User Library, Ableton's packs, and every folder you
+//                  added with ADD FOLDER (with the folders inside it). Pick one = the samples KISTJE picks from;
+//                  folders inside it are searched too. Added folders are remembered in kistje_folders.txt next to
+//                  the device, so the list is the same in every Set.
 //   MAKE KIT       puts a Drum Rack right after KISTJE when the track has none, then gives every pad that is
 //                  not locked a random sample that fits it (a kick on KICK, a snare on SNARE, ...)
 //   per pad        click = hear it, RND = another sample for that pad only, LOCK = MAKE KIT leaves it alone
@@ -15,7 +16,7 @@
 // the Set again. No polling: KISTJE only talks to Live when you press something.
 autowatch = 0;
 inlets = 1;
-outlets = 6;
+outlets = 7;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
@@ -23,6 +24,7 @@ setoutletassist(2, "stored state (pattr)");
 setoutletassist(3, "folder text");
 setoutletassist(4, "folder path to make native (conformpath)");
 setoutletassist(5, "note to play (audition)");
+setoutletassist(6, "the list of sample folders (umenu)");
 
 // the eight pads: name, MIDI note (Live's names: 36 = C1), words in a file or folder name that say "this is one"
 var PADS = [
@@ -103,6 +105,7 @@ function restore(sym) {
         pool = [];          // read again when it is needed (first MAKE KIT / RND), not while the Set opens
     }
     folderText();
+    if (ready) buildList();
     show();
 }
 restore.local = 1;
@@ -193,8 +196,8 @@ needPool.local = 1;
 
 function folderText() {
     // two lines: Live does not wrap comment text, so the name and the count each get their own line
-    outlet(3, "name", "set", folder.mp ? folder.name : "drop a folder");
-    outlet(3, "count", "set", folder.mp ? (pool.length ? pool.length + " samples" : "") : "from Finder here");
+    outlet(3, "name", "set", folder.mp ? folder.name : "");
+    outlet(3, "count", "set", folder.mp ? (pool.length ? pool.length + " samples" : "") : "pick in the list");
 }
 folderText.local = 1;
 
@@ -352,11 +355,13 @@ status.local = 1;
 // ------------------------------------------------------------------ messages
 function ready_in() {
     ready = 1;
+    readMine();
+    buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;
     try { maj = Number(v.call("get_major_version")); min = Number(v.call("get_minor_version")); } catch (e) { }
     folderText();
     if (maj && (maj < 12 || (maj === 12 && min < 4))) status("KISTJE needs Live 12.4 or newer to load samples (this is Live " + maj + "." + min + ").");
-    else if (!folder.mp) status("Step 1: choose a folder with samples (left).");
+    else if (!folder.mp) status("Step 1: pick your samples in the list (left), or ADD FOLDER.");
     else status("Ready. MAKE KIT for a new kit, RND for one pad.");
     show();
 }
@@ -364,25 +369,140 @@ function data(sym) { restore(sym); }
 function anysample(v) { byName = Number(v) ? 0 : 1; }
 
 // a folder was chosen, or a sample was dropped (Live only lets you drop files, not folders: KISTJE takes its folder)
+// ADD FOLDER: a folder chosen in the dialog goes into the list (remembered for every Set) and is used right away
 function folder_in() {
     var a = arrayfromargs(arguments).join(" ");
-    a = String(a).replace(/^"|"$/g, "");
+    a = String(a).replace(/^"|"$/g, "").replace(/[\/\\]+$/, "");
     if (!a) return;
     if (AUDIO.test(a)) a = parentOf(a);
+    remember(a);
     setFolder(a);
+    buildList();
 }
-// not the top of a disk, and not a home folder (that would mean searching through everything)
-function canGoUp(mp) {
-    var p = parentOf(mp);
-    return !(p === mp || /:[\/\\]?$/.test(p) || /^[\/\\]?$/.test(p) || /[\/\\]Users([\/\\][^\/\\]+)?$/i.test(p));
+// a line in the list was picked
+function place(i) {
+    i = Number(i);
+    if (!entries[i] || !entries[i].mp) { markList(); return; }
+    setFolder(entries[i].mp);
 }
-canGoUp.local = 1;
-// UP: use the folder one level higher
-function up() {
-    if (!folder.mp) { status("Choose a folder first (CHOOSE FOLDER, or drop one sample)."); return; }
-    if (!canGoUp(folder.mp)) { status("This is as high as KISTJE goes."); return; }
-    setFolder(parentOf(folder.mp));
+
+// ------------------------------------------------------------------ the list of sample folders
+var mine = [];          // folders added with ADD FOLDER (max paths), newest first
+var entries = [];       // what each line of the list stands for: {mp} or null (a heading or a line between groups)
+function deviceDir() {
+    var fp = "";
+    try { fp = String(patcher.filepath || ""); } catch (e) { fp = ""; }
+    return fp ? parentOf(fp) : "";
 }
+deviceDir.local = 1;
+function listFile() { var d = deviceDir(); return d ? d + "/kistje_folders.txt" : ""; }
+listFile.local = 1;
+function readMine() {
+    var fn = listFile(), f, line;
+    mine = [];
+    if (!fn) return;
+    try {
+        f = new File(fn, "read");
+        if (!f.isopen) return;
+        while (f.position < f.eof) {
+            line = String(f.readline(4096) || "").replace(/[\r\n]+$/, "");
+            if (line && mine.indexOf(line) < 0) mine.push(line);
+        }
+        f.close();
+    } catch (e) { }
+}
+readMine.local = 1;
+function writeMine() {
+    var fn = listFile(), f, i;
+    if (!fn) return;
+    try {
+        f = new File(fn, "write", "TEXT");
+        if (!f.isopen) return;
+        f.eof = 0;
+        for (i = 0; i < mine.length; i++) f.writeline(mine[i]);
+        f.close();
+    } catch (e) { }
+}
+writeMine.local = 1;
+function remember(mp) {
+    var i = mine.indexOf(mp);
+    if (i >= 0) mine.splice(i, 1);
+    mine.unshift(mp);
+    if (mine.length > 12) mine.length = 12;
+    writeMine();
+}
+remember.local = 1;
+// folders directly inside mp (names), or [] when mp is not there
+function subfolders(mp) {
+    var out = [], f;
+    try {
+        f = new Folder(mp);
+        f.typelist = [];
+        while (!f.end) {
+            var nm = String(f.filename);
+            if (f.filetype === "fold" && nm && nm.charAt(0) !== ".") out.push(nm);
+            f.next();
+        }
+        f.close();
+    } catch (e) { }
+    out.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+    return out;
+}
+subfolders.local = 1;
+function clean_label(s) { return String(s).replace(/[,;{}\\\[\]]/g, " ").replace(/\s+/g, " ").replace(/^ | $/g, ""); }
+clean_label.local = 1;
+// fill the list: your folders (with what is inside them), the User Library samples, Ableton's packs
+function buildList() {
+    var lines = [], i, j, sub, mp;
+    entries = [];
+    function line(label, mp) { lines.push(clean_label(label)); entries.push(mp ? { mp: mp } : null); }
+    function gap() { if (lines.length) { lines.push("<separator>"); entries.push(null); } }
+    for (i = 0; i < mine.length; i++) {
+        line(lastPart(mine[i]), mine[i]);
+        sub = subfolders(mine[i]);
+        for (j = 0; j < sub.length && j < 30; j++) line("\u00b7 " + sub[j], mine[i] + "/" + sub[j]);
+    }
+    var dd = deviceDir(), k = dd.indexOf("/User Library");
+    if (k > 0) {
+        var ulib = dd.substr(0, k + "/User Library".length), abl = dd.substr(0, k);
+        mp = ulib + "/Samples";
+        sub = subfolders(mp);
+        if (sub.length) {
+            gap();
+            line("User Library samples", mp);
+            for (j = 0; j < sub.length && j < 30; j++) line("\u00b7 " + sub[j], mp + "/" + sub[j]);
+        }
+        mp = abl + "/Factory Packs";
+        sub = subfolders(mp);
+        if (sub.length) {
+            gap();
+            line("Ableton packs:", null);
+            for (j = 0; j < sub.length && j < 80; j++) line("\u00b7 " + sub[j], mp + "/" + sub[j]);
+        }
+    }
+    // the folder this KISTJE uses (saved with the Set) is always in the list
+    if (folder.mp && !insideList(folder.mp)) {
+        if (lines.length) { lines.unshift("<separator>"); entries.unshift(null); }
+        lines.unshift(clean_label(folder.name || lastPart(folder.mp)));
+        entries.unshift({ mp: folder.mp });
+    }
+    outlet(6, "clear");
+    if (!lines.length) { outlet(6, "append", "use ADD FOLDER"); entries = [null]; }
+    for (i = 0; i < lines.length; i++) outlet(6, "append", lines[i]);
+    markList();
+}
+buildList.local = 1;
+function insideList(mp) {
+    for (var i = 0; i < entries.length; i++) if (entries[i] && entries[i].mp === mp) return 1;
+    return 0;
+}
+insideList.local = 1;
+// show the folder in use as the chosen line
+function markList() {
+    for (var i = 0; i < entries.length; i++) if (entries[i] && entries[i].mp === folder.mp) { outlet(6, "set", i); return; }
+    outlet(6, "set", -1);
+}
+markList.local = 1;
 function setFolder(a) {
     folder.mp = String(a).replace(/[\/\\]+$/, "");
     folder.name = lastPart(folder.mp);
@@ -393,9 +513,9 @@ function setFolder(a) {
     store();
     var fits = 0, p, i;
     for (p = 0; p < NPADS; p++) for (i = 0; i < pool.length; i++) if (pool[i].sc[p] > 0) { fits++; break; }
-    if (!n) status("No samples found in \"" + folder.name + "\" (wav, aif, flac, mp3, ogg). Try UP or another folder.");
+    if (!n) status("No samples found in \"" + folder.name + "\" (wav, aif, flac, mp3, ogg). Pick another folder in the list.");
     else status("Step 2: press MAKE KIT. " + n + " samples in \"" + folder.name + "\"" + (scanFull ? " (the first " + MAXFILES + ")" : "") +
-                ", " + fits + " of 8 pads have a sample that fits." + (fits < NPADS ? " UP = the folder above." : ""));
+                ", " + fits + " of 8 pads have a sample that fits." + (fits < NPADS ? " A bigger folder (a whole pack) fits more pads." : ""));
     show();
 }
 setFolder.local = 1;
@@ -406,7 +526,7 @@ function nativeroot() {
 
 // fill pads (list of pad numbers); returns the number filled
 function fill(list, what) {
-    if (!folder.mp) { status("Choose a folder with samples first (left)."); return 0; }
+    if (!folder.mp) { status("Pick your samples in the list first (left)."); return 0; }
     if (!needPool()) { status("No samples in \"" + folder.name + "\". Choose another folder."); return 0; }
     var h = home();
     if (!h) { status("Put KISTJE straight on a MIDI track (not inside a rack)."); return 0; }
@@ -442,7 +562,7 @@ function fill(list, what) {
     store();
     var s = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "No pad changed." + (why ? " (" + why + ")" : "");
     if (why) post("KISTJE:", why, "\n");
-    if (nofit.length) s += " Nothing in \"" + folder.name + "\" fits " + nofit.join(", ") + ": left as it was. Try UP, another folder, or MIX.";
+    if (nofit.length) s += " Nothing in \"" + folder.name + "\" fits " + nofit.join(", ") + ": left as it was. Pick a bigger folder, or MIX.";
     if (others.length) s += " " + others.join(", ") + " has its own instrument: left alone.";
     if (done) s += " Click a pad to hear it. BACK undoes this.";
     status(s);

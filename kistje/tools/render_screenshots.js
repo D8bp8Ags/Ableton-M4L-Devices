@@ -29,17 +29,42 @@ const tree = {
     "FX": { "Cymbals": ["Ride Bell.wav", "Crash Washed.wav"] },
     "": ["Clap Wide.wav", "Clap Tight.wav", "readme.txt", "Chord Stab.wav"],
 };
+const VFS = {
+    "Samples:": { "Dub Drums": tree },
+    "Disk:": { "Music": { "Ableton": {
+        "User Library": { "MaxforLive": { "KISTJE": { "": ["KISTJE.amxd", "kj_core.js", "kj_view.js"] } },
+                          "Samples": { "My Kicks": ["Kick A.wav", "Kick B.wav"], "Recorded": ["Take 1.wav"] } },
+        "Factory Packs": { "Drum Essentials": { "Samples": ["Kick 808.wav", "Snare 909.wav"] }, "Chop and Swing": { "Samples": ["Loop 1.wav"] } },
+    } } },
+};
+function node(p) {
+    const m = /^([^:/]+:)(.*)$/.exec(p);
+    if (!m) return null;
+    let n = VFS[m[1]];
+    for (const part of m[2].split("/").filter(Boolean)) { if (!n || Array.isArray(n)) return null; n = n[part]; }
+    return n || null;
+}
 function listing(p) {
-    let rel = p === ROOTDIR ? "" : p.slice(ROOTDIR.length + 1), node = tree;
-    if (rel) for (const part of rel.split("/")) node = node[part];
-    const out = [];
-    if (Array.isArray(node)) { for (const f of node) out.push([f, "WAVE"]); return out; }
-    for (const k of Object.keys(node)) {
-        if (k === "") for (const f of node[k]) out.push([f, f.endsWith(".txt") ? "TEXT" : "WAVE"]);
+    const n = node(p), out = [];
+    if (!n) return out;
+    if (Array.isArray(n)) { for (const f of n) out.push([f, f.endsWith(".txt") ? "TEXT" : "WAVE"]); return out; }
+    for (const k of Object.keys(n)) {
+        if (k === "") for (const f of n[k]) out.push([f, f.endsWith(".txt") ? "TEXT" : "WAVE"]);
         else out.push([k, "fold"]);
     }
     return out;
 }
+// a pretend text file (kistje_folders.txt)
+const files = {};
+function File(p, mode) {
+    this.p = p; this.isopen = 1;
+    if (mode === "read") { if (!(p in files)) { this.isopen = 0; return; } this.lines = files[p].slice(); this.position = 0; this.eof = this.lines.length; }
+    else { files[p] = []; this.position = 0; this.eof = 0; }
+}
+File.prototype.readline = function () { return this.lines[this.position++]; };
+File.prototype.writeline = function (l) { files[this.p].push(l); };
+File.prototype.close = function () {};
+const patcherObj = { filepath: "Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/KISTJE.amxd" };
 function Folder(p) { this.items = listing(p); this.i = 0; this.pathname = p; this.sync(); }
 Folder.prototype.sync = function () {
     this.end = this.i >= this.items.length;
@@ -114,7 +139,7 @@ LiveAPI.prototype.call = function (f, ...a) {
 const outs = [];
 const env = {
     outlet: (...a) => outs.push(a), post: () => {}, setinletassist: () => {}, setoutletassist: () => {},
-    arrayfromargs: (a) => Array.prototype.slice.call(a), LiveAPI, Folder,
+    arrayfromargs: (a) => Array.prototype.slice.call(a), LiveAPI, Folder, File, patcher: patcherObj,
     Math: Object.assign(Object.create(Math), { random }),
 };
 const core = new Function(...Object.keys(env),
@@ -125,7 +150,9 @@ const lastOf = (n) => { for (let i = outs.length - 1; i >= 0; i--) if (outs[i][0
 const conform = () => { const o = lastOf(4); if (o) core("nativeroot", [o[1].replace(/^Samples:/, "/Volumes/Samples")]); };
 
 // ------------------------------------------------------------------ the session
+const menu = () => { const items = []; for (const o of outs) if (o[0] === 6) { if (o[1] === "clear") items.length = 0; else if (o[1] === "append") items.push(o[2]); } return items; };
 core("ready_in");
+const firstMenu = menu();
 const startView = lastOf(0)[2], startStatus = lastOf(1)[2];       // before any folder: the guide
 core("folder_in", [ROOTDIR + "/"]);
 conform();
@@ -141,6 +168,12 @@ core("rnd", [2]);         // another snare
 const decode = (x) => JSON.parse(decodeURIComponent(x.replace(/_x/g, ",").replace(/_y/g, '"').replace(/_([0-9a-f]{4})/g, (m, h) => "%" + h.slice(2))));
 if (process.argv.includes("--test")) {
     const assert = require("assert");
+    // the list: before adding anything = User Library samples + Ableton's packs
+    assert.deepStrictEqual(firstMenu, ["User Library samples", "· My Kicks", "· Recorded", "<separator>", "Ableton packs:", "· Chop and Swing", "· Drum Essentials"]);
+    // after ADD FOLDER: your folder (with its folders) on top, remembered in the text file next to the device
+    const m = menu();
+    assert.deepStrictEqual(m.slice(0, 8), ["Dub Drums", "· FX", "· Hats", "· Kicks", "· Perc", "· Snares", "<separator>", "User Library samples"]);
+    assert.deepStrictEqual(files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_folders.txt"], ["Samples:/Dub Drums"]);
     assert.strictEqual(kitDevs().length, 2, "a Drum Rack after KISTJE");
     assert.strictEqual(rack().class_name, "DrumGroupDevice");
     assert.deepStrictEqual(rack().chains.map((c) => c.in_note).sort((a, b) => a - b), [36, 37, 38, 39, 42, 43, 46, 49]);
@@ -194,15 +227,19 @@ if (process.argv.includes("--test")) {
     // ANY SAMPLE on: any sample may land anywhere, still only audio
     core("anysample", [1]); core("lock", [0]); core("make");
     assert.ok(rack().chains.every((c) => !/readme/.test(c.devices[0].sample.file_path)));
-    // dropping a sample uses its folder
-    core("folder_in", [ROOTDIR + "/Kicks/Kick Room.wav"]); conform();
+    // picking a line in the list uses that folder; the line shows as chosen
     const fc = () => outs.filter((o) => o[0] === 3).slice(-2).map((o) => o[3]).join(" ");
+    core("place", [m.indexOf("· Kicks")]); conform();
     assert.strictEqual(fc(), "Kicks 4 samples");
-    // UP: back to the whole pack; not above the top of the disk
-    core("up"); conform();
+    core("place", [0]); conform();
     assert.strictEqual(fc(), "Dub Drums 21 samples");
-    core("up");
-    assert.ok(/as high as/.test(lastOf(1)[2]), lastOf(1)[2]);
+    core("place", [6]);                       // a line between groups: nothing happens
+    assert.strictEqual(fc(), "Dub Drums 21 samples");
+    core("place", [m.indexOf("· Drum Essentials")]); conform();
+    assert.strictEqual(fc(), "Drum Essentials 2 samples");
+    // a new KISTJE (another Set) reads the remembered list
+    core("ready_in");
+    assert.strictEqual(menu()[0], "Dub Drums");
     // old Live: a clear message
     app.minor = 2; core("ready_in");
     assert.ok(/needs Live 12.4/.test(lastOf(1)[2]));
@@ -218,8 +255,8 @@ if (process.argv.includes("--test")) {
     page.on("pageerror", (e) => console.error("page error:", e.message));
     await page.goto("file://" + path.join(__dirname, "render.html"));
     const shots = [
-        ["kistje-start.png", folderView, { folder_name: folderName, folder_count: folderCount, status: folderStatus }],
-        ["kistje.png", lastOf(0)[2], { folder_name: folderName, folder_count: folderCount, status: lastOf(1)[2] }],
+        ["kistje-start.png", folderView, { places: "Dub Drums", folder_name: folderName, folder_count: folderCount, status: folderStatus }],
+        ["kistje.png", lastOf(0)[2], { places: "Dub Drums", folder_name: folderName, folder_count: folderCount, status: lastOf(1)[2] }],
     ];
     for (const [file, v, texts] of shots) {
         await page.reload();

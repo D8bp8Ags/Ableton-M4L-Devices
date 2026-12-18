@@ -102,7 +102,7 @@ function paintGuide(w, h) {
     g.rectangle(0, 0, w, h);
     g.fill();
     var steps = [
-        ["1", "Choose a folder with samples", "FOLDER (left), drop a folder from Finder under the box, or ONE sample from Live on the box"],
+        ["1", "Pick your samples in the list", "(left): your User Library, Ableton's packs, or any folder you ADD. A whole pack works best"],
         ["2", "Press MAKE KIT", "(right). A Drum Rack appears after KISTJE, with a sample on each pad"],
         ["3", "Click a pad here to hear it", "RND = another sample for that pad. LOCK = keep it when you MAKE KIT again"]
     ];

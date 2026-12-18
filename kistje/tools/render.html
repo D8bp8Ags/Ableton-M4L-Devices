@@ -263,6 +263,16 @@ function drawTextedit(ctx, b) {
     if (line) text(ctx, line, r[0] + 4, y, size, b.textcolor || TXT);
 }
 
+function drawUmenu(ctx, b) {
+    var r = b.presentation_rect;
+    ctx.fillStyle = css(b.bgcolor || BTN); ctx.fillRect(r[0], r[1], r[2], r[3]);
+    var t = texts[b.varname] !== undefined ? texts[b.varname] : (b.items || [""])[0];
+    text(ctx, String(t), r[0] + 4, r[1] + r[3] / 2 + 3.5, b.fontsize || 9, BTNTXT, "left", true);
+    var tx = r[0] + r[2] - 8, ty = r[1] + r[3] / 2 - 1.5;
+    ctx.beginPath(); ctx.moveTo(tx - 3, ty); ctx.lineTo(tx + 3, ty); ctx.lineTo(tx, ty + 3.5); ctx.closePath();
+    ctx.fillStyle = css(BTNTXT); ctx.fill();
+}
+
 function drawDrop(ctx, b) {
     var r = b.presentation_rect;
     ctx.fillStyle = css([0.094, 0.094, 0.094]); ctx.fillRect(r[0], r[1], r[2], r[3]);
@@ -330,6 +340,7 @@ function render(opts) {
             case "comment": drawComment(ctx, b); break;
             case "textedit": drawTextedit(ctx, b); break;
             case "live.drop": drawDrop(ctx, b); break;
+            case "umenu": drawUmenu(ctx, b); break;
             case "spectroscope~": case "scope~": drawScope(ctx, b); break;
             case "jsui": jsuis.push(b); break;
         }

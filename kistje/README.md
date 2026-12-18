@@ -9,7 +9,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 ## How to use it
 
 1. Put KISTJE on an **empty MIDI track** (or on a track that already has a Drum Rack).
-2. **FOLDER** and pick a folder with samples. Or drop **one sample** from Live's browser or Finder on the box below it: KISTJE then uses all samples in that sample's folder. From Finder you can also drop a whole folder on the folder name under the box. (Live's browser only drags files into a device, not folders.) **UP** = use the folder one level higher, for example the whole sample pack after you dropped a kick from its Kicks folder. Folders inside the folder are searched too (wav, aif, flac, mp3, ogg). The folder name and the number of samples appear under the box.
+2. Pick your samples in the **list** at the top left. It shows the samples in your User Library, Ableton's packs, and every folder you added with **ADD FOLDER** (a sample pack, your own sample folder ...), each with the folders inside it. KISTJE remembers added folders in every Set (in `kistje_folders.txt` next to the device). Folders inside the folder you pick are searched too (wav, aif, flac, mp3, ogg). A whole pack works best: then every pad finds something that fits. The folder name and the number of samples appear under the list.
 3. Press **MAKE KIT**. The first time, a Drum Rack is added right after KISTJE. Every pad that is not locked gets a random sample that fits it.
 4. **Click a pad** in KISTJE to hear it.
 5. **RND** on a pad = another sample for that pad only. **LOCK** = keep this one when you press MAKE KIT again.
@@ -54,6 +54,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.1.0**: a list of your sample folders in the device (User Library samples, Ableton's packs, folders you add with ADD FOLDER), so no more dragging. The drop box and UP are gone.
 - **v1.0.8**: the folder name and the number of samples each have their own line (Live does not wrap text).
 - **v1.0.7**: MAKE KIT is a clear orange button that lights up when pressed, and pads that got a new sample light up. With BY NAME, a pad with no fitting sample in the folder is left as it was (no more claps on every pad). The message says how many pads have a fitting sample. UP sits next to CHOOSE FOLDER.
 - **v1.0.6**: the ANY SAMPLE switch is now PICK with two choices, BY NAME and MIX, so you always see which one is on.
