@@ -304,7 +304,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.4.0",
+     "text": "v1.5.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -518,7 +518,7 @@
      "presentation": 1,
      "presentation_rect": [
       4.0,
-      61.0,
+      62.0,
       90.0,
       24.0
      ],
@@ -537,7 +537,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "CHANGE",
+     "text": "STYLE",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -561,7 +561,7 @@
       0.557,
       1.0
      ],
-     "varname": "change_head",
+     "varname": "style_head",
      "id": "obj-22"
     }
    },
@@ -589,24 +589,22 @@
       90.0,
       15.0
      ],
-     "varname": "change_kind",
-     "annotation": "What changes in the variants. Mix: A gets other notes, B other timing, C other note lengths, D gaps. Or choose one kind for all four. Other notes = notes move to a neighbour note that is already in your clip, so it stays in key. Timing = notes move a 16th earlier or later. Gaps = some notes are taken out of the variant (the original keeps them).",
-     "annotation_name": "Change",
+     "varname": "style_kind",
+     "annotation": "Makes the changes fit a kind of music. Free: plain changes. Dub techno: notes move to the offbeat, short stabs or long held chords, root and fifth. House: offbeat accents, a little swing, short notes. Techno: straight 16ths, accents on the beat, very short notes. Hip hop: lazy swing, longer notes, a played (human) feel. Works with any MIDI clip.",
+     "annotation_name": "Style",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_longname": "Change",
-       "parameter_shortname": "Change",
+       "parameter_longname": "Style",
+       "parameter_shortname": "Style",
        "parameter_type": 2,
        "parameter_enum": [
-        "Mix (one each)",
-        "Other notes",
-        "Octave",
-        "Timing",
-        "Note length",
-        "Velocity",
-        "Gaps"
+        "Free",
+        "Dub techno",
+        "House",
+        "Techno",
+        "Hip hop"
        ],
-       "parameter_mmax": 6.0,
+       "parameter_mmax": 4.0,
        "parameter_initial_enable": 1,
        "parameter_initial": [
         0.0
@@ -619,7 +617,7 @@
    {
     "box": {
      "maxclass": "newobj",
-     "text": "prepend changekind",
+     "text": "prepend stylekind",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
@@ -780,14 +778,14 @@
       700,
       140,
       462.0,
-      120.0
+      104.0
      ],
      "presentation": 1,
      "presentation_rect": [
       102.0,
       5.0,
       462.0,
-      120.0
+      104.0
      ],
      "varname": "view_cells",
      "id": "obj-29"
@@ -814,9 +812,9 @@
      "presentation": 1,
      "presentation_rect": [
       102.0,
-      129.0,
+      130.0,
       89.2,
-      16.0
+      15.0
      ],
      "varname": "btn_stop",
      "parameter_enable": 1,
@@ -936,6 +934,106 @@
    },
    {
     "box": {
+     "maxclass": "comment",
+     "text": "Each variant changes:",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      530,
+      180,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      102.0,
+      113.0,
+      89.2,
+      12.0
+     ],
+     "fontsize": 8.0,
+     "fontface": 0,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "vchange_hint",
+     "id": "obj-36"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      700,
+      180,
+      89.2,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      195.2,
+      112.0,
+      89.2,
+      15.0
+     ],
+     "varname": "change_a",
+     "annotation": "What variant A changes. Other notes = notes move to a neighbour note that is already in your clip (stays in key). Octave = notes jump an octave. Timing = notes move a 16th or two. Note length = longer or shorter. Velocity = louder or softer. Gaps = notes are taken out. Extra hits = softer copies of notes on free 16ths close by. On a drum track, Other notes and Octave add extra hits instead (another note would be another drum sound).",
+     "annotation_name": "Change A",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Change A",
+       "parameter_shortname": "Chg A",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "Other notes",
+        "Octave",
+        "Timing",
+        "Note length",
+        "Velocity",
+        "Gaps",
+        "Extra hits"
+       ],
+       "parameter_mmax": 6.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-37"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend vchange 0",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      870,
+      180,
+      120,
+      22
+     ],
+     "id": "obj-38"
+    }
+   },
+   {
+    "box": {
      "maxclass": "live.text",
      "mode": 1,
      "text": "LOCK",
@@ -947,7 +1045,7 @@
       ""
      ],
      "patching_rect": [
-      530,
+      1040,
       180,
       44,
       18
@@ -955,9 +1053,9 @@
      "presentation": 1,
      "presentation_rect": [
       195.2,
-      129.0,
+      130.0,
       89.2,
-      16.0
+      15.0
      ],
      "varname": "lock_a",
      "parameter_enable": 1,
@@ -981,7 +1079,7 @@
        ]
       }
      },
-     "id": "obj-36"
+     "id": "obj-39"
     }
    },
    {
@@ -994,12 +1092,81 @@
       ""
      ],
      "patching_rect": [
-      700,
+      1210,
       180,
       120,
       22
      ],
-     "id": "obj-37"
+     "id": "obj-40"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      20,
+      220,
+      89.2,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      288.4,
+      112.0,
+      89.2,
+      15.0
+     ],
+     "varname": "change_b",
+     "annotation": "What variant B changes. Other notes = notes move to a neighbour note that is already in your clip (stays in key). Octave = notes jump an octave. Timing = notes move a 16th or two. Note length = longer or shorter. Velocity = louder or softer. Gaps = notes are taken out. Extra hits = softer copies of notes on free 16ths close by. On a drum track, Other notes and Octave add extra hits instead (another note would be another drum sound).",
+     "annotation_name": "Change B",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Change B",
+       "parameter_shortname": "Chg B",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "Other notes",
+        "Octave",
+        "Timing",
+        "Note length",
+        "Velocity",
+        "Gaps",
+        "Extra hits"
+       ],
+       "parameter_mmax": 6.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        2.0
+       ]
+      }
+     },
+     "id": "obj-41"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend vchange 1",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      190,
+      220,
+      120,
+      22
+     ],
+     "id": "obj-42"
     }
    },
    {
@@ -1015,17 +1182,17 @@
       ""
      ],
      "patching_rect": [
-      870,
-      180,
+      360,
+      220,
       44,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
       288.4,
-      129.0,
+      130.0,
       89.2,
-      16.0
+      15.0
      ],
      "varname": "lock_b",
      "parameter_enable": 1,
@@ -1049,7 +1216,7 @@
        ]
       }
      },
-     "id": "obj-38"
+     "id": "obj-43"
     }
    },
    {
@@ -1062,12 +1229,81 @@
       ""
      ],
      "patching_rect": [
-      1040,
-      180,
+      530,
+      220,
       120,
       22
      ],
-     "id": "obj-39"
+     "id": "obj-44"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      700,
+      220,
+      89.2,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      381.6,
+      112.0,
+      89.2,
+      15.0
+     ],
+     "varname": "change_c",
+     "annotation": "What variant C changes. Other notes = notes move to a neighbour note that is already in your clip (stays in key). Octave = notes jump an octave. Timing = notes move a 16th or two. Note length = longer or shorter. Velocity = louder or softer. Gaps = notes are taken out. Extra hits = softer copies of notes on free 16ths close by. On a drum track, Other notes and Octave add extra hits instead (another note would be another drum sound).",
+     "annotation_name": "Change C",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Change C",
+       "parameter_shortname": "Chg C",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "Other notes",
+        "Octave",
+        "Timing",
+        "Note length",
+        "Velocity",
+        "Gaps",
+        "Extra hits"
+       ],
+       "parameter_mmax": 6.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        3.0
+       ]
+      }
+     },
+     "id": "obj-45"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend vchange 2",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      870,
+      220,
+      120,
+      22
+     ],
+     "id": "obj-46"
     }
    },
    {
@@ -1083,17 +1319,17 @@
       ""
      ],
      "patching_rect": [
-      1210,
-      180,
+      1040,
+      220,
       44,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
       381.6,
-      129.0,
+      130.0,
       89.2,
-      16.0
+      15.0
      ],
      "varname": "lock_c",
      "parameter_enable": 1,
@@ -1117,7 +1353,7 @@
        ]
       }
      },
-     "id": "obj-40"
+     "id": "obj-47"
     }
    },
    {
@@ -1130,12 +1366,81 @@
       ""
      ],
      "patching_rect": [
-      20,
+      1210,
       220,
       120,
       22
      ],
-     "id": "obj-41"
+     "id": "obj-48"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      20,
+      260,
+      89.2,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      474.8,
+      112.0,
+      89.2,
+      15.0
+     ],
+     "varname": "change_d",
+     "annotation": "What variant D changes. Other notes = notes move to a neighbour note that is already in your clip (stays in key). Octave = notes jump an octave. Timing = notes move a 16th or two. Note length = longer or shorter. Velocity = louder or softer. Gaps = notes are taken out. Extra hits = softer copies of notes on free 16ths close by. On a drum track, Other notes and Octave add extra hits instead (another note would be another drum sound).",
+     "annotation_name": "Change D",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Change D",
+       "parameter_shortname": "Chg D",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "Other notes",
+        "Octave",
+        "Timing",
+        "Note length",
+        "Velocity",
+        "Gaps",
+        "Extra hits"
+       ],
+       "parameter_mmax": 6.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        5.0
+       ]
+      }
+     },
+     "id": "obj-49"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend vchange 3",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      190,
+      260,
+      120,
+      22
+     ],
+     "id": "obj-50"
     }
    },
    {
@@ -1151,17 +1456,17 @@
       ""
      ],
      "patching_rect": [
-      190,
-      220,
+      360,
+      260,
       44,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
       474.8,
-      129.0,
+      130.0,
       89.2,
-      16.0
+      15.0
      ],
      "varname": "lock_d",
      "parameter_enable": 1,
@@ -1185,7 +1490,7 @@
        ]
       }
      },
-     "id": "obj-42"
+     "id": "obj-51"
     }
    },
    {
@@ -1198,12 +1503,12 @@
       ""
      ],
      "patching_rect": [
-      360,
-      220,
+      530,
+      260,
       120,
       22
      ],
-     "id": "obj-43"
+     "id": "obj-52"
     }
    },
    {
@@ -1213,8 +1518,8 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      530,
-      220,
+      700,
+      260,
       100,
       18
      ],
@@ -1234,7 +1539,7 @@
       1.0
      ],
      "varname": "status",
-     "id": "obj-44"
+     "id": "obj-53"
     }
    },
    {
@@ -1250,8 +1555,8 @@
       ""
      ],
      "patching_rect": [
-      700,
-      220,
+      870,
+      260,
       44,
       18
      ],
@@ -1283,7 +1588,7 @@
      },
      "annotation": "Makes variants A-D of the source clip in the empty clip slots below it (new scenes are added at the end when there is no room). Press again for new tries; locked variants stay. Ctrl/Cmd+Z undoes.",
      "annotation_name": "3. MAKE",
-     "id": "obj-45",
+     "id": "obj-54",
      "fontsize": 13.0
     }
    },
@@ -1298,12 +1603,12 @@
       ""
      ],
      "patching_rect": [
-      870,
-      220,
+      1040,
+      260,
       120,
       22
      ],
-     "id": "obj-46"
+     "id": "obj-55"
     }
    },
    {
@@ -1316,12 +1621,12 @@
       "bang"
      ],
      "patching_rect": [
-      1040,
-      220,
+      1210,
+      260,
       120,
       22
      ],
-     "id": "obj-47"
+     "id": "obj-56"
     }
    },
    {
@@ -1334,12 +1639,12 @@
       ""
      ],
      "patching_rect": [
-      1210,
-      220,
+      20,
+      300,
       80,
       22
      ],
-     "id": "obj-48"
+     "id": "obj-57"
     }
    },
    {
@@ -1353,12 +1658,12 @@
       ""
      ],
      "patching_rect": [
-      20,
-      260,
+      190,
+      300,
       120,
       22
      ],
-     "id": "obj-49"
+     "id": "obj-58"
     }
    },
    {
@@ -1371,12 +1676,153 @@
       ""
      ],
      "patching_rect": [
-      190,
-      260,
+      360,
+      300,
       80,
       22
      ],
-     "id": "obj-50"
+     "id": "obj-59"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.text",
+     "mode": 1,
+     "text": "BACK",
+     "texton": "BACK",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "",
+      ""
+     ],
+     "patching_rect": [
+      530,
+      300,
+      44,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      572.0,
+      70.0,
+      76.0,
+      17.0
+     ],
+     "varname": "btn_back",
+     "parameter_enable": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Btn Back",
+       "parameter_shortname": "BACK",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_invisible": 2,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "annotation": "Puts the variants back as they were before the last MAKE, in one click (instead of pressing Ctrl/Cmd+Z many times). Works once after each MAKE.",
+     "annotation_name": "BACK",
+     "id": "obj-60"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "sel 1",
+     "numinlets": 2,
+     "numoutlets": 2,
+     "outlettype": [
+      "bang",
+      ""
+     ],
+     "patching_rect": [
+      700,
+      300,
+      120,
+      22
+     ],
+     "id": "obj-61"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "delay 250",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      "bang"
+     ],
+     "patching_rect": [
+      870,
+      300,
+      120,
+      22
+     ],
+     "id": "obj-62"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "message",
+     "text": "set 0",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      1040,
+      300,
+      80,
+      22
+     ],
+     "id": "obj-63"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "sel 0",
+     "numinlets": 2,
+     "numoutlets": 2,
+     "outlettype": [
+      "bang",
+      ""
+     ],
+     "patching_rect": [
+      1210,
+      300,
+      120,
+      22
+     ],
+     "id": "obj-64"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "message",
+     "text": "goback",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20,
+      340,
+      80,
+      22
+     ],
+     "id": "obj-65"
     }
    },
    {
@@ -1392,15 +1838,15 @@
       ""
      ],
      "patching_rect": [
-      360,
-      260,
+      190,
+      340,
       44,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
       572.0,
-      70.0,
+      91.0,
       76.0,
       17.0
      ],
@@ -1425,7 +1871,7 @@
      },
      "annotation": "Deletes variants A-D that are not locked. The source clip stays.",
      "annotation_name": "CLEAR",
-     "id": "obj-51"
+     "id": "obj-66"
     }
    },
    {
@@ -1439,12 +1885,12 @@
       ""
      ],
      "patching_rect": [
-      530,
-      260,
+      360,
+      340,
       120,
       22
      ],
-     "id": "obj-52"
+     "id": "obj-67"
     }
    },
    {
@@ -1457,12 +1903,12 @@
       "bang"
      ],
      "patching_rect": [
-      700,
-      260,
+      530,
+      340,
       120,
       22
      ],
-     "id": "obj-53"
+     "id": "obj-68"
     }
    },
    {
@@ -1475,12 +1921,12 @@
       ""
      ],
      "patching_rect": [
-      870,
-      260,
+      700,
+      340,
       80,
       22
      ],
-     "id": "obj-54"
+     "id": "obj-69"
     }
    },
    {
@@ -1494,12 +1940,12 @@
       ""
      ],
      "patching_rect": [
-      1040,
-      260,
+      870,
+      340,
       120,
       22
      ],
-     "id": "obj-55"
+     "id": "obj-70"
     }
    },
    {
@@ -1512,110 +1958,12 @@
       ""
      ],
      "patching_rect": [
-      1210,
-      260,
+      1040,
+      340,
       80,
       22
      ],
-     "id": "obj-56"
-    }
-   },
-   {
-    "box": {
-     "maxclass": "comment",
-     "text": "STYLE",
-     "numinlets": 1,
-     "numoutlets": 0,
-     "patching_rect": [
-      20,
-      300,
-      100,
-      18
-     ],
-     "presentation": 1,
-     "presentation_rect": [
-      572.0,
-      92.0,
-      76.0,
-      12.0
-     ],
-     "fontsize": 8.5,
-     "fontface": 1,
-     "textcolor": [
-      0.557,
-      0.557,
-      0.557,
-      1.0
-     ],
-     "varname": "style_head",
-     "id": "obj-57"
-    }
-   },
-   {
-    "box": {
-     "maxclass": "live.menu",
-     "numinlets": 1,
-     "numoutlets": 3,
-     "outlettype": [
-      "",
-      "",
-      "float"
-     ],
-     "parameter_enable": 1,
-     "patching_rect": [
-      190,
-      300,
-      76,
-      15
-     ],
-     "presentation": 1,
-     "presentation_rect": [
-      572.0,
-      105.0,
-      76.0,
-      15.0
-     ],
-     "varname": "style_kind",
-     "annotation": "Makes the changes fit a kind of music. Free: plain changes. Dub techno: notes move to the offbeat, short stabs or long held chords, root and fifth. House: offbeat accents, a little swing, short notes. Techno: straight 16ths, accents on the beat, very short notes. Hip hop: lazy swing, longer notes, a played (human) feel. Works with any MIDI clip.",
-     "annotation_name": "Style",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_longname": "Style",
-       "parameter_shortname": "Style",
-       "parameter_type": 2,
-       "parameter_enum": [
-        "Free",
-        "Dub techno",
-        "House",
-        "Techno",
-        "Hip hop"
-       ],
-       "parameter_mmax": 4.0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        0.0
-       ]
-      }
-     },
-     "id": "obj-58"
-    }
-   },
-   {
-    "box": {
-     "maxclass": "newobj",
-     "text": "prepend stylekind",
-     "numinlets": 1,
-     "numoutlets": 1,
-     "outlettype": [
-      ""
-     ],
-     "patching_rect": [
-      360,
-      300,
-      120,
-      22
-     ],
-     "id": "obj-59"
+     "id": "obj-71"
     }
    },
    {
@@ -1625,15 +1973,15 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      530,
-      300,
+      1210,
+      340,
       100,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
       572.0,
-      124.0,
+      120.0,
       78.0,
       12.0
      ],
@@ -1646,7 +1994,7 @@
       1.0
      ],
      "varname": "hint_0",
-     "id": "obj-60"
+     "id": "obj-72"
     }
    },
    {
@@ -1656,15 +2004,15 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      700,
-      300,
+      20,
+      380,
       100,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
       572.0,
-      134.5,
+      130.5,
       78.0,
       12.0
      ],
@@ -1677,7 +2025,7 @@
       1.0
      ],
      "varname": "hint_1",
-     "id": "obj-61"
+     "id": "obj-73"
     }
    },
    {
@@ -1687,15 +2035,15 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      870,
-      300,
+      190,
+      380,
       100,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
       572.0,
-      145.0,
+      141.0,
       78.0,
       12.0
      ],
@@ -1708,7 +2056,7 @@
       1.0
      ],
      "varname": "hint_2",
-     "id": "obj-62"
+     "id": "obj-74"
     }
    },
    {
@@ -1718,15 +2066,15 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      1040,
-      300,
+      360,
+      380,
       100,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
       572.0,
-      155.5,
+      151.5,
       78.0,
       12.0
      ],
@@ -1739,7 +2087,7 @@
       1.0
      ],
      "varname": "hint_3",
-     "id": "obj-63"
+     "id": "obj-75"
     }
    }
   ],
@@ -2155,35 +2503,11 @@
    {
     "patchline": {
      "source": [
-      "obj-36",
-      0
-     ],
-     "destination": [
-      "obj-37",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
       "obj-37",
       0
      ],
      "destination": [
-      "obj-3",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-5",
-      1
-     ],
-     "destination": [
-      "obj-36",
+      "obj-38",
       0
      ]
     }
@@ -2195,18 +2519,6 @@
       0
      ],
      "destination": [
-      "obj-39",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-39",
-      0
-     ],
-     "destination": [
       "obj-3",
       0
      ]
@@ -2219,7 +2531,19 @@
       1
      ],
      "destination": [
-      "obj-38",
+      "obj-37",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-39",
+      0
+     ],
+     "destination": [
+      "obj-40",
       0
      ]
     }
@@ -2231,7 +2555,19 @@
       0
      ],
      "destination": [
-      "obj-41",
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-39",
       0
      ]
     }
@@ -2240,6 +2576,18 @@
     "patchline": {
      "source": [
       "obj-41",
+      0
+     ],
+     "destination": [
+      "obj-42",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-42",
       0
      ],
      "destination": [
@@ -2255,19 +2603,7 @@
       1
      ],
      "destination": [
-      "obj-40",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-42",
-      0
-     ],
-     "destination": [
-      "obj-43",
+      "obj-41",
       0
      ]
     }
@@ -2277,30 +2613,6 @@
      "source": [
       "obj-43",
       0
-     ],
-     "destination": [
-      "obj-3",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-5",
-      1
-     ],
-     "destination": [
-      "obj-42",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-3",
-      1
      ],
      "destination": [
       "obj-44",
@@ -2311,187 +2623,7 @@
    {
     "patchline": {
      "source": [
-      "obj-45",
-      0
-     ],
-     "destination": [
-      "obj-46",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-46",
-      0
-     ],
-     "destination": [
-      "obj-47",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-47",
-      0
-     ],
-     "destination": [
-      "obj-48",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-48",
-      0
-     ],
-     "destination": [
-      "obj-45",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-45",
-      0
-     ],
-     "destination": [
-      "obj-49",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-49",
-      1
-     ],
-     "destination": [
-      "obj-50",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-50",
-      0
-     ],
-     "destination": [
-      "obj-3",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-51",
-      0
-     ],
-     "destination": [
-      "obj-52",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-52",
-      0
-     ],
-     "destination": [
-      "obj-53",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-53",
-      0
-     ],
-     "destination": [
-      "obj-54",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-54",
-      0
-     ],
-     "destination": [
-      "obj-51",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-51",
-      0
-     ],
-     "destination": [
-      "obj-55",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-55",
-      1
-     ],
-     "destination": [
-      "obj-56",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-56",
-      0
-     ],
-     "destination": [
-      "obj-3",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-58",
-      0
-     ],
-     "destination": [
-      "obj-59",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-59",
+      "obj-44",
       0
      ],
      "destination": [
@@ -2507,7 +2639,415 @@
       1
      ],
      "destination": [
+      "obj-43",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-45",
+      0
+     ],
+     "destination": [
+      "obj-46",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-46",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-45",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-47",
+      0
+     ],
+     "destination": [
+      "obj-48",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-48",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-47",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-49",
+      0
+     ],
+     "destination": [
+      "obj-50",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-50",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-49",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-51",
+      0
+     ],
+     "destination": [
+      "obj-52",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-52",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-51",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-3",
+      1
+     ],
+     "destination": [
+      "obj-53",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-54",
+      0
+     ],
+     "destination": [
+      "obj-55",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-55",
+      0
+     ],
+     "destination": [
+      "obj-56",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-56",
+      0
+     ],
+     "destination": [
+      "obj-57",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-57",
+      0
+     ],
+     "destination": [
+      "obj-54",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-54",
+      0
+     ],
+     "destination": [
       "obj-58",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-58",
+      1
+     ],
+     "destination": [
+      "obj-59",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-59",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-60",
+      0
+     ],
+     "destination": [
+      "obj-61",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-61",
+      0
+     ],
+     "destination": [
+      "obj-62",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-62",
+      0
+     ],
+     "destination": [
+      "obj-63",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-63",
+      0
+     ],
+     "destination": [
+      "obj-60",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-60",
+      0
+     ],
+     "destination": [
+      "obj-64",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-64",
+      1
+     ],
+     "destination": [
+      "obj-65",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-65",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-66",
+      0
+     ],
+     "destination": [
+      "obj-67",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-67",
+      0
+     ],
+     "destination": [
+      "obj-68",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-68",
+      0
+     ],
+     "destination": [
+      "obj-69",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-69",
+      0
+     ],
+     "destination": [
+      "obj-66",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-66",
+      0
+     ],
+     "destination": [
+      "obj-70",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-70",
+      1
+     ],
+     "destination": [
+      "obj-71",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-71",
+      0
+     ],
+     "destination": [
+      "obj-3",
       0
      ]
     }
@@ -2525,8 +3065,8 @@
     0
    ],
    "obj-23": [
-    "Change",
-    "Change",
+    "Style",
+    "Style",
     0
    ],
    "obj-25": [
@@ -2539,39 +3079,59 @@
     "STOP",
     0
    ],
-   "obj-36": [
+   "obj-37": [
+    "Change A",
+    "Chg A",
+    0
+   ],
+   "obj-39": [
     "Lock A",
     "LOCK",
     0
    ],
-   "obj-38": [
+   "obj-41": [
+    "Change B",
+    "Chg B",
+    0
+   ],
+   "obj-43": [
     "Lock B",
     "LOCK",
     0
    ],
-   "obj-40": [
+   "obj-45": [
+    "Change C",
+    "Chg C",
+    0
+   ],
+   "obj-47": [
     "Lock C",
     "LOCK",
     0
    ],
-   "obj-42": [
+   "obj-49": [
+    "Change D",
+    "Chg D",
+    0
+   ],
+   "obj-51": [
     "Lock D",
     "LOCK",
     0
    ],
-   "obj-45": [
+   "obj-54": [
     "Btn Make",
     "MAKE",
     0
    ],
-   "obj-51": [
-    "Btn Clear",
-    "CLEAR",
+   "obj-60": [
+    "Btn Back",
+    "BACK",
     0
    ],
-   "obj-58": [
-    "Style",
-    "Style",
+   "obj-66": [
+    "Btn Clear",
+    "CLEAR",
     0
    ],
    "parameterbanks": {
@@ -2580,11 +3140,11 @@
      "name": "",
      "parameters": [
       "Amount",
-      "Change",
       "Style",
-      "-",
-      "-",
-      "-",
+      "Change A",
+      "Change B",
+      "Change C",
+      "Change D",
       "-",
       "-"
      ]

@@ -102,7 +102,7 @@ function paintGuide(w, h) {
         ["1", "Click a MIDI clip in Session view", "(any track; the clip you want variations of)"],
         ["2", "Press GET CLIP", "(left). Its name appears under the button"],
         ["3", "Press MAKE", "(right). Four variants A-D appear in the slots below your clip"],
-        ["4", "Click a picture here to listen", "LOCK the ones you like, MAKE again for new tries"]
+        ["4", "Click a picture here to listen", "Below each picture: choose what it changes, LOCK the ones you like"]
     ];
     var top = (D && D.msg) ? 22 : 8;
     if (D && D.msg) txt(D.msg, 10, 15, 9, ORANGE, true);
@@ -110,11 +110,11 @@ function paintGuide(w, h) {
     for (i = 0; i < 4; i++) {
         y = top + i * rh;
         col(ORANGE);
-        g.ellipse(10, y + rh / 2 - 9, 18, 18);
+        g.ellipse(10, y + rh / 2 - 8, 16, 16);
         g.fill();
-        txt(steps[i][0], 19 - tw(steps[i][0], 11, true) / 2, y + rh / 2 + 4, 11, BG, true);
-        txt(steps[i][1], 36, y + rh / 2 - 1, 11, TXT, true);
-        txt(steps[i][2], 36, y + rh / 2 + 11, 8.5, DIM);
+        txt(steps[i][0], 18 - tw(steps[i][0], 10, true) / 2, y + rh / 2 + 4, 10, BG, true);
+        txt(steps[i][1], 34, y + rh / 2 - 1, 10, TXT, true);
+        txt(steps[i][2], 34, y + rh / 2 + 9, 8, DIM);
     }
 }
 paintGuide.local = 1;

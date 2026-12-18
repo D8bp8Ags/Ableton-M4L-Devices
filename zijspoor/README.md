@@ -7,7 +7,7 @@ and hear right away which one works. The original clip is never changed.
 
 ![ZIJSPOOR](images/zijspoor.png)
 
-Version: **v1.4.0** (the version is shown under the name on the device).
+Version: **v1.5.0** (the version is shown under the name on the device).
 
 ## How to use it
 
@@ -19,34 +19,40 @@ The device shows these steps itself until you pick a clip, and the line at the b
 2. In **Session view**, click the MIDI clip you want variants of. It can be on any track.
 3. Click **2. GET CLIP**. The source shows under the button as `track: clip name`.
 4. Click **3. MAKE**. Variants **A**, **B**, **C** and **D** appear in the empty clip slots below the original,
-   named `<clip name> [A]` ... `[D]`. When there are not enough empty slots, new scenes are added at the end.
+   named `<clip name> [A]` ... `[D]`. When a clip of something else is in the way, ZIJSPOOR puts in new empty
+   scenes just above it, so the variants always stay right under the original.
 5. **Click a picture** in the display to play that clip (it is also selected, so you see it in the clip view).
    A cyan frame = playing, an orange frame = waiting to start (Live's launch quantization).
 6. Like one? Click **LOCK** under it. Press **MAKE** again: the locked variants stay, the others get a new try.
-   A variant that is playing keeps playing (with its new notes) and stays selected, so you can change **CHANGE** or
-   **AMOUNT**, press **MAKE** and hear the result right away.
-7. **CLEAR** deletes the variants that are not locked. **STOP** stops the clips on that track.
+   A variant that is playing keeps playing (with its new notes) and stays selected, so you can change its menu,
+   **STYLE** or **AMOUNT**, press **MAKE** and hear the result right away.
+7. Not better? **BACK** puts the variants back as they were before the last MAKE, in one click.
+8. **CLEAR** deletes the variants that are not locked. **STOP** stops the clips on that track.
 
 To keep a variant for good, rename the clip (or move it). ZIJSPOOR only touches clips named `<clip name> [A]` ... `[D]`.
-Everything can be undone with Live's Undo (Ctrl/Cmd+Z).
+Everything can also be undone with Live's Undo (Ctrl/Cmd+Z), but one MAKE takes several Undo steps: **BACK** is quicker.
 
 ## What changes
 
-**CHANGE** chooses what changes. **AMOUNT** chooses how many of the notes change (5 to 100%, at least one note).
+Each variant has its own menu under its picture that chooses what it changes (defaults: A = other notes,
+B = timing, C = note length, D = gaps). **AMOUNT** chooses how many of the notes change (5 to 100%, at least one note).
 
-| CHANGE | What happens |
+| Change | What happens |
 |---|---|
-| Mix (one each) | A = other notes, B = timing, C = note length, D = gaps. The default. |
 | Other notes | Notes move to a neighbouring note that is already in your clip, so the variant stays in the same key. |
 | Octave | Notes jump one octave up or down. |
 | Timing | Notes move one 16th earlier or later (two at a high amount). Notes that fall off the end of the loop come back at the start. |
 | Note length | Notes get twice as long or half as long. |
 | Velocity | Notes get softer or louder. |
 | Gaps | Some notes are taken out of the variant, so you hear rests. The original keeps them. At least one note stays. |
+| Extra hits | Softer copies of notes on free 16ths close by (same pitch): fills and ghost notes. |
+
+**Drum tracks:** on a track with a Drum Rack, another note means another drum sound and an octave means nothing,
+so there **Other notes** and **Octave** add extra hits instead.
 
 ## Style
 
-**STYLE** (right, under CLEAR) makes the changes fit a kind of music. It works with any MIDI clip.
+**STYLE** (left) makes the changes fit a kind of music. It works with any MIDI clip.
 
 | STYLE | What it does to the changes |
 |---|---|
@@ -65,9 +71,10 @@ note range and time, so you can compare them at a glance.
 
 - Works with Session view clips. The source and its variants are always on the same track.
 - The source is saved in the Set: after opening the Set again, ZIJSPOOR finds the clip (by name) and its variants.
-  If you rename the source clip, click **GET CLIP** again.
+  If you rename the source clip, ZIJSPOOR follows it and renames the variants too.
 - If you select a variant and click **GET CLIP**, ZIJSPOOR takes its original as the source.
 - A source clip without a name gets one (`Clip <scene number>`), so the variants can be found again.
+- BACK works once after each MAKE, while the Set is open.
 - Hover over any control to read what it does in Live's Info View.
 
 ## How it is built
@@ -83,6 +90,7 @@ note range and time, so you can compare them at a glance.
 
 ## Version history
 
+- **v1.5.0**: a menu per variant for what it changes (replaces CHANGE), Extra hits, drum tracks get extra hits instead of other notes, BACK undoes the last MAKE in one click, variants stay right under the original, renaming the original is followed. STYLE moved to the left.
 - **v1.4.0**: STYLE menu: Free, Dub techno, House, Techno, Hip hop steer the changes.
 - **v1.3.0**: Gaps now really take notes out (before, they were only muted, which you could not hear or see clearly).
 - **v1.2.0**: MAKE again no longer stops or deselects a playing variant: it gets its new notes in place and keeps playing.

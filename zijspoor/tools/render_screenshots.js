@@ -29,8 +29,8 @@ function bassClip() {
 const set = {
     view: { highlighted_clip_slot: null },
     tracks: [
-        { name: "Drums", playing_slot_index: -1, clip_slots: [] },
-        { name: "Bass", playing_slot_index: -1, clip_slots: [] },
+        { name: "Drums", playing_slot_index: -1, clip_slots: [], devices: [{ name: "Drum Rack", can_have_drum_pads: 1 }] },
+        { name: "Bass", playing_slot_index: -1, clip_slots: [], devices: [{ name: "Operator", can_have_drum_pads: 0 }] },
     ],
 };
 const NSCENES = 3;
@@ -51,7 +51,7 @@ function resolve(p) {
     const w = p.split(/\s+/);
     let cur = set, i = 1;
     while (i < w.length) {
-        if (w[i] === "tracks" || w[i] === "clip_slots") { cur = cur[w[i]][+w[i + 1]]; i += 2; }
+        if (w[i] === "tracks" || w[i] === "clip_slots" || w[i] === "devices") { cur = cur[w[i]][+w[i + 1]]; i += 2; }
         else { cur = cur[w[i]]; i++; }
         if (!cur) return null;
     }
@@ -82,7 +82,8 @@ LiveAPI.prototype.call = function (f, ...a) {
         case "add_new_notes": o.notes = a[0].notes.map((n) => ({ ...n })); return;
         case "duplicate_clip_to": resolve(a[0]).clip = JSON.parse(JSON.stringify(o.clip)); return;
         case "delete_clip": o.clip = null; return;
-        case "create_scene": for (const t of set.tracks) t.clip_slots.push({ clip: null, is_triggered: 0 }); return;
+        case "create_scene": for (const t of set.tracks) t.clip_slots.splice(a[0] < 0 ? t.clip_slots.length : a[0], 0, { clip: null, is_triggered: 0 }); return;
+        case "delete_scene": for (const t of set.tracks) t.clip_slots.splice(a[0], 1); return;
         case "fire": { const t = set.tracks.find((tr) => tr.clip_slots.includes(o)); t.playing_slot_index = t.clip_slots.indexOf(o); return; }
         case "stop_all_clips": o.playing_slot_index = -1; return;
     }
@@ -111,33 +112,64 @@ core("play", [1]);          // A plays and is selected
 core("make");               // A gets new notes in place: it keeps playing and stays selected
 const aStill = set.tracks[1].playing_slot_index === 1 && set.view.highlighted_clip_slot === set.tracks[1].clip_slots[1];
 core("play", [2]);          // B plays
-const names = set.tracks[1].clip_slots.map((s) => s.clip && s.clip.name);
-const view = JSON.parse(decodeURIComponent(lastOf(0)[2].replace(/_x/g, ",").replace(/_y/g, '"').replace(/_([0-9a-f]{4})/g, (m, h) => "%" + h.slice(2))));
 
+const decode = (x) => JSON.parse(decodeURIComponent(x.replace(/_x/g, ",").replace(/_y/g, '"').replace(/_([0-9a-f]{4})/g, (m, h) => "%" + h.slice(2))));
 if (process.argv.includes("--test")) {
     const assert = require("assert");
-    assert.deepStrictEqual(names.slice(0, 5), ["Bass loop", "Bass loop [A]", "Bass loop [B]", "Bass loop [C]", "Bass loop [D]"]);
-    assert.strictEqual(set.tracks[1].clip_slots.length, 5, "two scenes added");
-    assert.deepStrictEqual(view.cells.map((c) => c.kind || ""), ["", "notes", "timing", "length", "gaps"]);
-    for (const c of view.cells.slice(1)) assert.ok(c.notes.some((n) => n[5]), "each variant changes something");
-    assert.strictEqual(set.tracks[1].clip_slots[0].clip.notes.length, 12, "original untouched");
-    assert.strictEqual(set.tracks[1].clip_slots[4].clip.notes.length, 9, "gaps: 3 of 12 notes taken out (25%)");
+    const bass = set.tracks[1].clip_slots, nm = () => bass.map((s) => s.clip && s.clip.name);
+    assert.deepStrictEqual(nm().slice(0, 5), ["Bass loop", "Bass loop [A]", "Bass loop [B]", "Bass loop [C]", "Bass loop [D]"]);
+    assert.strictEqual(bass.length, 5, "two scenes added");
     assert.ok(aStill, "a playing, selected variant keeps playing and stays selected after MAKE");
+    let v = decode(lastOf(0)[2]);
+    assert.deepStrictEqual(v.cells.map((c) => c.kind || ""), ["", "notes", "timing", "length", "gaps"]);
+    for (const c of v.cells.slice(1)) assert.ok(c.notes.some((n) => n[5]), "each variant changes something");
+    assert.strictEqual(bass[0].clip.notes.length, 12, "original untouched");
+    assert.strictEqual(bass[4].clip.notes.length, 9, "gaps: 3 of 12 notes taken out (25%)");
+
+    // BACK puts the variants back as before the last MAKE
+    core("lock", [1, 0]);
+    const before = JSON.stringify(bass.map((s) => s.clip && s.clip.notes));
+    core("make");
+    assert.notStrictEqual(JSON.stringify(bass.map((s) => s.clip && s.clip.notes)), before);
+    core("goback");
+    assert.strictEqual(JSON.stringify(bass.map((s) => s.clip && s.clip.notes)), before, "BACK restores the notes");
+
+    // CLEAR, then a clip of something else right below: the variants still go right under the original
     core("clear");
-    assert.deepStrictEqual(set.tracks[1].clip_slots.map((s) => s.clip && s.clip.name), ["Bass loop", null, "Bass loop [B]", null, null]);
-    for (let k = 1; k < 7; k++) {          // every kind once, with a high amount
-        core("lock", [1, 0]); core("changekind", [k]); core("amt", [80]); core("make");
-        const v = JSON.parse(decodeURIComponent(lastOf(0)[2].replace(/_x/g, ",").replace(/_y/g, '"').replace(/_([0-9a-f]{4})/g, (m, h) => "%" + h.slice(2))));
-        const want = ["", "notes", "notes", "timing", "length", "velocity", "gaps"][k];
-        assert.deepStrictEqual(v.cells.slice(1).map((c) => c.kind), [want, want, want, want], "kind " + k);
+    assert.deepStrictEqual(nm(), ["Bass loop", null, null, null, null]);
+    bass[2].clip = { name: "Other", is_midi_clip: 1, length: 4, loop_start: 0, loop_end: 4, notes: [] };
+    core("make");
+    assert.deepStrictEqual(nm().slice(0, 6), ["Bass loop", "Bass loop [A]", "Bass loop [B]", "Bass loop [C]", "Bass loop [D]", "Other"]);
+    core("goback");
+    assert.deepStrictEqual(nm(), ["Bass loop", null, "Other", null, null], "BACK removes the clips and the added scenes");
+
+    // renaming the original: ZIJSPOOR follows, variants are renamed too
+    core("make");
+    bass[0].clip.name = "Bass two";
+    core("tick"); core("tick");
+    assert.deepStrictEqual(nm().slice(0, 2), ["Bass two", "Bass two [A]"]);
+
+    // every kind with every style
+    for (let st = 0; st < 5; st++) for (let k = 0; k < 7; k++) {
+        core("stylekind", [st]); for (let j = 0; j < 4; j++) core("vchange", [j, k]); core("amt", [50]); core("make");
+        v = decode(lastOf(0)[2]);
+        const want = ["notes", "notes", "timing", "length", "velocity", "gaps", "extra"][k];
+        for (const c of v.cells.slice(1)) {
+            assert.ok(c.notes.some((n) => n[5]), "style " + st + " kind " + k + " changes something");
+            if (st === 0) assert.strictEqual(c.kind, want, "kind " + k);
+        }
+        assert.strictEqual(bass[0].clip.notes.length, 12);
     }
-    // every style with every kind: something changes, the original stays
-    for (let st = 1; st < 5; st++) for (let k = 1; k < 7; k++) {
-        core("stylekind", [st]); core("changekind", [k]); core("amt", [50]); core("make");
-        const v = JSON.parse(decodeURIComponent(lastOf(0)[2].replace(/_x/g, ",").replace(/_y/g, '"').replace(/_([0-9a-f]{4})/g, (m, h) => "%" + h.slice(2))));
-        for (const c of v.cells.slice(1)) assert.ok(c.notes.some((n) => n[5]), "style " + st + " kind " + k + " changes something");
-        assert.strictEqual(set.tracks[1].clip_slots[0].clip.notes.length, 12);
-    }
+
+    // a drum track: other notes / octave become extra hits
+    const drums = set.tracks[0].clip_slots;
+    drums[0].clip = { name: "Beat", is_midi_clip: 1, length: 4, loop_start: 0, loop_end: 4,
+        notes: [0, 1, 2, 3].map((b, i) => ({ note_id: i + 1, pitch: 36, start_time: b, duration: 0.25, velocity: 100, mute: 0 })) };
+    set.view.highlighted_clip_slot = drums[0];
+    core("stylekind", [0]); core("grab"); for (let j = 0; j < 4; j++) core("vchange", [j, j % 2]); core("make");
+    v = decode(lastOf(0)[2]);
+    assert.deepStrictEqual(v.cells.slice(1).map((c) => c.kind), ["extra", "extra", "extra", "extra"]);
+    assert.ok(drums[1].clip.notes.every((n) => n.pitch === 36), "no other drum sounds");
     console.log("core test ok;", lastOf(1)[2]);
     process.exit(0);
 }
@@ -150,14 +182,14 @@ if (process.argv.includes("--test")) {
     page.on("pageerror", (e) => console.error("page error:", e.message));
     await page.goto("file://" + path.join(__dirname, "render.html"));
     const shots = [
-        ["zijspoor-start.png", startView, { src_name: "no clip yet", status: startStatus }, {}],
+        ["zijspoor-start.png", startView, { src_name: "no clip yet", status: startStatus }, { style_kind: 0 }],
         ["zijspoor.png", lastOf(0)[2], { src_name: lastOf(3)[2], status: lastOf(1)[2] }, { lock_b: 1 }],
     ];
     for (const [file, v, texts, vals] of shots) {
         await page.reload();
         const r = await page.evaluate((o) => render(o),
             { patcher, sources, page: 0, scale: 2, setup: { view_cells: ["json(" + JSON.stringify(v) + ")"] }, texts,
-              values: Object.assign({ amount: 25, change_kind: 0, style_kind: 1 }, vals) });
+              values: Object.assign({ amount: 25, style_kind: 1 }, vals) });
         await page.setViewportSize({ width: r.w, height: r.h });
         await page.locator("#c").screenshot({ path: path.join(OUT, file) });
         console.log(file, r.w + "x" + r.h);

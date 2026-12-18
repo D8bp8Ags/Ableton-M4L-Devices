@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.4.0"
+VERSION = "v1.5.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -182,28 +182,29 @@ comment("1. CLICK A CLIP", [4.0, 30.0, 90.0, 12.0], var="src_head", size=8.5, co
 grab_b = button("2. GET CLIP", [4.0, 43.0, 90.0, 17.0], "btn_grab",
                 info="Takes the MIDI clip you selected in Session view as the source. The source itself is never changed.")
 on_press(grab_b, core, "grab")
-srcname = comment("no clip yet", [4.0, 61.0, 90.0, 24.0], var="src_name", size=8.5, bold=False, color=TXT)
+srcname = comment("no clip yet", [4.0, 62.0, 90.0, 24.0], var="src_name", size=8.5, bold=False, color=TXT)
 connect(core, 3, srcname, 0)
 
-comment("CHANGE", [4.0, 88.0, 90.0, 12.0], var="change_head", size=8.5, color=DIM)
-KINDS = ["Mix (one each)", "Other notes", "Octave", "Timing", "Note length", "Velocity", "Gaps"]
-chmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+comment("STYLE", [4.0, 88.0, 90.0, 12.0], var="style_head", size=8.5, color=DIM)
+STYLES = ["Free", "Dub techno", "House", "Techno", "Hip hop"]
+stmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
               "parameter_enable": 1, "patching_rect": prect(90, 15), "presentation": 1,
-              "presentation_rect": [4.0, 101.0, 90.0, 15.0], "varname": "change_kind",
-              "annotation": "What changes in the variants. Mix: A gets other notes, B other timing, C other note lengths, "
-                            "D gaps. Or choose one kind for all four. "
-                            "Other notes = notes move to a neighbour note that is already in your clip, so it stays in key. "
-                            "Timing = notes move a 16th earlier or later. Gaps = some notes are taken out of the variant (the original keeps them).",
-              "annotation_name": "Change",
+              "presentation_rect": [4.0, 101.0, 90.0, 15.0], "varname": "style_kind",
+              "annotation": "Makes the changes fit a kind of music. Free: plain changes. "
+                            "Dub techno: notes move to the offbeat, short stabs or long held chords, root and fifth. "
+                            "House: offbeat accents, a little swing, short notes. "
+                            "Techno: straight 16ths, accents on the beat, very short notes. "
+                            "Hip hop: lazy swing, longer notes, a played (human) feel. Works with any MIDI clip.",
+              "annotation_name": "Style",
               "saved_attribute_attributes": {"valueof": {
-                  "parameter_longname": "Change", "parameter_shortname": "Change",
-                  "parameter_type": 2, "parameter_enum": KINDS, "parameter_mmax": float(len(KINDS) - 1),
+                  "parameter_longname": "Style", "parameter_shortname": "Style",
+                  "parameter_type": 2, "parameter_enum": STYLES, "parameter_mmax": float(len(STYLES) - 1),
                   "parameter_initial_enable": 1, "parameter_initial": [0.0]}}})
-paramdict[chmenu] = ["Change", "Change", 0]
-pch = obj("prepend changekind", 1, 1)
-connect(chmenu, 0, pch, 0)
-connect(pch, 0, core, 0)
-connect(tdev, 1, chmenu, 0)
+paramdict[stmenu] = ["Style", "Style", 0]
+pst = obj("prepend stylekind", 1, 1)
+connect(stmenu, 0, pst, 0)
+connect(pst, 0, core, 0)
+connect(tdev, 1, stmenu, 0)
 
 dial = add({"maxclass": "live.dial", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "float"],
             "parameter_enable": 1, "patching_rect": prect(44, 48), "presentation": 1,
@@ -223,15 +224,36 @@ comment("of the notes", [50.0, 150.0, 46.0, 12.0], var="amount_hint", size=8.0, 
 
 # ------------------------------------------------------------------ the five cells
 panel([98.0, 1.0, 470.0, 165.0], "panel_cells")
-cells = view("cells", [102.0, 5.0, 462.0, 120.0])
+cells = view("cells", [102.0, 5.0, 462.0, 104.0])
 connect(core, 0, cells, 0)
 connect(cells, 0, core, 0)
 CW = (462.0 - 4 * 4.0) / 5
-stop_b = button("STOP", [102.0, 129.0, CW, 16.0], "btn_stop",
+stop_b = button("STOP", [102.0, 130.0, CW, 15.0], "btn_stop",
                 info="Stops the clips on the source track.")
 on_press(stop_b, core, "stop")
+comment("Each variant changes:", [102.0, 113.0, CW, 12.0], var="vchange_hint", size=8.0, bold=False, color=DIM)
+VKINDS = ["Other notes", "Octave", "Timing", "Note length", "Velocity", "Gaps", "Extra hits"]
+VDEFAULT = [0, 2, 3, 5]
 for k, L in enumerate("ABCD"):
-    lk = switch("LOCK", [102.0 + (k + 1) * (CW + 4.0), 129.0, CW, 16.0], "lock_" + L.lower(), "Lock " + L, 0,
+    vm = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+              "parameter_enable": 1, "patching_rect": prect(CW, 15), "presentation": 1,
+              "presentation_rect": [102.0 + (k + 1) * (CW + 4.0), 112.0, CW, 15.0], "varname": "change_" + L.lower(),
+              "annotation": "What variant " + L + " changes. Other notes = notes move to a neighbour note that is already "
+                            "in your clip (stays in key). Octave = notes jump an octave. Timing = notes move a 16th or two. "
+                            "Note length = longer or shorter. Velocity = louder or softer. Gaps = notes are taken out. "
+                            "Extra hits = softer copies of notes on free 16ths close by. On a drum track, Other notes and "
+                            "Octave add extra hits instead (another note would be another drum sound).",
+              "annotation_name": "Change " + L,
+              "saved_attribute_attributes": {"valueof": {
+                  "parameter_longname": "Change " + L, "parameter_shortname": "Chg " + L,
+                  "parameter_type": 2, "parameter_enum": VKINDS, "parameter_mmax": float(len(VKINDS) - 1),
+                  "parameter_initial_enable": 1, "parameter_initial": [float(VDEFAULT[k])]}}})
+    paramdict[vm] = ["Change " + L, "Chg " + L, 0]
+    pvm = obj("prepend vchange %d" % k, 1, 1)
+    connect(vm, 0, pvm, 0)
+    connect(pvm, 0, core, 0)
+    connect(tdev, 1, vm, 0)
+    lk = switch("LOCK", [102.0 + (k + 1) * (CW + 4.0), 130.0, CW, 15.0], "lock_" + L.lower(), "Lock " + L, 0,
                 "Locked: MAKE keeps variant " + L + " as it is and CLEAR does not delete it. Lock the ones you like, "
                 "then press MAKE again for new tries of the others.")
     plk = obj("prepend lock %d" % k, 1, 1)
@@ -249,39 +271,21 @@ for bx in boxes:
     if bx["box"]["id"] == make_b:
         bx["box"]["fontsize"] = 13.0
 on_press(make_b, core, "make")
-clr_b = button("CLEAR", [572.0, 70.0, 76.0, 17.0], "btn_clear",
+back_b = button("BACK", [572.0, 70.0, 76.0, 17.0], "btn_back",
+                info="Puts the variants back as they were before the last MAKE, in one click (instead of pressing Ctrl/Cmd+Z many times). Works once after each MAKE.")
+on_press(back_b, core, "goback")
+clr_b = button("CLEAR", [572.0, 91.0, 76.0, 17.0], "btn_clear",
                info="Deletes variants A-D that are not locked. The source clip stays.")
 on_press(clr_b, core, "clear")
-comment("STYLE", [572.0, 92.0, 76.0, 12.0], var="style_head", size=8.5, color=DIM)
-STYLES = ["Free", "Dub techno", "House", "Techno", "Hip hop"]
-stmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
-              "parameter_enable": 1, "patching_rect": prect(76, 15), "presentation": 1,
-              "presentation_rect": [572.0, 105.0, 76.0, 15.0], "varname": "style_kind",
-              "annotation": "Makes the changes fit a kind of music. Free: plain changes. "
-                            "Dub techno: notes move to the offbeat, short stabs or long held chords, root and fifth. "
-                            "House: offbeat accents, a little swing, short notes. "
-                            "Techno: straight 16ths, accents on the beat, very short notes. "
-                            "Hip hop: lazy swing, longer notes, a played (human) feel. Works with any MIDI clip.",
-              "annotation_name": "Style",
-              "saved_attribute_attributes": {"valueof": {
-                  "parameter_longname": "Style", "parameter_shortname": "Style",
-                  "parameter_type": 2, "parameter_enum": STYLES, "parameter_mmax": float(len(STYLES) - 1),
-                  "parameter_initial_enable": 1, "parameter_initial": [0.0]}}})
-paramdict[stmenu] = ["Style", "Style", 0]
-pst = obj("prepend stylekind", 1, 1)
-connect(stmenu, 0, pst, 0)
-connect(pst, 0, core, 0)
-connect(tdev, 1, stmenu, 0)
-
 # short hint lines (one comment per line, so they look the same everywhere)
 for n_, line_ in enumerate(["4. Click a picture", "to listen. LOCK the", "ones you like, then", "MAKE again."]):
-    comment(line_, [572.0, 124.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
+    comment(line_, [572.0, 120.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
 
 # ------------------------------------------------------------------ parameters + patcher
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Amount", "Change", "Style", "-", "-", "-", "-", "-"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Amount", "Style", "Change A", "Change B", "Change C", "Change D", "-", "-"]}}
 params["inherited_shortname"] = 1
 
 WIDTH = 652.0
