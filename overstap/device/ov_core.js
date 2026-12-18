@@ -24,13 +24,27 @@ var lastDrops = -1, prevT = 0, flashUntil = 0, dropLitUntil = 0, rideLit = -1, d
 
 function now() { return new Date().getTime(); }
 
+var playApi = null, timeApi = null;
+
 function ready_in() {
     ready = 1;
+    // Live tells us when it plays and where the song is (the engine uses this when its own clock can't tell)
+    playApi = new LiveAPI(onLive, "live_set");
+    playApi.property = "is_playing";
+    timeApi = new LiveAPI(onLive, "live_set");
+    timeApi.property = "current_song_time";
     rideLit = 0; dropLit = 0;
     outlet(2, "set", 0);
     outlet(3, "set", 0);
     if (link) outlet(5, bus);
 }
+
+function onLive(a) {
+    if (!a || a.length < 2) return;
+    if (a[0] == "is_playing") outlet(0, "p_live", a[1] > 0 ? 1 : 0);
+    else if (a[0] == "current_song_time") outlet(0, "p_sbeat", a[1]);
+}
+onLive.local = 1;
 
 function bump(k) {
     cnt[k] += 1;

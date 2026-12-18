@@ -21,7 +21,6 @@ const SR = 44100, BPM = 120, SPBAR = SR * 60 / BPM * 4, BLOCK = Math.round(SR * 
 
 function device() {
     const g = load(null, SR, 9);
-    g.P.p_play = 1;
     let clock = 0;
     const outs = [];
     const d = { g, outs, n: 0, playing: 1, knob: 0, ride: 0, drop: 0, view: null };
@@ -37,6 +36,7 @@ function device() {
         post: () => {}, setinletassist: () => {}, setoutletassist: () => {},
         arrayfromargs: (...a) => (a.length === 2 && typeof a[0] === "string" ? [a[0], ...Array.from(a[1])] : Array.from(a[0])),
         Date: function () { return { getTime: () => clock }; },
+        LiveAPI: function () {},
     };
     let inletNo = 0, mname = "";
     const fn = new Function(...Object.keys(env), "inlet",

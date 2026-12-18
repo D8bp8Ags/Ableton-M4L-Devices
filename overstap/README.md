@@ -65,7 +65,7 @@ needs to change for this; NACHTBUS MIDI and OVERSTAP can listen to the same bus.
 
 ## Good to know
 
-- Timing follows Live's transport and assumes 4/4.
+- Timing follows Live's transport and song position, and assumes 4/4.
 - Put OVERSTAP on a group with everything except the drums if you want the beat to stay dry, or on the Master
   for the whole mix.
 - All settings are Live parameters: they are saved with your Set and can be automated. The first eight are in
@@ -84,6 +84,8 @@ Keep `OVERSTAP.amxd`, `ov_core.js` and `ov_view.js` together in one folder.
 
 ## Version history
 
+- **v1.0.1**: RIDE kept waiting for play while Live was playing. The song position now comes from the beat
+  clock plus Live's own song time, so RIDE and DROP no longer depend on one clock that Live may not deliver.
 - **v1.0.0**: first version. TENSION with filter, noise, echo, space, chop and wide; RIDE (1-16 bars or Hold)
   ending on the bar line; DROP on the next bar line; TAILS; LINK with NACHTBUS.
 
