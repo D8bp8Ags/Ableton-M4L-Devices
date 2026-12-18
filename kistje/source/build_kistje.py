@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.3.0"
+VERSION = "v1.4.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -148,7 +148,7 @@ mo = obj("midiout", 1, 0, [])
 connect(mi, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
-core = obj("js kj_core.js", 1, 7)
+core = obj("js kj_core.js", 1, 8)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
@@ -306,12 +306,64 @@ tab("from_src", "Samples From", ["FOLDER", "HEARTS"], [666.0, 80.0, 142.0, 16.0]
     "from all folders and packs together.", "source")
 comment("SOUND", [666.0, 99.0, 100.0, 12.0], var="sound_head", size=8.5, color=DIM)
 tab("sound_mode", "Sound", ["AS IS", "MIX READY"], [666.0, 112.0, 142.0, 16.0], 1,
-    "MIX READY: every pad about equally loud, the kick tuned to the key of your Set, and the open hat stops when "
-    "the closed hat plays. AS IS: the samples as they are.", "sound")
+    "MIX READY: mixed like a drum kit: kick and snare loudest, the rest balanced below; low end cut on all but the kick; "
+    "tails cut to the GENRE's length in beats at your tempo; the kick tuned to the key of your Set; the open hat stops "
+    "when the closed hat plays. AS IS: the samples as they are.", "sound")
 beat_b = button("+ BEAT", [666.0, 134.0, 142.0, 17.0], "btn_beat",
                 info="Makes a new one-bar starter beat for this kit in the next empty clip slot on this track and plays it. "
                      "The first MAKE KIT makes one by itself.")
 on_press(beat_b, core, "beatclip")
+
+# ------------------------------------------------------------------ style panel: genre and the finish on the kit
+panel([816.0, 1.0, 128.0, 165.0], "panel_style")
+
+
+def menu(key, label, items, rect, initial, info, target):
+    m_ = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+              "parameter_enable": 1, "patching_rect": prect(rect[2], 15), "presentation": 1,
+              "presentation_rect": rect, "varname": key, "annotation": info, "annotation_name": label,
+              "saved_attribute_attributes": {"valueof": {
+                  "parameter_longname": label, "parameter_shortname": label,
+                  "parameter_type": 2, "parameter_enum": items, "parameter_mmax": float(len(items) - 1),
+                  "parameter_initial_enable": 1, "parameter_initial": [float(initial)]}}})
+    paramdict[m_] = [label, label, 0]
+    pr = obj("prepend " + target, 1, 1)
+    connect(m_, 0, pr, 0)
+    connect(pr, 0, core, 0)
+    connect(tdev, 1, m_, 0)
+    return m_
+
+
+comment("GENRE", [820.0, 3.0, 100.0, 12.0], var="genre_head", size=8.5, color=DIM)
+menu("genre", "Genre", ["Any", "Techno", "House", "Hip hop", "Trap", "Dub techno", "Drum & bass", "Lo-fi"],
+     [820.0, 16.0, 120.0, 15.0], 0,
+     "What the kit is for. MAKE KIT and RND listen to the samples and pick the ones that suit it (the kind of kick, "
+     "bright or dark hats). With MIX READY each pad rings for a set number of beats at your tempo and loses the low "
+     "end it does not need. The starter beat plays the genre, with its swing. Choosing a genre also picks a KIT SOUND.",
+     "genre_in")
+comment("KIT SOUND", [820.0, 35.0, 100.0, 12.0], var="ks_head", size=8.5, color=DIM)
+ksm = menu("kitsound", "Kit Sound", ["Off", "Clean", "Punchy", "Dusty", "Wide"], [820.0, 48.0, 120.0, 15.0], 1,
+           "A finish on the whole kit, with Live's own devices right after the Drum Rack (named KISTJE ...). "
+           "Clean: a light glue compressor, so the kit sounds as one. Punchy: Drum Buss (more attack and body, its boom "
+           "tuned to your key) and a firmer glue. Dusty: warm drive, darker top, a little saturation. Wide: glue, and a "
+           "wider stereo image with the low end kept in the middle. Off: takes them away.", "kitsound")
+connect(core, 7, ksm, 0)
+am = add({"maxclass": "live.dial", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "float"],
+          "parameter_enable": 1, "patching_rect": prect(44, 48), "presentation": 1,
+          "presentation_rect": [820.0, 72.0, 44.0, 48.0], "varname": "amount",
+          "annotation": "How strong the KIT SOUND is. Low = just a touch, high = clearly heard.",
+          "annotation_name": "Amount",
+          "saved_attribute_attributes": {"valueof": {
+              "parameter_longname": "Amount", "parameter_shortname": "Amount", "parameter_type": 0,
+              "parameter_mmin": 0.0, "parameter_mmax": 100.0, "parameter_unitstyle": 5,
+              "parameter_initial_enable": 1, "parameter_initial": [50.0]}}})
+paramdict[am] = ["Amount", "Amount", 0]
+pam = obj("prepend amount_in", 1, 1)
+connect(am, 0, pam, 0)
+connect(pam, 0, core, 0)
+connect(tdev, 1, am, 0)
+for k_, t_ in enumerate(["The genre sets", "which samples,", "tails, low end", "and the beat."]):
+    comment(t_, [868.0, 76.0 + 12.0 * k_, 76.0, 12.0], var="style_hint%d" % k_, size=8.0, bold=False, color=DIM)
 
 # where the beat is: a light tick on every beat, so changes while Live plays land on the next beat
 bmet = obj("metro 4n @quantize 4n @active 1", 2, 1, ["bang"])
@@ -325,10 +377,10 @@ obj("buffer~ kistje_ana", 1, 2, ["float", "bang"])
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Beat"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Beat"]}, "1": {"index": 1, "name": "Style", "parameters": ["Genre", "Kit Sound", "Amount"]}}
 params["inherited_shortname"] = 1
 
-WIDTH = 816.0
+WIDTH = 948.0
 patcher = {"patcher": {
     "fileversion": 1, "appversion": APPV, "classnamespace": "box",
     "rect": [60.0, 80.0, 1400.0, 900.0], "openrect": [0.0, 0.0, WIDTH, 169.0],

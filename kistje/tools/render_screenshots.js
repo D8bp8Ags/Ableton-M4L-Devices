@@ -111,8 +111,30 @@ Folder.prototype.next = function () { this.i++; this.sync(); };
 Folder.prototype.close = function () {};
 
 // ------------------------------------------------------------------ a pretend Live Set
+// Live's knobs: an inner value from min to max, and what it shows
+const P = (name, min, max, value, show) => ({ name, min, max, value, show });
+const items = (name, list, value) => P(name, 0, list.length - 1, value, (v) => list[Math.round(v)]);
+const hz = (lo, hi) => (v) => { const f = lo * Math.pow(hi / lo, v); return f >= 1000 ? (f / 1000).toFixed(2) + " kHz" : f.toFixed(0) + " Hz"; };
+const pct = (k) => (v) => (v * k).toFixed(1) + " %", db = (v) => v.toFixed(1) + " dB";
+const ms = (v) => { const t = 2000 * v * v; return t >= 1000 ? (t / 1000).toFixed(2) + " s" : t.toFixed(1) + " ms"; };
+const DEVS = {
+    "Simpler": () => ({ name: "Simpler", class_name: "OriginalSimpler", type: 1, can_have_drum_pads: 0, playback_mode: 0, sample: { file_path: "", gain: 0.4 },
+        parameters: [P("Volume", -36, 6, 0, db), P("Transpose", -48, 48, 0, String), P("S Start", 0, 1, 0, pct(100)), P("S Length", 0, 1, 1, pct(100)),
+                     P("Fade Out", 0, 1, 0, ms), items("Filter On", ["off", "on"], 0), items("Filter Type", ["Lowpass", "Highpass", "Bandpass", "Notch", "Morph"], 0),
+                     P("Filter Freq", 0, 1, 1, hz(30, 22000))] }),
+    "Glue Compressor": () => ({ name: "Glue Compressor", class_name: "GlueCompressor", type: 2, parameters: [
+        P("Threshold", -40, 0, 0, db), items("Ratio", ["2", "4", "10"], 0), items("Attack", ["0.01", "0.1", "0.3", "1", "3", "10", "30"], 0),
+        items("Release", ["0.1", "0.2", "0.4", "0.6", "0.8", "1.2", "A"], 0), P("Makeup", 0, 20, 0, db), P("Dry/Wet", 0, 1, 1, pct(100))] }),
+    "Drum Buss": () => ({ name: "Drum Buss", class_name: "DrumBuss", type: 2, parameters: [
+        P("Drive", 0, 1, 0, pct(100)), items("Crunch", ["Soft", "Medium", "Hard"], 0), items("Comp", ["off", "on"], 0), P("Damping Freq", 0, 1, 1, hz(500, 20000)),
+        P("Transients", -1, 1, 0, pct(100)), P("Boom", 0, 1, 0, pct(100)), P("Freq", 0, 1, 0.5, hz(30, 90)), P("Dry/Wet", 0, 1, 1, pct(100))] }),
+    "Saturator": () => ({ name: "Saturator", class_name: "Saturator", type: 2, parameters: [
+        items("Type", ["Analog Clip", "Soft Sine", "Medium Curve"], 1), P("Drive", -36, 36, 0, db), P("Output", -36, 0, 0, db), P("Dry/Wet", 0, 1, 1, pct(100))] }),
+    "Utility": () => ({ name: "Utility", class_name: "StereoGain", type: 2, parameters: [
+        P("Stereo Width", 0, 4, 1, pct(100)), items("Bass Mono", ["off", "on"], 0), P("Bass Mono Frequency", 0, 1, 0.3, hz(50, 500))] }),
+};
 const set = {
-    is_playing: 0, root_note: 2, view: { highlighted_clip_slot: null },
+    is_playing: 0, root_note: 2, tempo: 124, view: { highlighted_clip_slot: null },
     tracks: [{ name: "Drums", devices: [{ name: "KISTJE", class_name: "MxDeviceMidiEffect", type: 4, can_have_drum_pads: 0 }],
                clip_slots: [{ clip: null }, { clip: null }] }],
 };
@@ -166,9 +188,7 @@ LiveAPI.prototype.call = function (f, ...a) {
         case "get_major_version": return o.major;
         case "get_minor_version": return o.minor;
         case "insert_device": {
-            const d = a[0] === "Drum Rack" ? { name: "Drum Rack", class_name: "DrumGroupDevice", type: 1, can_have_drum_pads: 1, chains: [] }
-                                           : { name: "Simpler", class_name: "OriginalSimpler", type: 1, can_have_drum_pads: 0, playback_mode: 0, sample: { file_path: "", gain: 0.4 },
-                                               parameters: [{ name: "Volume", value: 0 }, { name: "Transpose", value: 0 }] };
+            const d = a[0] === "Drum Rack" ? { name: "Drum Rack", class_name: "DrumGroupDevice", type: 1, can_have_drum_pads: 1, chains: [] } : DEVS[a[0]]();
             o.devices.splice(a[1] === undefined ? o.devices.length : a[1], 0, d);
             return ["id", idOf(d)];
         }
@@ -178,6 +198,7 @@ LiveAPI.prototype.call = function (f, ...a) {
         case "create_clip": o.clip = { name: "", length: a[0], notes: [] }; return;
         case "add_new_notes": o.notes = o.notes.concat(a[0].notes); return;
         case "fire": o.fired = 1; return;
+        case "str_for_value": return o.show ? o.show(a[0]) : String(a[0]);
         case "delete_device": o.devices.splice(a[0], 1); return;
     }
 };
@@ -198,6 +219,7 @@ const conform = () => { const o = lastOf(4); if (o) core("nativeroot", [o[1].rep
 
 // ------------------------------------------------------------------ the session
 const menu = () => { const items = []; for (const o of outs) if (o[0] === 6) { if (o[1] === "clear") items.length = 0; else if (o[1] === "append") items.push(o[2]); } return items; };
+core("genre_in", [0]); core("kitsound", [1]); core("amount_in", [50]);     // Live sends the saved menu values first
 core("ready_in");
 const firstMenu = menu();
 const startView = lastOf(0)[2], startStatus = lastOf(1)[2];       // before any folder: the guide
@@ -222,7 +244,8 @@ if (process.argv.includes("--test")) {
     assert.deepStrictEqual(m.slice(0, 11), ["Dub Drums", "· FX", "· Hats", "· Kicks", "· Perc", "· Snares", "<separator>", "Big Pack 2025", "· Drums", "· Loops", "<separator>"]);
     assert.ok(!m.includes("Dub & Drums"), "a Place you also added is listed once");
     assert.deepStrictEqual(files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_folders.txt"], ["Samples:/Dub Drums"]);
-    assert.strictEqual(kitDevs().length, 2, "a Drum Rack after KISTJE");
+    assert.strictEqual(kitDevs().length, 3, "a Drum Rack after KISTJE, then KIT SOUND Clean");
+    assert.strictEqual(kitDevs()[2].name, "KISTJE Glue");
     assert.strictEqual(rack().class_name, "DrumGroupDevice");
     assert.deepStrictEqual(rack().chains.map((c) => c.in_note).sort((a, b) => a - b), [36, 37, 38, 39, 42, 43, 46, 49]);
     for (const c of rack().chains) {
@@ -292,6 +315,50 @@ if (process.argv.includes("--test")) {
     core("sound", [0]);
     assert.strictEqual(chainOf(42).choke_group, 0); assert.strictEqual(kickSim.parameters[1].value, 0);
     core("sound", [1]);
+    // MIX READY per pad: low end cut on all but the kick, tails cut to beats at the tempo (124 BPM)
+    const prm = (dev, n) => dev.parameters.find((x) => x.name === n);
+    const shownAs = (dev, n) => { const q = prm(dev, n); return q.show(q.value); };
+    assert.strictEqual(prm(chainOf(36).devices[0], "Filter On").value, 0, "kick keeps its low end");
+    const sn = chainOf(38).devices[0];
+    assert.strictEqual(prm(sn, "Filter On").value, 1); assert.strictEqual(shownAs(sn, "Filter Type"), "Highpass");
+    assert.ok(Math.abs(parseFloat(shownAs(sn, "Filter Freq")) - 110) <= 2, "snare low cut " + shownAs(sn, "Filter Freq"));
+    const oh = chainOf(46).devices[0];
+    if (/Long|Open/.test(oh.sample.file_path)) {        // 0.9 s long, 1 beat at 124 = 484 ms -> 53.8 %
+        assert.ok(Math.abs(parseFloat(shownAs(oh, "S Length")) - 53.8) < 1, "open hat tail " + shownAs(oh, "S Length"));
+        assert.ok(parseFloat(shownAs(oh, "Fade Out")) > 100, "fade out " + shownAs(oh, "Fade Out"));
+    }
+    // GENRE techno: KIT SOUND becomes PUNCHY (Drum Buss tuned to the key + Glue), picks by listening, its own beat
+    core("genre_in", [1]);
+    assert.deepStrictEqual(outs.filter((o) => o[0] === 7).pop(), [7, "set", 2]);
+    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Buss", "KISTJE Glue"]);
+    const buss = kitDevs()[2];
+    assert.ok(Math.abs(parseFloat(shownAs(buss, "Freq")) - 73.4) < 1.5, "boom on D: " + shownAs(buss, "Freq"));
+    assert.strictEqual(shownAs(buss, "Crunch"), "Soft"); assert.strictEqual(prm(buss, "Comp").value, 1);
+    assert.strictEqual(shownAs(kitDevs()[3], "Ratio"), "4"); assert.strictEqual(shownAs(kitDevs()[3], "Release"), "A");
+    assert.ok(/GENRE TECHNO/.test(lastOf(1)[2]), lastOf(1)[2]);
+    core("make");
+    assert.ok(/MAKE KIT TECHNO: \d pads? new/.test(lastOf(1)[2]), lastOf(1)[2]);
+    core("beatclip");
+    assert.ok(set.tracks[0].clip_slots.some((x) => x.clip && /KISTJE techno beat/.test(x.clip.name)));
+    // KIT SOUND by hand: WIDE = Glue + Utility (bass in the middle); AMOUNT changes it; OFF takes it away
+    core("kitsound", [4]);
+    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.class_name), ["GlueCompressor", "StereoGain"]);
+    const ut = kitDevs()[3];
+    assert.strictEqual(prm(ut, "Bass Mono").value, 1);
+    assert.ok(Math.abs(parseFloat(shownAs(ut, "Stereo Width")) - 130) < 1, shownAs(ut, "Stereo Width"));
+    core("amount_in", [100]); pump(true);
+    assert.ok(Math.abs(parseFloat(shownAs(ut, "Stereo Width")) - 160) < 1, shownAs(ut, "Stereo Width"));
+    core("kitsound", [3]);
+    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Buss", "KISTJE Dust", "KISTJE Glue"]);
+    assert.strictEqual(shownAs(kitDevs()[3], "Type"), "Analog Clip");
+    core("kitsound", [0]);
+    assert.strictEqual(kitDevs().length, 2, "OFF: only KISTJE and the Drum Rack");
+    // a device of your own after the rack is never touched
+    kitDevs().push({ name: "My EQ", class_name: "Eq8", type: 2, parameters: [] });
+    core("kitsound", [1]);
+    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Glue", "My EQ"]);
+    core("kitsound", [0]); kitDevs().pop(); core("kitsound", [1]);
+    core("genre_in", [0]); core("kitsound", [1]); core("amount_in", [50]); pump(true);
     // SIMILAR / OTHER: listen, then load the closest / the most different
     core("lock", [0]);
     core("rndmode", [1]); const h0 = chainOf(42).devices[0].sample.file_path; core("rnd", [4]);
@@ -345,6 +412,8 @@ if (process.argv.includes("--test")) {
     process.exit(0);
 }
 
+core("genre_in", [1]);    // techno (for the image)
+core("make");
 core("heart", [0]);        // the kick is a favourite (for the image)
 core("rnd", [2]);          // another snare, so the last message is about the pads
 (async () => {
@@ -356,12 +425,12 @@ core("rnd", [2]);          // another snare, so the last message is about the pa
     await page.goto("file://" + path.join(__dirname, "render.html"));
     const shots = [
         ["kistje-start.png", folderView, { places: "Dub Drums", folder_name: folderName, folder_count: folderCount, status: folderStatus }],
-        ["kistje.png", lastOf(0)[2], { places: "Dub Drums", folder_name: folderName, folder_count: folderCount, status: lastOf(1)[2] }],
+        ["kistje.png", lastOf(0)[2], { places: "Dub Drums", folder_name: folderName, folder_count: folderCount, status: lastOf(1)[2] }, { genre: 1, kitsound: 2, amount: 50 }],
     ];
-    for (const [file, v, texts] of shots) {
+    for (const [file, v, texts, vals] of shots) {
         await page.reload();
         const r = await page.evaluate((o) => render(o),
-            { patcher, sources, page: 0, scale: 2, setup: { view_pads: ["json(" + JSON.stringify(v) + ")"] }, texts, values: {} });
+            { patcher, sources, page: 0, scale: 2, setup: { view_pads: ["json(" + JSON.stringify(v) + ")"] }, texts, values: vals || {} });
         await page.setViewportSize({ width: r.w, height: r.h });
         await page.locator("#c").screenshot({ path: path.join(OUT, file) });
         console.log(file, r.w + "x" + r.h);

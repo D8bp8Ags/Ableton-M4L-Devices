@@ -9,8 +9,12 @@
 //   RND GIVES      ANY = a random sample that fits; SIMILAR = one that sounds close to the one on the pad;
 //                  OTHER = one that sounds clearly different (KISTJE listens to the samples to know)
 //   SAMPLES FROM   FOLDER = the folder picked in the list; HEARTS = only your favourites, from all folders
-//   SOUND          MIX READY = every pad equally loud, the kick tuned to the key of the Set, the open hat stops
-//                  when the closed hat plays; AS IS = the samples as they are
+//   SOUND          MIX READY = kick and snare loudest and the rest balanced below them, the kick tuned to the key of
+//                  the Set, low end cut and tails cut to the genre, the open hat stops when the closed hat plays;
+//                  AS IS = the samples as they are
+//   GENRE          what the kit is for (Techno, House, Hip hop ...): which samples fit (KISTJE listens), how long
+//                  each pad rings (in beats, from the tempo), the low end cut per pad, the starter beat and its swing
+//   KIT SOUND      a finish on the whole kit, right after the Drum Rack: CLEAN, PUNCHY, DUSTY or WIDE (AMOUNT = how much)
 //   KIT A / B / C  three kits; switching loads the other kit (on the next beat while Live plays)
 //   + BEAT         a new starter beat clip for the kit, in the next empty clip slot
 //   BACK           undoes the last change of samples (the first MAKE KIT: the Drum Rack it made goes again)
@@ -22,7 +26,7 @@
 // something (a light metro only tells it where the beat is).
 autowatch = 0;
 inlets = 1;
-outlets = 7;
+outlets = 8;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
@@ -31,6 +35,7 @@ setoutletassist(3, "folder text");
 setoutletassist(4, "folder path to make native (conformpath)");
 setoutletassist(5, "note to play (audition)");
 setoutletassist(6, "the list of sample folders (umenu)");
+setoutletassist(7, "kit sound menu (set)");
 
 // the eight pads: name, MIDI note (Live's names: 36 = C1), words in a file or folder name that say "this is one"
 var PADS = [
@@ -40,7 +45,7 @@ var PADS = [
     { n: "CLAP",    note: 39, words: ["clap", "clp", "cp", "handclap", "snap", "claps"] },
     { n: "CL HAT",  note: 42, words: ["hat", "hats", "hihat", "hihats", "hh", "chh", "ch", "closed", "closedhat", "chat"], not: 6 },
     { n: "PERC",    note: 43, words: ["perc", "percussion", "conga", "bongo", "tom", "toms", "shaker", "shake", "tamb",
-                                      "tambourine", "cowbell", "cow", "block", "woodblock", "clave", "claves", "bell", "tabla", "cabasa", "guiro"] },
+                                      "tambourine", "cowbell", "cow", "block", "woodblock", "clave", "claves", "bell", "tabla", "cabasa", "guiro"], not: 7 },
     { n: "OP HAT",  note: 46, words: ["open", "ohh", "oh", "openhat", "ohat", "opened"] },
     { n: "CYMBAL",  note: 49, words: ["crash", "ride", "cymbal", "cymbals", "cym", "splash", "china"] }
 ];
@@ -184,7 +189,7 @@ function scores(rel) {
         for (d = 0; d < dirw.length && d < 3; d++) s += hits(dirw[d], PADS[p]) * (d === 0 ? 2 : 1);
         sc.push(s);
     }
-    // an open hat is not a closed hat
+    // an open hat is not a closed hat; a ride bell is a cymbal, not percussion
     for (p = 0; p < NPADS; p++) if (PADS[p].not !== undefined && hits(fw, PADS[PADS[p].not]) > 0) sc[p] = 0;
     return sc;
 }
@@ -465,6 +470,7 @@ function fill(list, what, choose) {
         if (others.length) m += " " + others.join(", ") + " has its own instrument: left alone.";
         if (why) post("KISTJE:", why, "\n");
         if (firstKit && done) {
+            if (applyBus()) m += " KIT SOUND " + KITSOUNDS[kitSound] + " is on the kit.";
             var b = makeBeat(1);
             if (b) m += " A starter beat is in the clip \"" + b + "\".";
         }
@@ -617,7 +623,100 @@ function keyRoot() {
     return r === null ? 0 : ((Number(r) % 12) + 12) % 12;
 }
 keyRoot.local = 1;
-// choke group for the hats, and (after listening) gain + tune on pad p
+// ------------------------------------------------------------------ GENRE
+// Every number here is a rule of thumb from mixing drums: the kick and snare carry the beat and are the loudest,
+// hats and percussion sit well below them; everything but the kick loses its low rumble (so the kick has room);
+// tails are cut to a number of beats, so at any tempo a sound is gone before it smears into the next hit.
+var GENRES = ["ANY", "TECHNO", "HOUSE", "HIP HOP", "TRAP", "DUB TECHNO", "DRUM & BASS", "LO-FI"];
+//            pads:      KICK  RIM  SNARE CLAP CLHAT PERC OPHAT CYM
+var LEVEL =             [0,    -7,  -2,   -3,  -9,   -7,  -9,   -11];   // dB below the kick
+var HIPASS =            [0,    180, 110,  160, 330,  140, 280,  380];   // Hz, low end cut (0 = none)
+var ZCR =               [0,    3000, 6000, 7000, 14000, 2500, 12000, 10000];  // how bright each pad usually is
+var GEN = [
+    // ks = KIT SOUND it suggests, sw = swing (0.5 = straight), tail = beats each pad may ring, hp = low cut x,
+    // kf0 / klen = the kick it likes (pitch in Hz, length in s), br = brighter (>1) or darker (<1) than usual
+    { ks: 1, sw: 0.50, tail: [1, 0.5, 1, 1, 0.5, 1, 1, 4],            hp: 1.0, kf0: 0,  klen: 0,    br: 1.0 },
+    { ks: 2, sw: 0.50, tail: [0.75, 0.5, 0.75, 0.75, 0.25, 0.5, 0.75, 3], hp: 1.1, kf0: 50, klen: 0.45, br: 1.1 },
+    { ks: 1, sw: 0.56, tail: [0.75, 0.5, 0.75, 0.75, 0.25, 0.5, 0.5, 3],  hp: 1.0, kf0: 55, klen: 0.35, br: 1.0 },
+    { ks: 3, sw: 0.60, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 4],        hp: 0.8, kf0: 58, klen: 0.5,  br: 0.75 },
+    { ks: 2, sw: 0.50, tail: [2, 0.5, 0.75, 0.75, 0.25, 0.5, 0.75, 3], hp: 1.2, kf0: 45, klen: 1.2,  br: 1.2 },
+    { ks: 3, sw: 0.53, tail: [1, 0.75, 1.5, 1.5, 0.25, 1, 1, 4],      hp: 0.9, kf0: 48, klen: 0.5,  br: 0.7 },
+    { ks: 2, sw: 0.50, tail: [0.5, 0.25, 0.75, 0.5, 0.25, 0.5, 0.5, 3], hp: 1.2, kf0: 60, klen: 0.3,  br: 1.2 },
+    { ks: 3, sw: 0.64, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 3],        hp: 0.7, kf0: 55, klen: 0.4,  br: 0.6 }
+];
+var genre = 0, genreSeen = 0;
+// how well a sample fits pad p in this genre (0 = perfect, higher = worse)
+function genreScore(p, f) {
+    var G = GEN[genre];
+    if (!f) return 50;
+    if (p === 0) {
+        var a = f.f0 > 0 ? Math.abs(Math.log(f.f0 / G.kf0)) / 0.25 : 1.5;
+        return a + Math.abs(Math.log((f.len + 0.02) / G.klen)) / 0.7;
+    }
+    return Math.abs(Math.log((f.zcr + 50) / (ZCR[p] * G.br))) / 0.6;
+}
+genreScore.local = 1;
+function tempo() { var t = Number(get1("live_set", "tempo")); return t > 20 ? t : 120; }
+tempo.local = 1;
+
+// ------------------------------------------------------------------ setting Live's knobs by what they show
+// Live's knobs have their own inner scale; KISTJE looks for the value that SHOWS what it wants ("120 Hz", "35 %")
+function shownNumber(str) {
+    var m = /(-?inf|-?[\d.]+)\s*(kHz|Hz|ms|s|%|dB)?/i.exec(String(str));
+    if (!m) return NaN;
+    if (/inf/i.test(m[1])) return m[1].charAt(0) === "-" ? -1e9 : 1e9;
+    var v = Number(m[1]), u = (m[2] || "").toLowerCase();
+    if (u === "khz" || u === "s") v *= 1000;
+    return v;
+}
+shownNumber.local = 1;
+function shown(par, v) {
+    var r = at(par).call("str_for_value", v);
+    return r instanceof Array ? r.join(" ") : String(r);
+}
+shown.local = 1;
+function nameOf(path) { var r = at(path).get("name"); return r ? clean(r.join(" ")) : ""; }
+nameOf.local = 1;
+// the parameter of device dev whose name matches re ("" when it has none)
+function findParam(dev, re) {
+    var n = at(dev).getcount("parameters"), i;
+    for (i = 0; i < n; i++) if (re.test(nameOf(dev + " parameters " + i))) return dev + " parameters " + i;
+    return "";
+}
+findParam.local = 1;
+var solved = {};
+// set: {show: number} = the value that shows it; {x: 0..1} = that far along; {item: re} = the choice whose text
+// matches; {raw: v} = that value
+function setParam(dev, re, how) {
+    var par = findParam(dev, re);
+    if (!par) return 0;
+    var lo = Number(at(par).get("min")), hi = Number(at(par).get("max")), v;
+    if (how.raw !== undefined) v = how.raw;
+    else if (how.x !== undefined) v = lo + (hi - lo) * Math.max(0, Math.min(1, how.x));
+    else if (how.item) {
+        v = null;
+        for (var k = Math.round(lo); k <= Math.round(hi) && k - lo < 40; k++) if (how.item.test(shown(par, k))) { v = k; break; }
+        if (v === null) return 0;
+    } else {
+        var key = re.source + "|" + Math.round(how.show * 100);
+        if (solved[key] === undefined) {
+            var a = lo, b = hi, up = shownNumber(shown(par, hi)) >= shownNumber(shown(par, lo)), it, mid;
+            for (it = 0; it < 26; it++) {
+                mid = (a + b) / 2;
+                if ((shownNumber(shown(par, mid)) < how.show) === up) a = mid; else b = mid;
+            }
+            solved[key] = (a + b) / 2;
+        }
+        v = solved[key];
+    }
+    at(par).set("value", Math.max(lo, Math.min(hi, v)));
+    return 1;
+}
+setParam.local = 1;
+
+// ------------------------------------------------------------------ MIX READY (per pad)
+// gain to a set level per pad (kick loudest), the kick tuned to the key of the Set, low end cut, tail cut to the
+// genre's length in beats, hats choke each other. AS IS puts it all back.
 function prepare(p, simpler, chain) {
     var mp = pads[p].mp;
     if (p === 4 || p === 6) at(chain).set("choke_group", mixReady ? 1 : 0);
@@ -625,7 +724,8 @@ function prepare(p, simpler, chain) {
     analyze(mp, function (f) {
         if (!f || pads[p].mp !== mp) return;
         if (!at(simpler).id) return;
-        var g = mixReady ? Math.max(-24, Math.min(24, TARGET - f.loud)) : 0;
+        var G = GEN[genre];
+        var g = mixReady ? Math.max(-24, Math.min(24, TARGET + LEVEL[p] - f.loud)) : 0;
         if (at(simpler + " sample").id) at(simpler + " sample").set("gain", gainValue(g));
         if (p === 0) {
             var tp = param(simpler, "Transpose"), st = 0;
@@ -636,9 +736,95 @@ function prepare(p, simpler, chain) {
             }
             if (tp) at(tp).set("value", st);
         }
+        // low end cut (Simpler's own filter, high pass)
+        var hz = HIPASS[p] * G.hp;
+        if (mixReady && hz > 0) {
+            setParam(simpler, /^filter on$/i, { raw: 1 });
+            setParam(simpler, /^filter type$/i, { item: /high|^hp/i });
+            setParam(simpler, /^filter freq$/i, { show: hz });
+        } else setParam(simpler, /^filter on$/i, { raw: 0 });
+        // tail: a number of beats at the tempo of the Set; the end of the sample fades out (no click)
+        var ms = G.tail[p] * 60000 / tempo(), lenMs = f.len * 1000;
+        if (mixReady && lenMs > ms * 1.15) {
+            setParam(simpler, /^s length$/i, { show: Math.max(1, 100 * ms / lenMs) });
+            setParam(simpler, /^fade out$/i, { show: Math.max(5, ms * 0.35) });
+        } else {
+            setParam(simpler, /^s length$/i, { x: 1 });
+            setParam(simpler, /^fade out$/i, { x: 0 });
+        }
     });
 }
 prepare.local = 1;
+
+// ------------------------------------------------------------------ KIT SOUND (a finish on the whole kit)
+// Live's own devices, right after the Drum Rack, named "KISTJE ..." so KISTJE finds them again.
+var KITSOUNDS = ["OFF", "CLEAN", "PUNCHY", "DUSTY", "WIDE"];
+var kitSound = 1, ksSeen = 0, amount = 0.5, amSeen = 0;
+// the frequency of the key's root note between 40 and 80 Hz (where a kick's body is)
+function keyHz() { var f = 440 * Math.pow(2, (keyRoot() + 36 - 69) / 12); while (f < 40) f *= 2; while (f >= 80) f /= 2; return f; }
+keyHz.local = 1;
+function glue(th, ratio, att, mk) {
+    return { ins: "Glue Compressor", cls: "GlueCompressor", label: "Glue", sets: [
+        [/^threshold$/i, { show: th }], [/^ratio$/i, { item: ratio }], [/^attack$/i, { item: att }],
+        [/^release$/i, { item: /auto|^a$/i }], [/^makeup$/i, { show: mk }], [/^dry\/wet$/i, { x: 1 }]] };
+}
+glue.local = 1;
+function bus(ks, a) {
+    var buss = function (drive, crunch, damp, boom, trans) {
+        return { ins: "Drum Buss", cls: "DrumBuss", label: "Buss", sets: [
+            [/^drive$/i, { x: drive }], [/^crunch$/i, { item: crunch }], [/^comp/i, { raw: 1 }],
+            [/^damping/i, { show: damp }], [/^transients?$/i, { x: trans }], [/^boom$/i, { x: boom }],
+            [/^(boom )?freq/i, { show: keyHz() }], [/^dry\/wet$/i, { x: 1 }]] };
+    };
+    switch (ks) {
+        case 1: return [glue(-6 - 10 * a, /^2/, /^10/, 1 + 3 * a)];
+        case 2: return [buss(0.1 + 0.3 * a, /soft/i, 14000, 0.15 + 0.3 * a, 0.5 + 0.35 * a), glue(-8 - 10 * a, /^4/, /^30/, 2 + 3 * a)];
+        case 3: return [buss(0.25 + 0.4 * a, /medium|hard/i, 9000 - 4000 * a, 0.1 + 0.2 * a, 0.45),
+                        { ins: "Saturator", cls: "Saturator", label: "Dust", sets: [
+                            [/^type$/i, { item: /analog|warm/i }], [/^drive$/i, { show: 3 + 9 * a }],
+                            [/^output$/i, { show: -(3 + 6 * a) }], [/^dry\/wet$/i, { show: 40 + 40 * a }]] },
+                        glue(-6 - 8 * a, /^2/, /^10/, 1 + 2 * a)];
+        case 4: return [glue(-6 - 8 * a, /^2/, /^10/, 1 + 2 * a),
+                        { ins: "Utility", cls: "StereoGain", label: "Wide", sets: [
+                            [/width$/i, { show: 100 + 60 * a }], [/^bass mono$/i, { raw: 1 }], [/^bass (mono )?freq/i, { show: 150 }]] }];
+    }
+    return [];
+}
+bus.local = 1;
+var BUSCLASSES = ["GlueCompressor", "DrumBuss", "Saturator", "StereoGain"];
+var busIds = [];        // the ones KISTJE put in this session (in case Live does not take the name)
+// put the KIT SOUND devices right after the Drum Rack (or update them); returns how many there are
+function applyBus() {
+    var h = home(), rack = h ? findRack(h) : "", m = /devices (\d+)$/.exec(rack || ""), i, d;
+    if (!m) return 0;
+    var ri = Number(m[1]), n = at(h.t).getcount("devices"), ours = [];
+    for (d = ri + 1; d < n; d++) {
+        var path = h.t + " devices " + d, nm = nameOf(path), cls = clean(get1(path, "class_name") || "");
+        var mine = /^KISTJE /.test(nm) || busIds.indexOf(Number(at(path).id)) >= 0;
+        if (mine && BUSCLASSES.indexOf(cls) >= 0) ours.push({ i: d, cls: cls }); else break;
+    }
+    var want = kitSound ? bus(kitSound, amount) : [], same = ours.length === want.length;
+    for (i = 0; same && i < want.length; i++) if (ours[i].cls !== want[i].cls) same = false;
+    if (!same) {
+        for (i = ours.length - 1; i >= 0; i--) at(h.t).call("delete_device", ours[i].i);
+        for (i = 0; i < want.length; i++) {
+            at(h.t).call("insert_device", want[i].ins, ri + 1 + i);
+            at(h.t + " devices " + (ri + 1 + i)).set("name", "KISTJE " + want[i].label);
+            busIds.push(Number(at(h.t + " devices " + (ri + 1 + i)).id));
+        }
+    }
+    for (i = 0; i < want.length; i++) {
+        d = h.t + " devices " + (ri + 1 + i);
+        for (var k = 0; k < want[i].sets.length; k++) setParam(d, want[i].sets[k][0], want[i].sets[k][1]);
+    }
+    return want.length;
+}
+applyBus.local = 1;
+// the KIT SOUND devices go when the Drum Rack KISTJE made goes (BACK)
+function removeBus() { var keep = kitSound; kitSound = 0; applyBus(); kitSound = keep; }
+removeBus.local = 1;
+var busTask = new Task(function () { applyBus(); });
+
 // MIX READY switched on or off: apply to every pad (or undo it)
 function prepareAll() {
     var h = home(), rack = h ? findRack(h) : "", p, ch, sm;
@@ -681,9 +867,53 @@ function bySound(p, other) {
 }
 bySound.local = 1;
 
+// ------------------------------------------------------------------ GENRE: pick the samples that fit
+// listen to up to 10 choices per pad and take one of the two that fit the genre best (so MAKE KIT again still varies)
+var LISTEN_GENRE = 10;
+function byGenre(list, what) {
+    if (!samplesReady()) return;
+    var cand = {}, left = 1, i, j, t, k, p, free;
+    for (k = 0; k < list.length; k++) {
+        p = list[k];
+        free = freeChoices(p, []);
+        for (i = free.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = free[i]; free[i] = free[j]; free[j] = t; }
+        cand[p] = free.slice(0, LISTEN_GENRE);
+        left += cand[p].length;
+    }
+    status("Listening for " + GENRES[genre].toLowerCase() + " sounds ...");
+    function done() {
+        if (--left > 0) return;
+        fill(list, what, function (p, used) {
+            var c = (cand[p] || []).filter(function (x) { return used.indexOf(x.np) < 0; });
+            if (!c.length) return pickAny(p, used);
+            c.sort(function (a, b) { return genreScore(p, feats[a.mp]) - genreScore(p, feats[b.mp]); });
+            return c[Math.random() < 0.6 || c.length < 2 ? 0 : 1];
+        });
+    }
+    for (k = 0; k < list.length; k++) for (i = 0; i < cand[list[k]].length; i++) analyze(cand[list[k]][i].mp, done);
+    done();
+}
+byGenre.local = 1;
+function useGenre() { return genre > 0 && byName && !fromHearts; }
+useGenre.local = 1;
+
 // ------------------------------------------------------------------ a starter beat
 // a one-bar clip in the next empty slot of KISTJE's track, with the pads that have a sample; returns its name
 var beatN = 0;
+// one bar in 16 steps per pad: x = accent, o = hit, g = soft (ghost) hit, ? = sometimes, r = a quick double hit
+// pads: kick, back beat (snare or clap), closed hat, open hat, rim, perc, cymbal
+var BEATS = [
+    { k: "x---x---x---x---", b: "----x-------x---", ch: "g-o?g-o-g-o?g-o-", oh: "------?-------o-", rim: "------g?---g--?-", pc: "---?--?---?---?-", cy: "?---------------", clap: 0.6 },
+    { k: "x---x---x---x---", b: "----x-------x---", ch: "g-o?g-o-g-o?g-o-", oh: "------?-------o-", rim: "------g?---g--?-", pc: "---?--?---?---?-", cy: "?---------------", clap: 0.5 },
+    { k: "x---x---x---x---", b: "----x-------x---", ch: "g?-gg?-gg?-gg?-g", oh: "--o---o---o---o-", rim: "-------g-----g--", pc: "g?o?g?o?g?o?g?o?", cy: "?---------------", clap: 0.9 },
+    { k: "x------o-?o-----", b: "----x--g----x--?", ch: "o-o-o-o-o-o-o-o-", oh: "--------------?-", rim: "------?--------?", pc: "---?-------?----", cy: "", clap: 0.2 },
+    { k: "x-----o---o-----", b: "--------x-------", ch: "o-o-o-o-o-orr-o-", oh: "-------------?--", rim: "-------?--------", pc: "-----?--------?-", cy: "", clap: 0.9 },
+    { k: "o---o---o---o---", b: "----?-------o---", ch: "--g---g---g---g-", oh: "------?-------?-", rim: "---g--o----g--?-", pc: "?-----?---?-----", cy: "", clap: 0.3 },
+    { k: "x---------o-----", b: "----x--g-g--x-g-", ch: "o-o-o-o-o-o-o-o-", oh: "--------------?-", rim: "", pc: "---?------?-----", cy: "x---------------", clap: 0.2 },
+    { k: "x------o-?o-----", b: "----x--g----x--?", ch: "o-ogo-o-o-ogo-o-", oh: "--------------?-", rim: "------?--------?", pc: "---?-------?----", cy: "", clap: 0.3 }
+];
+// a one-bar clip in the next empty slot of KISTJE's track, played in the genre (swing, soft and loud hits);
+// returns its name
 function makeBeat(quiet) {
     var h = home(), s, n, slot = "", i;
     if (!h) return "";
@@ -693,21 +923,32 @@ function makeBeat(quiet) {
         at("live_set").call("create_scene", -1);
         slot = h.t + " clip_slots " + n;
     }
-    var has = function (p) { return pads[p].np ? 1 : 0; }, r = Math.random, notes = [];
-    var add = function (p, t, v) { if (has(p)) notes.push({ pitch: PADS[p].note, start_time: t, duration: 0.25, velocity: Math.max(1, Math.min(127, Math.round(v))) }); };
-    for (i = 0; i < 4; i++) add(0, i, 112);                           // kick, four on the floor
-    if (r() < 0.4) add(0, 3.75, 80);
-    var back = has(3) && (!has(2) || r() < 0.6) ? 3 : 2;              // clap or snare on 2 and 4
-    add(back, 1, 105); add(back, 3, 108);
-    for (i = 0; i < 4; i++) add(4, i + 0.5, 88 + r() * 16);            // closed hat on the offbeat
-    if (r() < 0.6) for (i = 0; i < 4; i++) if (r() < 0.5) add(4, i + 0.25 + (r() < 0.5 ? 0 : 0.5), 55 + r() * 20);
-    if (has(6) && r() < 0.7) add(6, (r() < 0.5 ? 1.5 : 3.5), 90);     // open hat once
-    if (has(1)) { add(1, 1.75, 70 + r() * 20); if (r() < 0.6) add(1, 2.25 + (r() < 0.5 ? 0.5 : 0), 65); }
-    if (has(5)) for (i = 0; i < 3; i++) if (r() < 0.7) add(5, Math.floor(r() * 16) / 4, 60 + r() * 35);
-    if (has(7) && r() < 0.5) add(7, 0, 70);
+    var B = BEATS[genre], G = GEN[genre], r = Math.random, notes = [], lofi = genre === 7;
+    var has = function (p) { return pads[p].np ? 1 : 0; };
+    // swing: every second 16th comes later; (sw - 0.5) * 0.5 beat, so 0.56 = a little, 0.66 = lazy
+    var when = function (step) { return step / 4 + (step % 2 ? (G.sw - 0.5) * 0.5 : 0); };
+    var add = function (p, t, v) {
+        if (!has(p)) return;
+        v += (r() - 0.5) * (lofi ? 24 : 14);                                   // a played feel
+        if (lofi) t = Math.max(0, t + (r() - 0.5) * 0.03);
+        notes.push({ pitch: PADS[p].note, start_time: t, duration: 0.25, velocity: Math.max(1, Math.min(127, Math.round(v))) });
+    };
+    var play = function (p, pat) {
+        for (var k = 0; k < pat.length && k < 16; k++) {
+            var c = pat.charAt(k);
+            if (c === "x") add(p, when(k), 112);
+            else if (c === "o") add(p, when(k), 92);
+            else if (c === "g") add(p, when(k), 58);
+            else if (c === "?" && r() < 0.5) add(p, when(k), 80);
+            else if (c === "r") { add(p, when(k), 70); add(p, when(k) + 0.125, 82); }
+        }
+    };
+    play(0, B.k);
+    play(has(3) && (!has(2) || r() < B.clap) ? 3 : 2, B.b);
+    play(4, B.ch); play(6, B.oh); play(1, B.rim); play(5, B.pc); play(7, B.cy);
     if (!notes.length) { if (!quiet) status("Make a kit first (MAKE KIT), then + BEAT."); return ""; }
     at(slot).call("create_clip", 4);
-    var name = "KISTJE beat " + (++beatN);
+    var name = "KISTJE " + (genre ? GENRES[genre].toLowerCase() + " " : "") + "beat " + (++beatN);
     at(slot + " clip").set("name", name);
     at(slot + " clip").call("add_new_notes", { notes: notes });
     at(slot).call("fire");
@@ -1021,11 +1262,41 @@ function sound(v) {
     mixReady = Number(v) ? 1 : 0;
     if (ready && was !== mixReady) {
         prepareAll();
-        status(mixReady ? "MIX READY: pads equally loud, kick tuned to the key of the Set, open hat stops when the closed hat plays."
+        status(mixReady ? "MIX READY: kick and snare loudest, the rest balanced below; kick tuned to the key; low end cut and tails cut to the genre; open hat stops when the closed hat plays."
                         : "AS IS: the samples as they are.");
     }
 }
 
+// GENRE (a menu): picks the KIT SOUND that suits it, and sets the pads up for it (MIX READY)
+function genre_in(v) {
+    var g = Math.max(0, Math.min(GENRES.length - 1, Number(v) || 0)), changed = genreSeen && g !== genre;
+    genre = g;
+    genreSeen = 1;
+    if (!ready || !changed) return;
+    kitSound = GEN[g].ks;
+    ksSeen = 1;
+    outlet(7, "set", kitSound);
+    if (mixReady) prepareAll();
+    var b = applyBus();
+    status("GENRE " + GENRES[g] + ": " + (g ? "MAKE KIT now picks samples that suit it, tails and low end are set for it, and the starter beat plays it." : "no genre: any sample that fits by name.")
+           + (b ? " KIT SOUND " + KITSOUNDS[kitSound] + "." : ""));
+}
+function kitsound(v) {
+    var k = Math.max(0, Math.min(KITSOUNDS.length - 1, Number(v) || 0)), changed = ksSeen && k !== kitSound;
+    kitSound = k;
+    ksSeen = 1;
+    if (!ready || !changed) return;
+    var b = applyBus();
+    status("KIT SOUND " + KITSOUNDS[k] + (k ? (b ? ": on the kit, right after the Drum Rack." : ": comes on the kit with MAKE KIT.") : ": the kit as it is."));
+}
+function amount_in(v) {
+    var a = Math.max(0, Math.min(1, (Number(v) || 0) / 100)), changed = amSeen && a !== amount;
+    amount = a;
+    amSeen = 1;
+    if (!ready || !changed || !kitSound) return;
+    busTask.cancel();
+    busTask.schedule(250);             // wait until the dial stops turning
+}
 function make() {
     var list = [], i;
     for (i = 0; i < NPADS; i++) if (!pads[i].l) list.push(i);
@@ -1036,6 +1307,7 @@ function make() {
         for (i = 0; i < list.length; i++) if (pads[list[i]].np) bySound(list[i], rndMode === 2); else fill([list[i]], "MAKE KIT", pickAny);
         return;
     }
+    if (useGenre()) { byGenre(list, "MAKE KIT " + GENRES[genre]); return; }
     fill(list, "MAKE KIT", pickAny);
 }
 function rnd(p) {
@@ -1043,6 +1315,7 @@ function rnd(p) {
     if (p < 0 || p >= NPADS) return;
     if (pads[p].l) { status(PADS[p].n + " is locked. Click LOCK to unlock it first."); return; }
     if (rndMode && pads[p].np) bySound(p, rndMode === 2);
+    else if (useGenre()) byGenre([p], "RND " + PADS[p].n);
     else fill([p], "RND " + PADS[p].n, pickAny);
 }
 function lock(p) {
@@ -1108,7 +1381,7 @@ function goback() {
     if (step.rack) {
         // the first MAKE KIT made the Drum Rack: take it away again
         var rp = h ? findRack(h) : "", m = /devices (\d+)$/.exec(rp || "");
-        if (h && m) at(h.t).call("delete_device", Number(m[1]));
+        if (h && m) { removeBus(); at(h.t).call("delete_device", Number(m[1])); }
         for (k = 0; k < step.pads.length; k++) {
             e = step.pads[k];
             pads[e.p].f = e.f; pads[e.p].d = e.d; pads[e.p].np = e.np; pads[e.p].mp = e.mp;

@@ -18,7 +18,7 @@
   "openrect": [
    0.0,
    0.0,
-   816.0,
+   948.0,
    169.0
   ],
   "bglocked": 0,
@@ -44,7 +44,7 @@
   "boxanimatetime": 500,
   "enablehscroll": 1,
   "enablevscroll": 1,
-  "devicewidth": 816.0,
+  "devicewidth": 948.0,
   "description": "KISTJE - a drum kit from a folder of samples",
   "digest": "",
   "tags": "",
@@ -91,8 +91,9 @@
      "maxclass": "newobj",
      "text": "js kj_core.js",
      "numinlets": 1,
-     "numoutlets": 7,
+     "numoutlets": 8,
      "outlettype": [
+      "",
       "",
       "",
       "",
@@ -345,7 +346,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.3.0",
+     "text": "v1.4.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1809,7 +1810,7 @@
      "num_lines_presentation": 1,
      "num_lines_patching": 1,
      "fontsize": 8.0,
-     "annotation": "MIX READY: every pad about equally loud, the kick tuned to the key of your Set, and the open hat stops when the closed hat plays. AS IS: the samples as they are.",
+     "annotation": "MIX READY: mixed like a drum kit: kick and snare loudest, the rest balanced below; low end cut on all but the kick; tails cut to the GENRE's length in beats at your tempo; the kick tuned to the key of your Set; the open hat stops when the closed hat plays. AS IS: the samples as they are.",
      "annotation_name": "Sound",
      "saved_attribute_attributes": {
       "valueof": {
@@ -1991,6 +1992,427 @@
    },
    {
     "box": {
+     "maxclass": "panel",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      1210,
+      340,
+      100,
+      60
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      816.0,
+      1.0,
+      128.0,
+      165.0
+     ],
+     "background": 1,
+     "varname": "panel_style",
+     "bgcolor": [
+      0.15,
+      0.15,
+      0.15,
+      1.0
+     ],
+     "border": 1,
+     "rounded": 6,
+     "bordercolor": [
+      0.27,
+      0.27,
+      0.27,
+      1.0
+     ],
+     "id": "obj-72"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "GENRE",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      20,
+      380,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      820.0,
+      3.0,
+      100.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "genre_head",
+     "id": "obj-73"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      190,
+      380,
+      120.0,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      820.0,
+      16.0,
+      120.0,
+      15.0
+     ],
+     "varname": "genre",
+     "annotation": "What the kit is for. MAKE KIT and RND listen to the samples and pick the ones that suit it (the kind of kick, bright or dark hats). With MIX READY each pad rings for a set number of beats at your tempo and loses the low end it does not need. The starter beat plays the genre, with its swing. Choosing a genre also picks a KIT SOUND.",
+     "annotation_name": "Genre",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Genre",
+       "parameter_shortname": "Genre",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "Any",
+        "Techno",
+        "House",
+        "Hip hop",
+        "Trap",
+        "Dub techno",
+        "Drum & bass",
+        "Lo-fi"
+       ],
+       "parameter_mmax": 7.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-74"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend genre_in",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      360,
+      380,
+      120,
+      22
+     ],
+     "id": "obj-75"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "KIT SOUND",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      530,
+      380,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      820.0,
+      35.0,
+      100.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "ks_head",
+     "id": "obj-76"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      700,
+      380,
+      120.0,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      820.0,
+      48.0,
+      120.0,
+      15.0
+     ],
+     "varname": "kitsound",
+     "annotation": "A finish on the whole kit, with Live's own devices right after the Drum Rack (named KISTJE ...). Clean: a light glue compressor, so the kit sounds as one. Punchy: Drum Buss (more attack and body, its boom tuned to your key) and a firmer glue. Dusty: warm drive, darker top, a little saturation. Wide: glue, and a wider stereo image with the low end kept in the middle. Off: takes them away.",
+     "annotation_name": "Kit Sound",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Kit Sound",
+       "parameter_shortname": "Kit Sound",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "Off",
+        "Clean",
+        "Punchy",
+        "Dusty",
+        "Wide"
+       ],
+       "parameter_mmax": 4.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        1.0
+       ]
+      }
+     },
+     "id": "obj-77"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend kitsound",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      870,
+      380,
+      120,
+      22
+     ],
+     "id": "obj-78"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.dial",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      1040,
+      380,
+      44,
+      48
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      820.0,
+      72.0,
+      44.0,
+      48.0
+     ],
+     "varname": "amount",
+     "annotation": "How strong the KIT SOUND is. Low = just a touch, high = clearly heard.",
+     "annotation_name": "Amount",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Amount",
+       "parameter_shortname": "Amount",
+       "parameter_type": 0,
+       "parameter_mmin": 0.0,
+       "parameter_mmax": 100.0,
+       "parameter_unitstyle": 5,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        50.0
+       ]
+      }
+     },
+     "id": "obj-79"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend amount_in",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      1210,
+      380,
+      120,
+      22
+     ],
+     "id": "obj-80"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "The genre sets",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      20,
+      420,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      868.0,
+      76.0,
+      76.0,
+      12.0
+     ],
+     "fontsize": 8.0,
+     "fontface": 0,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "style_hint0",
+     "id": "obj-81"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "which samples,",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      190,
+      420,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      868.0,
+      88.0,
+      76.0,
+      12.0
+     ],
+     "fontsize": 8.0,
+     "fontface": 0,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "style_hint1",
+     "id": "obj-82"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "tails, low end",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      360,
+      420,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      868.0,
+      100.0,
+      76.0,
+      12.0
+     ],
+     "fontsize": 8.0,
+     "fontface": 0,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "style_hint2",
+     "id": "obj-83"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "and the beat.",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      530,
+      420,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      868.0,
+      112.0,
+      76.0,
+      12.0
+     ],
+     "fontsize": 8.0,
+     "fontface": 0,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "style_hint3",
+     "id": "obj-84"
+    }
+   },
+   {
+    "box": {
      "maxclass": "newobj",
      "text": "metro 4n @quantize 4n @active 1",
      "numinlets": 2,
@@ -1999,12 +2421,12 @@
       "bang"
      ],
      "patching_rect": [
-      1210,
-      340,
+      700,
+      420,
       120,
       22
      ],
-     "id": "obj-72"
+     "id": "obj-85"
     }
    },
    {
@@ -2017,12 +2439,12 @@
       ""
      ],
      "patching_rect": [
-      20,
-      380,
+      870,
+      420,
       80,
       22
      ],
-     "id": "obj-73"
+     "id": "obj-86"
     }
    },
    {
@@ -2036,12 +2458,12 @@
       "bang"
      ],
      "patching_rect": [
-      190,
-      380,
+      1040,
+      420,
       120,
       22
      ],
-     "id": "obj-74"
+     "id": "obj-87"
     }
    }
   ],
@@ -2889,11 +3311,11 @@
    {
     "patchline": {
      "source": [
-      "obj-72",
+      "obj-74",
       0
      ],
      "destination": [
-      "obj-73",
+      "obj-75",
       0
      ]
     }
@@ -2901,7 +3323,127 @@
    {
     "patchline": {
      "source": [
-      "obj-73",
+      "obj-75",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-74",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-77",
+      0
+     ],
+     "destination": [
+      "obj-78",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-78",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-77",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-3",
+      7
+     ],
+     "destination": [
+      "obj-77",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-79",
+      0
+     ],
+     "destination": [
+      "obj-80",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-80",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-79",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-85",
+      0
+     ],
+     "destination": [
+      "obj-86",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-86",
       0
      ],
      "destination": [
@@ -2962,6 +3504,21 @@
     "+ BEAT",
     0
    ],
+   "obj-74": [
+    "Genre",
+    "Genre",
+    0
+   ],
+   "obj-77": [
+    "Kit Sound",
+    "Kit Sound",
+    0
+   ],
+   "obj-79": [
+    "Amount",
+    "Amount",
+    0
+   ],
    "parameterbanks": {
     "0": {
      "index": 0,
@@ -2975,6 +3532,15 @@
       "Sound",
       "Pick",
       "Btn + Beat"
+     ]
+    },
+    "1": {
+     "index": 1,
+     "name": "Style",
+     "parameters": [
+      "Genre",
+      "Kit Sound",
+      "Amount"
      ]
     }
    },
