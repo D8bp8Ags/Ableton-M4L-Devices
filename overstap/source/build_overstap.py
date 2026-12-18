@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.1.1"
+VERSION = "v1.1.2"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 GEN = open(os.path.join(HERE, "overstap.genexpr")).read()
 
@@ -249,6 +249,11 @@ nextm = menu("Next Pattern", "Next", ["Next: keep"] + ["Next: " + c for c in "AB
              "a RIDE (or when DROP waits for the bar line), so the new pattern starts exactly where OVERSTAP drops. "
              "keep = OVERSTAP does not choose. Needs NACHTBUS v2.10.4 or later.")
 wire(nextm, None, "next")
+# BUS and Next only do something with LINK on: greyed out (not clickable) while LINK is off
+pact = obj("prepend active", 1, 1)
+connect(linkt, 0, pact, 0)
+connect(pact, 0, nextm, 0)
+connect(pact, 0, busm, 0)
 
 # ------------------------------------------------------------------ TENSION
 tens = dial("Tension", "TENSION", [98.0, 6.0, 82.0, 96.0], "tension", 0,
