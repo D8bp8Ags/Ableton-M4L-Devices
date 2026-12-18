@@ -1,7 +1,8 @@
 // KISTJE - core (js). Makes a drum kit from a folder of samples, on the Drum Rack of its own track.
 //
-//   CHOOSE FOLDER  (or drop a sample / folder on the drop area) = the samples KISTJE picks from;
-//                  sub-folders are searched too
+//   CHOOSE FOLDER  (or drop one sample on the drop area: its folder is used) = the samples KISTJE picks from;
+//                  sub-folders are searched too. UP = the folder one level higher. (Live does not let devices
+//                  take a dropped folder, only files.)
 //   MAKE KIT       puts a Drum Rack right after KISTJE when the track has none, then gives every pad that is
 //                  not locked a random sample that fits it (a kick on KICK, a snare on SNARE, ...)
 //   per pad        click = hear it, RND = another sample for that pad only, LOCK = MAKE KIT leaves it alone
@@ -37,7 +38,8 @@ var PADS = [
 ];
 var NPADS = PADS.length;
 var AUDIO = /\.(wav|wave|aif|aiff|aifc|flac|mp3|ogg|m4a)$/i;
-var MAXFILES = 4000, MAXDEPTH = 6;
+var MAXFILES = 4000, MAXDEPTH = 6, MAXDIRS = 1500;
+var scanFull = 0;
 
 var folder = { mp: "", np: "", name: "" };    // max path, native path (for Live), shown name
 var pads = [];                                 // per pad: {f: path inside the folder, l: locked, o: other instrument}
@@ -159,9 +161,10 @@ scores.local = 1;
 function scan() {
     pool = [];
     if (!folder.mp) return 0;
-    var stack = [{ p: folder.mp, rel: "", d: 0 }], it, f, nm;
-    while (stack.length && pool.length < MAXFILES) {
+    var stack = [{ p: folder.mp, rel: "", d: 0 }], it, f, nm, dirs = 0;
+    while (stack.length && pool.length < MAXFILES && dirs < MAXDIRS) {
         it = stack.pop();
+        dirs++;
         f = new Folder(it.p);
         f.typelist = [];
         while (!f.end && pool.length < MAXFILES) {
@@ -177,6 +180,7 @@ function scan() {
         }
         f.close();
     }
+    scanFull = pool.length >= MAXFILES || dirs >= MAXDIRS ? 1 : 0;
     pool.sort(function (a, b) { return a.rel < b.rel ? -1 : (a.rel > b.rel ? 1 : 0); });
     return pool.length;
 }
@@ -371,23 +375,38 @@ function ready_in() {
 function data(sym) { restore(sym); }
 function byname(v) { byName = Number(v) ? 1 : 0; }
 
-// a folder was chosen or a sample / folder was dropped
+// a folder was chosen, or a sample was dropped (Live only lets you drop files, not folders: KISTJE takes its folder)
 function folder_in() {
     var a = arrayfromargs(arguments).join(" ");
     a = String(a).replace(/^"|"$/g, "");
     if (!a) return;
     if (AUDIO.test(a)) a = parentOf(a);
-    folder.mp = a.replace(/[\/\\]+$/, "");
+    setFolder(a);
+}
+// UP: use the folder one level higher (drop a kick from "Kicks", press UP, and the whole pack is used)
+function up() {
+    if (!folder.mp) { status("Choose a folder first (CHOOSE FOLDER, or drop one sample)."); return; }
+    var p = parentOf(folder.mp);
+    // not the top of a disk, and not a home folder (that would mean searching through everything)
+    if (p === folder.mp || /:[\/\\]?$/.test(p) || /^[\/\\]?$/.test(p) || /[\/\\]Users([\/\\][^\/\\]+)?$/i.test(p)) {
+        status("This is as high as KISTJE goes.");
+        return;
+    }
+    setFolder(p);
+}
+function setFolder(a) {
+    folder.mp = String(a).replace(/[\/\\]+$/, "");
     folder.name = lastPart(folder.mp);
     folder.np = "";
     outlet(4, folder.mp);               // conformpath answers right away with nativeroot <path>
     var n = scan();
     folderText();
     store();
-    if (!n) status("No samples found in \"" + folder.name + "\" (wav, aif, flac, mp3, ogg). Choose another folder.");
-    else status("Step 2: press MAKE KIT. " + n + " samples found in \"" + folder.name + "\".");
+    if (!n) status("No samples found in \"" + folder.name + "\" (wav, aif, flac, mp3, ogg). Try UP or another folder.");
+    else status("Step 2: press MAKE KIT. " + n + " samples in \"" + folder.name + "\"" + (scanFull ? " (the first " + MAXFILES + ")" : "") + ". UP = the folder above.");
     show();
 }
+setFolder.local = 1;
 function nativeroot() {
     var a = arrayfromargs(arguments).join(" ");
     folder.np = String(a).replace(/^"|"$/g, "").replace(/[\/\\]+$/, "");

@@ -197,6 +197,11 @@ if (process.argv.includes("--test")) {
     // dropping a sample uses its folder
     core("folder_in", [ROOTDIR + "/Kicks/Kick Room.wav"]); conform();
     assert.ok(/Kicks \(4 samples\)/.test(lastOf(3)[2]), lastOf(3)[2]);
+    // UP: back to the whole pack; not above the top of the disk
+    core("up"); conform();
+    assert.ok(/Dub Drums \(21 samples\)/.test(lastOf(3)[2]), lastOf(3)[2]);
+    core("up");
+    assert.ok(/as high as/.test(lastOf(1)[2]), lastOf(1)[2]);
     // old Live: a clear message
     app.minor = 2; core("ready_in");
     assert.ok(/needs Live 12.4/.test(lastOf(1)[2]));

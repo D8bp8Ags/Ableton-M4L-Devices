@@ -9,7 +9,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 ## How to use it
 
 1. Put KISTJE on an **empty MIDI track** (or on a track that already has a Drum Rack).
-2. **CHOOSE FOLDER** and pick a folder with samples, or drop a sample from that folder on the box below it. Folders inside it are searched too (wav, aif, flac, mp3, ogg). The folder name and the number of samples appear under the box.
+2. **CHOOSE FOLDER** and pick a folder with samples. Or drop **one sample** from Live's browser or Finder on the box below it: KISTJE then uses all samples in that sample's folder. (Live does not let a device take a dropped folder, only files.) **UP** = use the folder one level higher, for example the whole sample pack after you dropped a kick from its Kicks folder. Folders inside the folder are searched too (wav, aif, flac, mp3, ogg). The folder name and the number of samples appear under the box.
 3. Press **MAKE KIT**. The first time, a Drum Rack is added right after KISTJE. Every pad that is not locked gets a random sample that fits it.
 4. **Click a pad** in KISTJE to hear it.
 5. **RND** on a pad = another sample for that pad only. **LOCK** = keep this one when you press MAKE KIT again.
@@ -54,6 +54,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.0.1**: dropping a folder does not work in Live (only files), so the box now says "drop ONE sample", and the new **UP** button moves to the folder above.
 - **v1.0.0**: first version. Folder or drop, MAKE KIT, eight pads with RND and LOCK, BY NAME, BACK.
 
 ## License

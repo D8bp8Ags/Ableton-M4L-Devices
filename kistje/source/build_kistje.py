@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.0"
+VERSION = "v1.0.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -195,13 +195,18 @@ on_press(choose_b, dlg, "bang")
 connect(dlg, 0, pfold, 0)
 drop = add({"maxclass": "live.drop", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""],
             "parameter_enable": 0, "patching_rect": prect(90, 34), "presentation": 1,
-            "presentation_rect": [4.0, 64.0, 90.0, 34.0], "varname": "drop",
-            "legend": "or drop a sample", "fontsize": 8.0,
-            "annotation": "Drop a sample (or a folder) from Live's browser or your computer here: KISTJE uses the folder it is in.",
+            "presentation_rect": [4.0, 63.0, 90.0, 30.0], "varname": "drop",
+            "legend": "or drop ONE sample", "fontsize": 8.0,
+            "annotation": "Drop one sample from Live's browser or Finder here: KISTJE uses all samples in the folder it is in. "
+                          "(Live does not let devices take a dropped folder.) Then press UP to use the folder above it.",
             "annotation_name": "Drop samples"})
 connect(drop, 0, pfold, 0)
-fname = comment("no folder yet", [4.0, 101.0, 90.0, 24.0], var="folder_name", size=8.5, bold=False, color=TXT)
+fname = comment("no folder yet", [4.0, 96.0, 66.0, 34.0], var="folder_name", size=8.5, bold=False, color=TXT)
 connect(core, 3, fname, 0)
+up_b = button("UP", [70.0, 97.0, 24.0, 15.0], "btn_up",
+              info="Use the folder one level higher, with all folders inside it. Handy after dropping a sample: drop a kick "
+                   "from the Kicks folder, press UP, and the whole sample pack is used.")
+on_press(up_b, core, "up")
 bn = switch("BY NAME", [4.0, 132.0, 90.0, 16.0], "by_name", "By Name", 1,
             "On: a pad only gets samples whose name or folder says what it is (kick, BD, snare, hat, open, clap, rim, "
             "perc, tom, crash, ride ...). Off: any sample can land on any pad, for surprises.")
