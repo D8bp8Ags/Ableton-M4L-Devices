@@ -7,7 +7,7 @@ and hear right away which one works. The original clip is never changed.
 
 ![ZIJSPOOR](images/zijspoor.png)
 
-Version: **v1.5.0** (the version is shown under the name on the device).
+Version: **v1.6.0** (the version is shown under the name on the device).
 
 ## How to use it
 
@@ -50,19 +50,32 @@ B = timing, C = note length, D = gaps). **AMOUNT** chooses how many of the notes
 **Drum tracks:** on a track with a Drum Rack, another note means another drum sound and an octave means nothing,
 so there **Other notes** and **Octave** add extra hits instead.
 
-## Style
+## Style and style settings
 
-**STYLE** (left) makes the changes fit a kind of music. It works with any MIDI clip.
+**STYLE** (left) is a starting point. Choosing a style fills in the **STYLE SETTINGS** panel (right); after that you
+can change every setting yourself. Your own settings are saved with the Set (opening the Set does not reset them).
+It works with any MIDI clip.
 
-| STYLE | What it does to the changes |
-|---|---|
-| Free | The plain changes from the table above. The default. |
-| Dub techno | Timing moves notes to the offbeat; lengths become short stabs or long held notes; other notes prefer the root and fifth; accents on the offbeat; gaps take out notes on the beat first. |
-| House | Notes like the offbeat, with a little swing; short notes; offbeat accents; gaps take out the in-between 16ths first. |
-| Techno | Straight 16ths, accents on the beat, very short notes; other notes prefer the root and fifth. |
-| Hip hop | Lazy swing, longer notes, a played (human) feel in the velocity. |
+| STYLE | Swing | Offbeat | Human | Lengths | Accent | Root + fifth |
+|---|---|---|---|---|---|---|
+| Free | 0 | 50 | 0 | Free | None | off |
+| Dub techno | 0 | 90 | 0 | Short + long | Offbeat | on |
+| House | 25 | 80 | 25 | Short | Offbeat | off |
+| Techno | 0 | 35 | 0 | Very short | On the beat | on |
+| Hip hop | 65 | 30 | 80 | Medium | On the beat | off |
 
-Octave works the same in every style.
+What each setting does:
+
+| Setting | Used by | What it does |
+|---|---|---|
+| Swing | Timing | How late the in-between 16ths are played. 0 = straight. |
+| Offbeat | Timing | Where moved notes like to land: 0 = on the beat, 50 = anywhere, 100 = on the offbeat (the "and"). |
+| Human | Velocity | Random softer and louder, for a played feel. |
+| Lengths | Note length | Which lengths notes get: Free (twice or half as long), Very short, Short, Medium, Long, Short + long. |
+| Accent | Velocity, Gaps | Which notes get louder, and which notes Gaps keeps: none, the ones on the beat, or the offbeat. |
+| Root + fifth | Other notes | Prefer the root, fifth and octave of the lowest note in the clip. |
+
+With the Free settings, every change is the plain one from the table above. Octave and Extra hits are the same in every style.
 
 In the display, the changed notes are orange and notes that were taken out (gaps) are orange outlines. All five pictures use the same
 note range and time, so you can compare them at a glance.
@@ -90,6 +103,7 @@ note range and time, so you can compare them at a glance.
 
 ## Version history
 
+- **v1.6.0**: STYLE SETTINGS panel: STYLE fills in Swing, Offbeat, Human, Lengths, Accent and Root + fifth, then you can change them.
 - **v1.5.0**: a menu per variant for what it changes (replaces CHANGE), Extra hits, drum tracks get extra hits instead of other notes, BACK undoes the last MAKE in one click, variants stay right under the original, renaming the original is followed. STYLE moved to the left.
 - **v1.4.0**: STYLE menu: Free, Dub techno, House, Techno, Hip hop steer the changes.
 - **v1.3.0**: Gaps now really take notes out (before, they were only muted, which you could not hear or see clearly).

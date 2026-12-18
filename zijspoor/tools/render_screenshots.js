@@ -161,6 +161,15 @@ if (process.argv.includes("--test")) {
         assert.strictEqual(bass[0].clip.notes.length, 12);
     }
 
+    // settings: a template fills them in; own settings are used
+    core("stylekind", [1]);
+    assert.deepStrictEqual(outs.filter((o) => o[0] === 4).slice(-6).map((o) => o[1] + "=" + o[2]).join(" "), "swing=0 offbeat=90 human=0 lens=5 accent=2 fifth=1");
+    core("opt", ["lens", 1]); for (let j = 0; j < 4; j++) core("vchange", [j, 3]); core("amt", [100]); core("make");
+    assert.ok(bass[1].clip.notes.every((n) => n.duration <= 0.25), "Lengths = Very short is used");
+    core("opt", ["offbeat", 100]); core("opt", ["swing", 0]); for (let j = 0; j < 4; j++) core("vchange", [j, 2]); core("make");
+    const moved = bass[1].clip.notes.filter((n) => !bass[0].clip.notes.some((o) => o.start_time === n.start_time && o.pitch === n.pitch));
+    assert.ok(moved.filter((n) => Math.round(n.start_time * 4) % 4 === 2).length >= moved.length / 2, "Offbeat 100 moves most notes to the offbeat");
+
     // a drum track: other notes / octave become extra hits
     const drums = set.tracks[0].clip_slots;
     drums[0].clip = { name: "Beat", is_midi_clip: 1, length: 4, loop_start: 0, loop_end: 4,
@@ -183,7 +192,7 @@ if (process.argv.includes("--test")) {
     await page.goto("file://" + path.join(__dirname, "render.html"));
     const shots = [
         ["zijspoor-start.png", startView, { src_name: "no clip yet", status: startStatus }, { style_kind: 0 }],
-        ["zijspoor.png", lastOf(0)[2], { src_name: lastOf(3)[2], status: lastOf(1)[2] }, { lock_b: 1 }],
+        ["zijspoor.png", lastOf(0)[2], { src_name: lastOf(3)[2], status: lastOf(1)[2] }, { lock_b: 1, set_offbeat: 90, set_lens: 5, set_accent: 2, set_fifth: 1 }],
     ];
     for (const [file, v, texts, vals] of shots) {
         await page.reload();

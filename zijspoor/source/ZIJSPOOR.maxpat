@@ -18,7 +18,7 @@
   "openrect": [
    0.0,
    0.0,
-   652.0,
+   812.0,
    169.0
   ],
   "bglocked": 0,
@@ -44,7 +44,7 @@
   "boxanimatetime": 500,
   "enablehscroll": 1,
   "enablevscroll": 1,
-  "devicewidth": 652.0,
+  "devicewidth": 812.0,
   "description": "ZIJSPOOR - four variants of a MIDI clip, one change each",
   "digest": "",
   "tags": "",
@@ -91,8 +91,9 @@
      "maxclass": "newobj",
      "text": "js zs_core.js",
      "numinlets": 1,
-     "numoutlets": 4,
+     "numoutlets": 5,
      "outlettype": [
+      "",
       "",
       "",
       "",
@@ -304,7 +305,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.5.0",
+     "text": "v1.6.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -590,7 +591,7 @@
       15.0
      ],
      "varname": "style_kind",
-     "annotation": "Makes the changes fit a kind of music. Free: plain changes. Dub techno: notes move to the offbeat, short stabs or long held chords, root and fifth. House: offbeat accents, a little swing, short notes. Techno: straight 16ths, accents on the beat, very short notes. Hip hop: lazy swing, longer notes, a played (human) feel. Works with any MIDI clip.",
+     "annotation": "A starting point for the STYLE SETTINGS on the right: choosing a style fills them in, then you can change them yourself. Free: plain changes. Dub techno: offbeat, short stabs or long notes, root and fifth. House: offbeat, a little swing, short notes. Techno: straight, accents on the beat, very short notes. Hip hop: lazy swing, longer notes, a played feel. Works with any MIDI clip.",
      "annotation_name": "Style",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2089,6 +2090,574 @@
      "varname": "hint_3",
      "id": "obj-75"
     }
+   },
+   {
+    "box": {
+     "maxclass": "panel",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      530,
+      380,
+      100,
+      60
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      652.0,
+      1.0,
+      156.0,
+      165.0
+     ],
+     "background": 1,
+     "varname": "panel_settings",
+     "bgcolor": [
+      0.15,
+      0.15,
+      0.15,
+      1.0
+     ],
+     "border": 1,
+     "rounded": 6,
+     "bordercolor": [
+      0.27,
+      0.27,
+      0.27,
+      1.0
+     ],
+     "id": "obj-76"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "STYLE SETTINGS",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      700,
+      380,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      656.0,
+      3.0,
+      148.0,
+      13.0
+     ],
+     "fontsize": 9.0,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "settings_head",
+     "id": "obj-77"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "route swing offbeat human lens accent fifth",
+     "numinlets": 1,
+     "numoutlets": 7,
+     "outlettype": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "patching_rect": [
+      870,
+      380,
+      120,
+      22
+     ],
+     "id": "obj-78"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.dial",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      1040,
+      380,
+      44,
+      48
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      656.0,
+      17.0,
+      44.0,
+      48.0
+     ],
+     "varname": "set_swing",
+     "annotation": "Timing: how late the in-between 16ths are played. 0 = straight, 100 = very lazy. Used by Timing.",
+     "annotation_name": "Swing",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Swing",
+       "parameter_shortname": "Swing",
+       "parameter_type": 1,
+       "parameter_mmin": 0.0,
+       "parameter_mmax": 100.0,
+       "parameter_unitstyle": 5,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-79"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.dial",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      1210,
+      380,
+      44,
+      48
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      708.0,
+      17.0,
+      44.0,
+      48.0
+     ],
+     "varname": "set_offbeat",
+     "annotation": "Timing: where moved notes like to land. 0 = on the beat, 50 = anywhere, 100 = on the offbeat (the 'and'). Used by Timing.",
+     "annotation_name": "Offbeat",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Offbeat",
+       "parameter_shortname": "Offbeat",
+       "parameter_type": 1,
+       "parameter_mmin": 0.0,
+       "parameter_mmax": 100.0,
+       "parameter_unitstyle": 5,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        50.0
+       ]
+      }
+     },
+     "id": "obj-80"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.dial",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      20,
+      420,
+      44,
+      48
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      760.0,
+      17.0,
+      44.0,
+      48.0
+     ],
+     "varname": "set_human",
+     "annotation": "Velocity: random softer and louder, for a played feel. 0 = none. Used by Velocity.",
+     "annotation_name": "Human",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Human",
+       "parameter_shortname": "Human",
+       "parameter_type": 1,
+       "parameter_mmin": 0.0,
+       "parameter_mmax": 100.0,
+       "parameter_unitstyle": 5,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-81"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "Lengths",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      190,
+      420,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      656.0,
+      69.0,
+      60.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "lens_head",
+     "id": "obj-82"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      360,
+      420,
+      148.0,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      656.0,
+      82.0,
+      148.0,
+      15.0
+     ],
+     "varname": "set_lens",
+     "annotation": "Note length: which lengths the notes get. Free = twice as long or half as long. Short + long = short stabs or long held notes.",
+     "annotation_name": "Lengths",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Lengths",
+       "parameter_shortname": "Lengths",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "Free (x2 / half)",
+        "Very short",
+        "Short",
+        "Medium",
+        "Long",
+        "Short + long"
+       ],
+       "parameter_mmax": 5.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-83"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "Accent",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      530,
+      420,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      656.0,
+      100.0,
+      60.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "accent_head",
+     "id": "obj-84"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      700,
+      420,
+      148.0,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      656.0,
+      113.0,
+      148.0,
+      15.0
+     ],
+     "varname": "set_accent",
+     "annotation": "Which notes get louder (Velocity) and which notes Gaps keeps: the ones on the beat, or the ones on the offbeat.",
+     "annotation_name": "Accent",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Accent",
+       "parameter_shortname": "Accent",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "None",
+        "On the beat",
+        "Offbeat"
+       ],
+       "parameter_mmax": 2.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-85"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.text",
+     "mode": 1,
+     "text": "ROOT + FIFTH",
+     "texton": "ROOT + FIFTH",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "",
+      ""
+     ],
+     "patching_rect": [
+      870,
+      420,
+      80,
+      16
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      656.0,
+      134.0,
+      148.0,
+      16.0
+     ],
+     "varname": "set_fifth",
+     "parameter_enable": 1,
+     "fontsize": 8.5,
+     "annotation": "Other notes: prefer the root, fifth and octave of the lowest note in your clip. Off = any neighbour note that is in your clip.",
+     "annotation_name": "Root + Fifth",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Root + Fifth",
+       "parameter_shortname": "Root5",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-86"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "STYLE fills these in.",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      1040,
+      420,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      656.0,
+      152.0,
+      148.0,
+      12.0
+     ],
+     "fontsize": 8.0,
+     "fontface": 0,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "settings_hint",
+     "id": "obj-87"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend opt swing",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      1210,
+      420,
+      120,
+      22
+     ],
+     "id": "obj-88"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend opt offbeat",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20,
+      460,
+      120,
+      22
+     ],
+     "id": "obj-89"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend opt human",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      190,
+      460,
+      120,
+      22
+     ],
+     "id": "obj-90"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend opt lens",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      360,
+      460,
+      120,
+      22
+     ],
+     "id": "obj-91"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend opt accent",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      530,
+      460,
+      120,
+      22
+     ],
+     "id": "obj-92"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend opt fifth",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      700,
+      460,
+      120,
+      22
+     ],
+     "id": "obj-93"
+    }
    }
   ],
   "lines": [
@@ -3051,6 +3620,306 @@
       0
      ]
     }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-3",
+      4
+     ],
+     "destination": [
+      "obj-78",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-79",
+      0
+     ],
+     "destination": [
+      "obj-88",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-88",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-79",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-78",
+      0
+     ],
+     "destination": [
+      "obj-79",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-80",
+      0
+     ],
+     "destination": [
+      "obj-89",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-89",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-80",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-78",
+      1
+     ],
+     "destination": [
+      "obj-80",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-81",
+      0
+     ],
+     "destination": [
+      "obj-90",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-90",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-81",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-78",
+      2
+     ],
+     "destination": [
+      "obj-81",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-83",
+      0
+     ],
+     "destination": [
+      "obj-91",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-91",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-83",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-78",
+      3
+     ],
+     "destination": [
+      "obj-83",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-85",
+      0
+     ],
+     "destination": [
+      "obj-92",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-92",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-85",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-78",
+      4
+     ],
+     "destination": [
+      "obj-85",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-86",
+      0
+     ],
+     "destination": [
+      "obj-93",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-93",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-86",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-78",
+      5
+     ],
+     "destination": [
+      "obj-86",
+      0
+     ]
+    }
    }
   ],
   "parameters": {
@@ -3134,6 +4003,36 @@
     "CLEAR",
     0
    ],
+   "obj-79": [
+    "Swing",
+    "Swing",
+    0
+   ],
+   "obj-80": [
+    "Offbeat",
+    "Offbeat",
+    0
+   ],
+   "obj-81": [
+    "Human",
+    "Human",
+    0
+   ],
+   "obj-83": [
+    "Lengths",
+    "Lengths",
+    0
+   ],
+   "obj-85": [
+    "Accent",
+    "Accent",
+    0
+   ],
+   "obj-86": [
+    "Root + Fifth",
+    "Root5",
+    0
+   ],
    "parameterbanks": {
     "0": {
      "index": 0,
@@ -3145,8 +4044,8 @@
       "Change B",
       "Change C",
       "Change D",
-      "-",
-      "-"
+      "Swing",
+      "Offbeat"
      ]
     }
    },
