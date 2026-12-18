@@ -54,6 +54,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.0.3**: MAKE KIT fills the pads (v1.0.2 added the Drum Rack but left the pads empty). If Live refuses something, the message line now says what.
 - **v1.0.2**: dropping a sample works (the drop box is now set up the way Live needs it). BY NAME is now ANY SAMPLE (off = samples are picked by name, as before).
 - **v1.0.1**: dropping a folder does not work in Live (only files), so the box now says "drop ONE sample", and the new **UP** button moves to the folder above.
 - **v1.0.0**: first version. Folder or drop, MAKE KIT, eight pads with RND and LOCK, BY NAME, BACK.

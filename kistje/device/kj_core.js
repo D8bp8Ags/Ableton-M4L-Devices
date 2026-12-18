@@ -236,7 +236,7 @@ function nativeOf(rel) {
 nativeOf.local = 1;
 
 // ------------------------------------------------------------------ Live API helpers
-var api = null;
+var api = null, why = "";
 function at(path) {
     if (!api) api = new LiveAPI(path);
     else api.path = path;
@@ -254,18 +254,6 @@ function get1(path, prop) {
 get1.local = 1;
 function clean(s) { return String(s).replace(/^"|"$/g, ""); }
 clean.local = 1;
-function idFrom(r) {
-    // a call that makes something answers "id N" (as text or as a list)
-    var s = (r && r.join) ? r.join(" ") : String(r), m = /id\s+(\d+)/.exec(s);
-    return m ? Number(m[1]) : 0;
-}
-idFrom.local = 1;
-function pathOfId(n) {
-    var a = at("id " + n);
-    return ok(a) ? String(a.unquotedpath || a.path).replace(/^"|"$/g, "") : "";
-}
-pathOfId.local = 1;
-
 // where KISTJE sits: {t: track path, i: device index}
 function home() {
     var a = new LiveAPI("this_device"), p = String(a.unquotedpath || a.path || "").replace(/^"|"$/g, "");
@@ -297,13 +285,10 @@ function padChain(rack, p, make) {
     var n = at(rack).getcount("chains"), c, note = PADS[p].note;
     for (c = 0; c < n; c++) if (Number(get1(rack + " chains " + c, "in_note")) === note) return rack + " chains " + c;
     if (!make) return "";
-    var r = at(rack).call("insert_chain"), id = idFrom(r), cp;
-    cp = id ? pathOfId(id) : "";
-    if (!cp) {
-        var n2 = at(rack).getcount("chains");
-        if (n2 <= n) return "";
-        cp = rack + " chains " + (n2 - 1);
-    }
+    // a new chain is added at the end; found by its place, not by id (paths are what works reliably here)
+    var r = at(rack).call("insert_chain"), n2 = at(rack).getcount("chains"), cp;
+    if (n2 <= n) { why = "insert_chain gave " + r; return ""; }
+    cp = rack + " chains " + (n2 - 1);
     at(cp).set("in_note", note);
     at(cp).set("name", PADS[p].n);
     return cp;
@@ -318,9 +303,9 @@ function padSimpler(chain, make) {
         if (Number(get1(chain + " devices " + d, "type")) === 1) return { other: 1 };
     }
     if (!make) return null;
-    var r = at(chain).call("insert_device", "Simpler", 0), id = idFrom(r);
-    if (id) return { p: pathOfId(id), made: 1 };
+    var r = at(chain).call("insert_device", "Simpler", 0);
     if (at(chain).getcount("devices") > n) return { p: chain + " devices 0", made: 1 };
+    why = "insert_device Simpler gave " + r;
     return null;
 }
 padSimpler.local = 1;
@@ -421,12 +406,13 @@ function fill(list, what) {
     var rack = findRack(h), step = { pads: [], rack: "" };
     if (!rack) {
         if (hasInstrument(h)) { status("This track already has an instrument. Put KISTJE on an empty MIDI track or on a track with a Drum Rack."); return 0; }
-        var r = at(h.t).call("insert_device", "Drum Rack", h.i + 1), id = idFrom(r);
-        rack = id ? pathOfId(id) : findRack(h);
-        if (!rack) { status("Could not add a Drum Rack (KISTJE needs Live 12.4 or newer)."); return 0; }
-        step.rack = String(id || at(rack).id);
+        var r = at(h.t).call("insert_device", "Drum Rack", h.i + 1);
+        rack = findRack(h);
+        if (!rack) { status("Could not add a Drum Rack (KISTJE needs Live 12.4 or newer). Live said: " + r); return 0; }
+        step.rack = rack;
     }
     var done = 0, nofit = [], others = [], used = [], k, p, ch, sm, pk, old;
+    why = "";
     for (k = 0; k < list.length; k++) {
         p = list[k];
         pk = pick(p, used);
@@ -447,7 +433,8 @@ function fill(list, what) {
     }
     if (done || step.rack) { undo.push(step); if (undo.length > 20) undo.shift(); }
     store();
-    var s = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "Nothing changed.";
+    var s = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "Nothing changed." + (why ? " (" + why + ")" : "");
+    if (why) post("KISTJE:", why, "\n");
     if (nofit.length) s += " No name fits " + nofit.join(", ") + ": any sample was used.";
     if (others.length) s += " " + others.join(", ") + " has its own instrument: left alone.";
     if (done) s += " Click a pad to hear it. BACK undoes this.";
@@ -482,7 +469,7 @@ function goback() {
     var step = undo.pop(), h = home(), k, e, sm;
     if (step.rack) {
         // the first MAKE KIT made the Drum Rack: take it away again
-        var rp = pathOfId(Number(step.rack)), m = /devices (\d+)$/.exec(rp);
+        var rp = h ? findRack(h) : "", m = /devices (\d+)$/.exec(rp || "");
         if (h && m) at(h.t).call("delete_device", Number(m[1]));
         for (k = 0; k < step.pads.length; k++) pads[step.pads[k].p].f = step.pads[k].f;
         status("BACK: the Drum Rack KISTJE made is gone again.");
