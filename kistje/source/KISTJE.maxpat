@@ -324,7 +324,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.0.1",
+     "text": "v1.0.2",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -569,7 +569,17 @@
       "",
       ""
      ],
-     "parameter_enable": 0,
+     "parameter_enable": 1,
+     "decodemode": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Sample Drop",
+       "parameter_shortname": "Drop",
+       "parameter_type": 4,
+       "parameter_invisible": 1,
+       "parameter_modmode": 0
+      }
+     },
      "patching_rect": [
       1210,
       100,
@@ -593,12 +603,31 @@
    },
    {
     "box": {
+     "maxclass": "newobj",
+     "text": "conformpath max boot",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "",
+      "int"
+     ],
+     "patching_rect": [
+      20,
+      140,
+      120,
+      22
+     ],
+     "id": "obj-25"
+    }
+   },
+   {
+    "box": {
      "maxclass": "comment",
      "text": "no folder yet",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      20,
+      190,
       140,
       100,
       18
@@ -619,7 +648,7 @@
       1.0
      ],
      "varname": "folder_name",
-     "id": "obj-25"
+     "id": "obj-26"
     }
    },
    {
@@ -635,7 +664,7 @@
       ""
      ],
      "patching_rect": [
-      190,
+      360,
       140,
       44,
       18
@@ -668,7 +697,7 @@
      },
      "annotation": "Use the folder one level higher, with all folders inside it. Handy after dropping a sample: drop a kick from the Kicks folder, press UP, and the whole sample pack is used.",
      "annotation_name": "UP",
-     "id": "obj-26"
+     "id": "obj-27"
     }
    },
    {
@@ -682,12 +711,12 @@
       ""
      ],
      "patching_rect": [
-      360,
+      530,
       140,
       120,
       22
      ],
-     "id": "obj-27"
+     "id": "obj-28"
     }
    },
    {
@@ -700,12 +729,12 @@
       "bang"
      ],
      "patching_rect": [
-      530,
+      700,
       140,
       120,
       22
      ],
-     "id": "obj-28"
+     "id": "obj-29"
     }
    },
    {
@@ -718,12 +747,12 @@
       ""
      ],
      "patching_rect": [
-      700,
+      870,
       140,
       80,
       22
      ],
-     "id": "obj-29"
+     "id": "obj-30"
     }
    },
    {
@@ -737,12 +766,12 @@
       ""
      ],
      "patching_rect": [
-      870,
+      1040,
       140,
       120,
       22
      ],
-     "id": "obj-30"
+     "id": "obj-31"
     }
    },
    {
@@ -755,20 +784,20 @@
       ""
      ],
      "patching_rect": [
-      1040,
+      1210,
       140,
       80,
       22
      ],
-     "id": "obj-31"
+     "id": "obj-32"
     }
    },
    {
     "box": {
      "maxclass": "live.text",
      "mode": 1,
-     "text": "BY NAME",
-     "texton": "BY NAME",
+     "text": "ANY SAMPLE",
+     "texton": "ANY SAMPLE",
      "numinlets": 1,
      "numoutlets": 2,
      "outlettype": [
@@ -776,8 +805,8 @@
       ""
      ],
      "patching_rect": [
-      1210,
-      140,
+      20,
+      180,
       44,
       18
      ],
@@ -788,15 +817,15 @@
       90.0,
       16.0
      ],
-     "varname": "by_name",
+     "varname": "any_sample",
      "parameter_enable": 1,
-     "annotation": "On: a pad only gets samples whose name or folder says what it is (kick, BD, snare, hat, open, clap, rim, perc, tom, crash, ride ...). Off: any sample can land on any pad, for surprises.",
-     "annotation_name": "By Name",
+     "annotation": "Off (normal): a pad only gets samples whose name or folder says what it is (kick, BD, snare, hat, open, clap, rim, perc, tom, crash, ride ...). On: any sample can land on any pad, for surprises.",
+     "annotation_name": "Any Sample",
      "fontsize": 8.0,
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_longname": "By Name",
-       "parameter_shortname": "BY NAME",
+       "parameter_longname": "Any Sample",
+       "parameter_shortname": "ANY SAMPLE",
        "parameter_type": 2,
        "parameter_enum": [
         "off",
@@ -806,29 +835,29 @@
        "parameter_invisible": 1,
        "parameter_initial_enable": 1,
        "parameter_initial": [
-        1.0
+        0.0
        ]
       }
      },
-     "id": "obj-32"
+     "id": "obj-33"
     }
    },
    {
     "box": {
      "maxclass": "newobj",
-     "text": "prepend byname",
+     "text": "prepend anysample",
      "numinlets": 1,
      "numoutlets": 1,
      "outlettype": [
       ""
      ],
      "patching_rect": [
-      20,
+      190,
       180,
       120,
       22
      ],
-     "id": "obj-33"
+     "id": "obj-34"
     }
    },
    {
@@ -837,7 +866,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      190,
+      360,
       180,
       100,
       60
@@ -865,7 +894,7 @@
       0.27,
       1.0
      ],
-     "id": "obj-34"
+     "id": "obj-35"
     }
    },
    {
@@ -882,7 +911,7 @@
      ],
      "parameter_enable": 0,
      "patching_rect": [
-      360,
+      530,
       180,
       472.0,
       140.0
@@ -895,7 +924,7 @@
       140.0
      ],
      "varname": "view_pads",
-     "id": "obj-35"
+     "id": "obj-36"
     }
    },
    {
@@ -905,7 +934,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      530,
+      700,
       180,
       100,
       18
@@ -926,7 +955,7 @@
       1.0
      ],
      "varname": "status",
-     "id": "obj-36"
+     "id": "obj-37"
     }
    },
    {
@@ -942,7 +971,7 @@
       ""
      ],
      "patching_rect": [
-      700,
+      870,
       180,
       44,
       18
@@ -975,7 +1004,7 @@
      },
      "annotation": "Gives every pad that is not locked a random sample from your folder that fits it. The first time, a Drum Rack is added right after KISTJE. Press again for a new kit; locked pads stay.",
      "annotation_name": "2. MAKE KIT",
-     "id": "obj-37",
+     "id": "obj-38",
      "fontsize": 11.0
     }
    },
@@ -990,12 +1019,12 @@
       ""
      ],
      "patching_rect": [
-      870,
+      1040,
       180,
       120,
       22
      ],
-     "id": "obj-38"
+     "id": "obj-39"
     }
    },
    {
@@ -1008,12 +1037,12 @@
       "bang"
      ],
      "patching_rect": [
-      1040,
+      1210,
       180,
       120,
       22
      ],
-     "id": "obj-39"
+     "id": "obj-40"
     }
    },
    {
@@ -1026,12 +1055,12 @@
       ""
      ],
      "patching_rect": [
-      1210,
-      180,
+      20,
+      220,
       80,
       22
      ],
-     "id": "obj-40"
+     "id": "obj-41"
     }
    },
    {
@@ -1045,12 +1074,12 @@
       ""
      ],
      "patching_rect": [
-      20,
+      190,
       220,
       120,
       22
      ],
-     "id": "obj-41"
+     "id": "obj-42"
     }
    },
    {
@@ -1063,12 +1092,12 @@
       ""
      ],
      "patching_rect": [
-      190,
+      360,
       220,
       80,
       22
      ],
-     "id": "obj-42"
+     "id": "obj-43"
     }
    },
    {
@@ -1084,7 +1113,7 @@
       ""
      ],
      "patching_rect": [
-      360,
+      530,
       220,
       44,
       18
@@ -1117,7 +1146,7 @@
      },
      "annotation": "Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the Drum Rack again.",
      "annotation_name": "BACK",
-     "id": "obj-43"
+     "id": "obj-44"
     }
    },
    {
@@ -1131,12 +1160,12 @@
       ""
      ],
      "patching_rect": [
-      530,
+      700,
       220,
       120,
       22
      ],
-     "id": "obj-44"
+     "id": "obj-45"
     }
    },
    {
@@ -1149,12 +1178,12 @@
       "bang"
      ],
      "patching_rect": [
-      700,
+      870,
       220,
       120,
       22
      ],
-     "id": "obj-45"
+     "id": "obj-46"
     }
    },
    {
@@ -1167,12 +1196,12 @@
       ""
      ],
      "patching_rect": [
-      870,
+      1040,
       220,
       80,
       22
      ],
-     "id": "obj-46"
+     "id": "obj-47"
     }
    },
    {
@@ -1186,12 +1215,12 @@
       ""
      ],
      "patching_rect": [
-      1040,
+      1210,
       220,
       120,
       22
      ],
-     "id": "obj-47"
+     "id": "obj-48"
     }
    },
    {
@@ -1204,12 +1233,12 @@
       ""
      ],
      "patching_rect": [
-      1210,
-      220,
+      20,
+      260,
       80,
       22
      ],
-     "id": "obj-48"
+     "id": "obj-49"
     }
    },
    {
@@ -1219,7 +1248,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      20,
+      190,
       260,
       100,
       18
@@ -1240,7 +1269,7 @@
       1.0
      ],
      "varname": "hint_0",
-     "id": "obj-49"
+     "id": "obj-50"
     }
    },
    {
@@ -1250,7 +1279,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      190,
+      360,
       260,
       100,
       18
@@ -1271,7 +1300,7 @@
       1.0
      ],
      "varname": "hint_1",
-     "id": "obj-50"
+     "id": "obj-51"
     }
    },
    {
@@ -1281,7 +1310,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      360,
+      530,
       260,
       100,
       18
@@ -1302,7 +1331,7 @@
       1.0
      ],
      "varname": "hint_2",
-     "id": "obj-51"
+     "id": "obj-52"
     }
    },
    {
@@ -1312,7 +1341,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      530,
+      700,
       260,
       100,
       18
@@ -1333,7 +1362,7 @@
       1.0
      ],
      "varname": "hint_3",
-     "id": "obj-52"
+     "id": "obj-53"
     }
    },
    {
@@ -1343,7 +1372,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      700,
+      870,
       260,
       100,
       18
@@ -1364,7 +1393,7 @@
       1.0
      ],
      "varname": "hint_4",
-     "id": "obj-53"
+     "id": "obj-54"
     }
    }
   ],
@@ -1640,6 +1669,18 @@
       0
      ],
      "destination": [
+      "obj-25",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-25",
+      0
+     ],
+     "destination": [
       "obj-16",
       0
      ]
@@ -1652,19 +1693,7 @@
       3
      ],
      "destination": [
-      "obj-25",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
       "obj-26",
-      0
-     ],
-     "destination": [
-      "obj-27",
       0
      ]
     }
@@ -1700,7 +1729,7 @@
       0
      ],
      "destination": [
-      "obj-26",
+      "obj-30",
       0
      ]
     }
@@ -1708,11 +1737,11 @@
    {
     "patchline": {
      "source": [
-      "obj-26",
+      "obj-30",
       0
      ],
      "destination": [
-      "obj-30",
+      "obj-27",
       0
      ]
     }
@@ -1720,23 +1749,23 @@
    {
     "patchline": {
      "source": [
-      "obj-30",
+      "obj-27",
+      0
+     ],
+     "destination": [
+      "obj-31",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-31",
       1
      ],
      "destination": [
-      "obj-31",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-31",
-      0
-     ],
-     "destination": [
-      "obj-3",
+      "obj-32",
       0
      ]
     }
@@ -1748,7 +1777,7 @@
       0
      ],
      "destination": [
-      "obj-33",
+      "obj-3",
       0
      ]
     }
@@ -1757,6 +1786,18 @@
     "patchline": {
      "source": [
       "obj-33",
+      0
+     ],
+     "destination": [
+      "obj-34",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-34",
       0
      ],
      "destination": [
@@ -1772,7 +1813,7 @@
       1
      ],
      "destination": [
-      "obj-32",
+      "obj-33",
       0
      ]
     }
@@ -1782,30 +1823,6 @@
      "source": [
       "obj-3",
       0
-     ],
-     "destination": [
-      "obj-35",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-35",
-      0
-     ],
-     "destination": [
-      "obj-3",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-3",
-      1
      ],
      "destination": [
       "obj-36",
@@ -1816,79 +1833,7 @@
    {
     "patchline": {
      "source": [
-      "obj-37",
-      0
-     ],
-     "destination": [
-      "obj-38",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-38",
-      0
-     ],
-     "destination": [
-      "obj-39",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-39",
-      0
-     ],
-     "destination": [
-      "obj-40",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-40",
-      0
-     ],
-     "destination": [
-      "obj-37",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-37",
-      0
-     ],
-     "destination": [
-      "obj-41",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-41",
-      1
-     ],
-     "destination": [
-      "obj-42",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-42",
+      "obj-36",
       0
      ],
      "destination": [
@@ -1900,70 +1845,154 @@
    {
     "patchline": {
      "source": [
-      "obj-43",
-      0
-     ],
-     "destination": [
-      "obj-44",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-44",
-      0
-     ],
-     "destination": [
-      "obj-45",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-45",
-      0
-     ],
-     "destination": [
-      "obj-46",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-46",
-      0
-     ],
-     "destination": [
-      "obj-43",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-43",
-      0
-     ],
-     "destination": [
-      "obj-47",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-47",
+      "obj-3",
       1
      ],
      "destination": [
+      "obj-37",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-38",
+      0
+     ],
+     "destination": [
+      "obj-39",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-39",
+      0
+     ],
+     "destination": [
+      "obj-40",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-40",
+      0
+     ],
+     "destination": [
+      "obj-41",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-41",
+      0
+     ],
+     "destination": [
+      "obj-38",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-38",
+      0
+     ],
+     "destination": [
+      "obj-42",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-42",
+      1
+     ],
+     "destination": [
+      "obj-43",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-43",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-44",
+      0
+     ],
+     "destination": [
+      "obj-45",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-45",
+      0
+     ],
+     "destination": [
+      "obj-46",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-46",
+      0
+     ],
+     "destination": [
+      "obj-47",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-47",
+      0
+     ],
+     "destination": [
+      "obj-44",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-44",
+      0
+     ],
+     "destination": [
       "obj-48",
       0
      ]
@@ -1973,6 +2002,18 @@
     "patchline": {
      "source": [
       "obj-48",
+      1
+     ],
+     "destination": [
+      "obj-49",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-49",
       0
      ],
      "destination": [
@@ -1993,22 +2034,27 @@
     "CHOOSE FOLDER",
     0
    ],
-   "obj-26": [
+   "obj-24": [
+    "Sample Drop",
+    "Drop",
+    0
+   ],
+   "obj-27": [
     "Btn Up",
     "UP",
     0
    ],
-   "obj-32": [
-    "By Name",
-    "BY NAME",
+   "obj-33": [
+    "Any Sample",
+    "ANY SAMPLE",
     0
    ],
-   "obj-37": [
+   "obj-38": [
     "Btn Make Kit",
     "MAKE KIT",
     0
    ],
-   "obj-43": [
+   "obj-44": [
     "Btn Back",
     "BACK",
     0
@@ -2020,7 +2066,7 @@
      "parameters": [
       "Btn Make Kit",
       "Btn Back",
-      "By Name",
+      "Any Sample",
       "-",
       "-",
       "-",

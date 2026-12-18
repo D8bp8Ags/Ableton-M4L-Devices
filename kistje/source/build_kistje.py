@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.1"
+VERSION = "v1.0.2"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -193,24 +193,30 @@ choose_b = button("CHOOSE FOLDER", [4.0, 43.0, 90.0, 17.0], "btn_choose",
 dlg = obj("opendialog fold", 1, 2, ["", "bang"])
 on_press(choose_b, dlg, "bang")
 connect(dlg, 0, pfold, 0)
+# live.drop only works in Live as a parameter (type 4 = file), like in Ableton's own devices
 drop = add({"maxclass": "live.drop", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""],
-            "parameter_enable": 0, "patching_rect": prect(90, 34), "presentation": 1,
+            "parameter_enable": 1, "decodemode": 1,
+            "saved_attribute_attributes": {"valueof": {"parameter_longname": "Sample Drop", "parameter_shortname": "Drop",
+                                                       "parameter_type": 4, "parameter_invisible": 1, "parameter_modmode": 0}}, "patching_rect": prect(90, 34), "presentation": 1,
             "presentation_rect": [4.0, 63.0, 90.0, 30.0], "varname": "drop",
             "legend": "or drop ONE sample", "fontsize": 8.0,
             "annotation": "Drop one sample from Live's browser or Finder here: KISTJE uses all samples in the folder it is in. "
                           "(Live does not let devices take a dropped folder.) Then press UP to use the folder above it.",
             "annotation_name": "Drop samples"})
-connect(drop, 0, pfold, 0)
+paramdict[drop] = ["Sample Drop", "Drop", 0]
+dconf = obj("conformpath max boot", 1, 2, ["", "int"])     # the dropped path, in the form Max's Folder reads
+connect(drop, 0, dconf, 0)
+connect(dconf, 0, pfold, 0)
 fname = comment("no folder yet", [4.0, 96.0, 66.0, 34.0], var="folder_name", size=8.5, bold=False, color=TXT)
 connect(core, 3, fname, 0)
 up_b = button("UP", [70.0, 97.0, 24.0, 15.0], "btn_up",
               info="Use the folder one level higher, with all folders inside it. Handy after dropping a sample: drop a kick "
                    "from the Kicks folder, press UP, and the whole sample pack is used.")
 on_press(up_b, core, "up")
-bn = switch("BY NAME", [4.0, 132.0, 90.0, 16.0], "by_name", "By Name", 1,
-            "On: a pad only gets samples whose name or folder says what it is (kick, BD, snare, hat, open, clap, rim, "
-            "perc, tom, crash, ride ...). Off: any sample can land on any pad, for surprises.")
-pbn = obj("prepend byname", 1, 1)
+bn = switch("ANY SAMPLE", [4.0, 132.0, 90.0, 16.0], "any_sample", "Any Sample", 0,
+            "Off (normal): a pad only gets samples whose name or folder says what it is (kick, BD, snare, hat, open, clap, "
+            "rim, perc, tom, crash, ride ...). On: any sample can land on any pad, for surprises.")
+pbn = obj("prepend anysample", 1, 1)
 connect(bn, 0, pbn, 0)
 connect(pbn, 0, core, 0)
 connect(tdev, 1, bn, 0)
@@ -241,7 +247,7 @@ for n_, line_ in enumerate(["3. Click a pad to", "hear it. RND = an-", "other sa
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "By Name", "-", "-", "-", "-", "-"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Any Sample", "-", "-", "-", "-", "-"]}}
 params["inherited_shortname"] = 1
 
 WIDTH = 662.0

@@ -191,8 +191,8 @@ if (process.argv.includes("--test")) {
     assert.strictEqual(kitDevs().length, 2);
     assert.ok(/already has an instrument/.test(lastOf(1)[2]));
     set.tracks[0].devices.pop();
-    // BY NAME off: any sample may land anywhere, still only audio
-    core("byname", [0]); core("lock", [0]); core("make");
+    // ANY SAMPLE on: any sample may land anywhere, still only audio
+    core("anysample", [1]); core("lock", [0]); core("make");
     assert.ok(rack().chains.every((c) => !/readme/.test(c.devices[0].sample.file_path)));
     // dropping a sample uses its folder
     core("folder_in", [ROOTDIR + "/Kicks/Kick Room.wav"]); conform();

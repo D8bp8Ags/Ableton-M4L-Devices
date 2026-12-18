@@ -32,7 +32,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 
 The notes are the usual drum notes, so NACHTBUS MIDI (kick C1, closed hat F#1, open hat A#1) and most drum clips play the kit right away.
 
-**BY NAME** (on by default): a pad only takes samples whose file name or folder says what it is. The file name counts most: a file called "Kick ..." wins over any file that is only in a folder called "Kicks". When nothing in the folder fits a pad, any sample is used and the message line says so. Switch BY NAME off for surprises: any sample can land on any pad.
+Normally a pad only takes samples whose file name or folder says what it is. The file name counts most: a file called "Kick ..." wins over any file that is only in a folder called "Kicks". When nothing in the folder fits a pad, any sample is used and the message line says so. Switch **ANY SAMPLE** on for surprises: any sample can land on any pad.
 
 ## Good to know
 
@@ -54,6 +54,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.0.2**: dropping a sample works (the drop box is now set up the way Live needs it). BY NAME is now ANY SAMPLE (off = samples are picked by name, as before).
 - **v1.0.1**: dropping a folder does not work in Live (only files), so the box now says "drop ONE sample", and the new **UP** button moves to the folder above.
 - **v1.0.0**: first version. Folder or drop, MAKE KIT, eight pads with RND and LOCK, BY NAME, BACK.
 

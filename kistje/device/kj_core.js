@@ -7,8 +7,8 @@
 //                  not locked a random sample that fits it (a kick on KICK, a snare on SNARE, ...)
 //   per pad        click = hear it, RND = another sample for that pad only, LOCK = MAKE KIT leaves it alone
 //   BACK           undoes the last MAKE KIT or RND (the first MAKE KIT: the Drum Rack it made is removed again)
-//   BY NAME        on = a pad only takes samples whose name or folder says what it is ("kick", "BD", "Hats" ...);
-//                  off = any sample can land on any pad
+//   ANY SAMPLE     off (normal) = a pad only takes samples whose name or folder says what it is ("kick", "BD",
+//                  "Hats" ...); on = any sample can land on any pad
 //
 // Samples are loaded with the Live API: insert_device / insert_chain / in_note / Simpler replace_sample (Live 12.4+).
 // The folder, the pads and the locks are stored as one hidden Live parameter, so they are there when you open
@@ -197,7 +197,7 @@ function folderText() {
 }
 folderText.local = 1;
 
-// the samples that fit pad p (all samples when BY NAME is off, or when none fit)
+// the samples that fit pad p (all samples when ANY SAMPLE is on, or when none fit)
 function candidates(p) {
     var out = [], i, best = 0;
     if (byName) {
@@ -373,7 +373,7 @@ function ready_in() {
     show();
 }
 function data(sym) { restore(sym); }
-function byname(v) { byName = Number(v) ? 1 : 0; }
+function anysample(v) { byName = Number(v) ? 0 : 1; }
 
 // a folder was chosen, or a sample was dropped (Live only lets you drop files, not folders: KISTJE takes its folder)
 function folder_in() {
