@@ -321,10 +321,12 @@ if (process.argv.includes("--test")) {
     // MIX READY per pad: low end cut on all but the kick, tails cut to beats at the tempo (124 BPM)
     const prm = (dev, n) => dev.parameters.find((x) => x.name === n);
     const shownAs = (dev, n) => { const q = prm(dev, n); return q.show(q.value); };
-    assert.strictEqual(prm(chainOf(36).devices[0], "F On").value, 0, "kick keeps its low end");
+    assert.ok(parseFloat(shownAs(chainOf(36).devices[0], "Filter Freq")) <= 35, "kick only loses the rumble");
     const sn = chainOf(38).devices[0];
     assert.strictEqual(prm(sn, "F On").value, 1); assert.strictEqual(shownAs(sn, "Filter Type"), "Highpass");
-    assert.ok(Math.abs(parseFloat(shownAs(sn, "Filter Freq")) - 110) <= 2, "snare low cut " + shownAs(sn, "Filter Freq"));
+    assert.ok(Math.abs(parseFloat(shownAs(sn, "Filter Freq")) - 140) <= 3, "snare low cut " + shownAs(sn, "Filter Freq"));
+    const hh = chainOf(42).devices[0];
+    assert.ok(Math.abs(parseFloat(shownAs(hh, "Filter Freq")) - 1.75) <= 0.05, "hat low cut " + shownAs(hh, "Filter Freq"));
     const oh = chainOf(46).devices[0];
     if (/Long|Open/.test(oh.sample.file_path)) {        // 0.9 s long, 1 beat at 124 = 484 ms -> 53.8 %
         assert.ok(Math.abs(parseFloat(shownAs(oh, "End")) - 53.8) < 1, "open hat tail " + shownAs(oh, "End"));
@@ -365,7 +367,7 @@ if (process.argv.includes("--test")) {
     // every genre: a two-bar beat in its own groove
     const lastClip = () => set.tracks[0].clip_slots.filter((x) => x.clip).pop().clip;
     const at = (c, pitch) => c.notes.filter((n) => n.pitch === pitch).map((n) => Math.round(n.start_time * 8) / 8);   // lo-fi plays a little loose
-    for (let g = 1; g <= 7; g++) {
+    for (let g = 1; g <= 15; g++) {
         core("genre_in", [g]); core("beatclip");
         const c = lastClip();
         assert.strictEqual(c.length, 8, "two bars");

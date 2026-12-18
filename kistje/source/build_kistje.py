@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.4.2"
+VERSION = "v1.5.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -335,7 +335,8 @@ def menu(key, label, items, rect, initial, info, target):
 
 
 comment("GENRE", [820.0, 3.0, 100.0, 12.0], var="genre_head", size=8.5, color=DIM)
-menu("genre", "Genre", ["Any", "Techno", "House", "Hip hop", "Trap", "Dub techno", "Drum & bass", "Lo-fi"],
+menu("genre", "Genre", ["Any", "Techno", "House", "Hip hop", "Trap", "Dub techno", "Drum & bass", "Lo-fi",
+      "Tech house", "Melodic techno", "Melodic house", "Deep house", "Afro house", "Trance", "Indie dance", "Breaks"],
      [820.0, 16.0, 120.0, 15.0], 0,
      "What the kit is for. MAKE KIT and RND listen to the samples and pick the ones that suit it (the kind of kick, "
      "bright or dark hats). With MIX READY each pad rings for a set number of beats at your tempo and loses the low "

@@ -346,7 +346,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.4.2",
+     "text": "v1.5.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2098,9 +2098,17 @@
         "Trap",
         "Dub techno",
         "Drum & bass",
-        "Lo-fi"
+        "Lo-fi",
+        "Tech house",
+        "Melodic techno",
+        "Melodic house",
+        "Deep house",
+        "Afro house",
+        "Trance",
+        "Indie dance",
+        "Breaks"
        ],
-       "parameter_mmax": 7.0,
+       "parameter_mmax": 15.0,
        "parameter_initial_enable": 1,
        "parameter_initial": [
         0.0

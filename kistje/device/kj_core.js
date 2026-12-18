@@ -624,25 +624,40 @@ function keyRoot() {
 }
 keyRoot.local = 1;
 // ------------------------------------------------------------------ GENRE
-// Every number here is a rule of thumb from mixing drums: the kick and snare carry the beat and are the loudest,
-// hats and percussion sit well below them; everything but the kick loses its low rumble (so the kick has room);
-// tails are cut to a number of beats, so at any tempo a sound is gone before it smears into the next hit.
-var GENRES = ["ANY", "TECHNO", "HOUSE", "HIP HOP", "TRAP", "DUB TECHNO", "DRUM & BASS", "LO-FI"];
+// The numbers come from mixing practice and from reading about a thousand professionally made Live projects
+// (techno, house, trance ... course and sound pack projects): which pads have their low end cut and from where,
+// how long each sound rings, the tempo and the grooves. Kick and snare carry the beat and are the loudest, hats and
+// percussion sit below them; tails are counted in beats, so at any tempo a sound is gone before the next hit.
+var GENRES = ["ANY", "TECHNO", "HOUSE", "HIP HOP", "TRAP", "DUB TECHNO", "DRUM & BASS", "LO-FI",
+              "TECH HOUSE", "MELODIC TECHNO", "MELODIC HOUSE", "DEEP HOUSE", "AFRO HOUSE", "TRANCE", "INDIE DANCE", "BREAKS"];
 //            pads:      KICK  RIM  SNARE CLAP CLHAT PERC OPHAT CYM
 var LEVEL =             [0,    -7,  -2,   -3,  -9,   -7,  -9,   -11];   // dB below the kick
-var HIPASS =            [0,    180, 110,  160, 330,  140, 280,  380];   // Hz, low end cut (0 = none)
+// low cut in Hz, the middle of what the projects use (EQ Eight low cuts on each kind of drum): hats are cut
+// high (2-3 kHz), claps around 300 Hz, snares 200 Hz; the kick only loses the rumble under 30 Hz
+var HIPASS =            [30,   420, 200,  330, 2500, 500, 900,  1500];
 var ZCR =               [0,    3000, 6000, 7000, 14000, 2500, 12000, 10000];  // how bright each pad usually is
+// how long each pad rings in the projects, in beats at their tempo (kick ~350 ms, hat ~220 ms, open hat ~420 ms,
+// cymbal ~1.2 s at 125 BPM)
+var TAIL44 = [0.75, 0.45, 0.85, 0.85, 0.45, 0.7, 0.85, 2.5];
 var GEN = [
     // ks = KIT SOUND it suggests, sw = swing (0.5 = straight), tail = beats each pad may ring, hp = low cut x,
     // kf0 / klen = the kick it likes (pitch in Hz, length in s), br = brighter (>1) or darker (<1) than usual
-    { ks: 1, sw: 0.50, tail: [1, 0.5, 1, 1, 0.5, 1, 1, 4],            hp: 1.0, kf0: 0,  klen: 0,    br: 1.0 },
-    { ks: 2, sw: 0.50, tail: [0.75, 0.5, 0.75, 0.75, 0.25, 0.5, 0.75, 3], hp: 1.1, kf0: 50, klen: 0.45, br: 1.1 },
-    { ks: 1, sw: 0.56, tail: [0.75, 0.5, 0.75, 0.75, 0.25, 0.5, 0.5, 3],  hp: 1.0, kf0: 55, klen: 0.35, br: 1.0 },
-    { ks: 3, sw: 0.60, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 4],        hp: 0.8, kf0: 58, klen: 0.5,  br: 0.75 },
-    { ks: 2, sw: 0.50, tail: [2, 0.5, 0.75, 0.75, 0.25, 0.5, 0.75, 3], hp: 1.2, kf0: 45, klen: 1.2,  br: 1.2 },
-    { ks: 3, sw: 0.53, tail: [1, 0.75, 1.5, 1.5, 0.25, 1, 1, 4],      hp: 0.9, kf0: 48, klen: 0.5,  br: 0.7 },
-    { ks: 2, sw: 0.50, tail: [0.5, 0.25, 0.75, 0.5, 0.25, 0.5, 0.5, 3], hp: 1.2, kf0: 60, klen: 0.3,  br: 1.2 },
-    { ks: 3, sw: 0.64, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 3],        hp: 0.7, kf0: 55, klen: 0.4,  br: 0.6 }
+    { ks: 1, sw: 0.50, tail: [1, 0.5, 1, 1, 0.5, 1, 1, 4],            hp: 0.7, kf0: 0,  klen: 0,    br: 1.0 },  // any
+    { ks: 2, sw: 0.51, tail: TAIL44,                                  hp: 1.0, kf0: 50, klen: 0.45, br: 1.1 },  // techno
+    { ks: 1, sw: 0.57, tail: TAIL44,                                  hp: 1.0, kf0: 55, klen: 0.35, br: 1.0 },  // house
+    { ks: 3, sw: 0.60, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 4],        hp: 0.5, kf0: 58, klen: 0.5,  br: 0.75 }, // hip hop
+    { ks: 2, sw: 0.50, tail: [2, 0.5, 0.75, 0.75, 0.25, 0.5, 0.75, 3], hp: 0.6, kf0: 45, klen: 1.2,  br: 1.2 }, // trap
+    { ks: 3, sw: 0.53, tail: [1, 0.75, 1.5, 1.5, 0.25, 1, 1, 4],      hp: 0.6, kf0: 48, klen: 0.5,  br: 0.7 },  // dub techno
+    { ks: 2, sw: 0.50, tail: [0.5, 0.25, 0.75, 0.5, 0.25, 0.5, 0.5, 3], hp: 0.8, kf0: 60, klen: 0.3,  br: 1.2 }, // drum & bass
+    { ks: 3, sw: 0.64, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 3],        hp: 0.4, kf0: 55, klen: 0.4,  br: 0.6 },  // lo-fi
+    { ks: 2, sw: 0.56, tail: TAIL44,                                  hp: 1.0, kf0: 52, klen: 0.35, br: 1.0 },  // tech house
+    { ks: 2, sw: 0.50, tail: [0.75, 0.45, 0.9, 0.9, 0.35, 0.7, 0.9, 2.5], hp: 1.0, kf0: 48, klen: 0.45, br: 0.95 }, // melodic techno
+    { ks: 1, sw: 0.53, tail: TAIL44,                                  hp: 1.0, kf0: 52, klen: 0.35, br: 0.95 }, // melodic house
+    { ks: 3, sw: 0.56, tail: [0.75, 0.5, 0.9, 0.9, 0.5, 0.75, 0.9, 2.5], hp: 0.9, kf0: 55, klen: 0.35, br: 0.85 }, // deep house
+    { ks: 1, sw: 0.55, tail: [0.75, 0.5, 0.85, 0.85, 0.45, 0.8, 0.85, 2.5], hp: 1.0, kf0: 55, klen: 0.35, br: 0.95 }, // afro house
+    { ks: 2, sw: 0.50, tail: [0.85, 0.45, 0.85, 0.85, 0.4, 0.7, 0.85, 2.5], hp: 1.0, kf0: 50, klen: 0.4, br: 1.1 }, // trance
+    { ks: 3, sw: 0.52, tail: TAIL44,                                  hp: 1.0, kf0: 55, klen: 0.3,  br: 0.9 },  // indie dance
+    { ks: 2, sw: 0.53, tail: [0.6, 0.45, 0.85, 0.85, 0.4, 0.6, 0.8, 2.5], hp: 0.9, kf0: 58, klen: 0.3, br: 1.0 } // breaks
 ];
 var genre = 0, genreSeen = 0;
 // how well a sample fits pad p in this genre (0 = perfect, higher = worse)
@@ -806,8 +821,8 @@ function bus(ks, a) {
             [/^dry\/wet$/i, { x: 1 }]] };
     };
     switch (ks) {
-        case 1: return [glue(-6 - 10 * a, /^2/, /^10/, 1 + 3 * a)];
-        case 2: return [buss(0.1 + 0.3 * a, /soft/i, 14000, 0.15 + 0.3 * a, 0.5 + 0.35 * a), glue(-8 - 10 * a, /^4/, /^30/, 2 + 3 * a)];
+        case 1: return [glue(-8 - 10 * a, /^2/, /^10/, 1.5 + 2 * a)];
+        case 2: return [buss(0.1 + 0.3 * a, /soft/i, 14000, 0.15 + 0.3 * a, 0.5 + 0.35 * a), glue(-10 - 10 * a, /^4/, /^30/, 1.5 + 2 * a)];
         case 3: return [buss(0.25 + 0.4 * a, /medium|hard/i, 9000 - 4000 * a, 0.1 + 0.2 * a, 0.45),
                         { ins: "Saturator", cls: "Saturator", label: "Dust", sets: [
                             [/^type$/i, { item: /analog|warm/i }], [/^drive$/i, { show: 3 + 9 * a }],
@@ -935,22 +950,24 @@ var BEATS = [
     { sw: 0.50, clap: 0.6, bpm: [0, 0], v: [
         { k: "x---o---x---o---x---o---x---o---", b: "----x-------x-------x-------x---", ch: "--o---o---o---o---o---o---o---o-",
           oh: "--------------?---------------o-", rim: "", pc: "-----------?-----------------?--", cy: "" }] },
-    // TECHNO: four to the floor, clap on 2 and 4 (or none), offbeat open hat, 16th closed hats, syncopated rim/perc
-    { sw: 0.52, clap: 0.8, bpm: [125, 140], v: [
-        { k: "x---x---x---x---x---x---x---x---", b: "----o-------o-------o-------o---", ch: "gg-ggg-ggg-ggg-ggg-ggg-ggg-ggg-g",
-          oh: "--o---o---o---o---o---o---o---o-", rim: "---g--g----g-------g--g----g--g-", pc: "", cy: "" },
-        { k: "x---x---x---x---x---x---x---x-g-", b: "", ch: "g-o-g-o-g-o-g-o-g-o-g-o-g-o-g-o-",
-          oh: "--o---o---o---o---o---o---o---o-", rim: "------g---g--g--------g---g--g-g", pc: "---o-------o-------o-------o----", cy: "" },
+    // TECHNO (projects: 130-146, mostly 139): kick on every beat, clap on 4 (and often 2), offbeat open hat and
+    // ride, a 16th hat layer, percussion off the beat
+    { sw: 0.51, clap: 0.85, bpm: [130, 146], v: [
+        { k: "x---x---x---x---x---x---x---x-?-", b: "----?-------x-------?-------x---", ch: "gg-ggg-ggg-ggg-ggg-ggg-ggg-ggg-g",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "--------o-o-o-o---------o-o-o-o-", cy: "" },
         { k: "x---x---x---x---x---x---x---x---", b: "----o-------o-------o-------o---", ch: "",
-          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "g--g--g---g--g--g--g--g---g--g-g", cy: "--o---o---o---o---o---o---o---o-" }] },
-    // HOUSE: four to the floor, clap on 2 and 4, open hat on every offbeat, swung 16th hats / shaker, congas
+          oh: "--o---o---o---o---o---o---o---o-", rim: "------g---g--g--------g---g--g--", pc: "", cy: "--o---o---o---o---o---o---o---o-" },
+        { k: "x---x---x---x---x---x---x---x---", b: "------------x---------------x---", ch: "--o---o---o---o---o---o---o---o-",
+          oh: "", rim: "", pc: "o-oo--oo-o-o--oo--------o-o-o-o-", cy: "" }] },
+    // HOUSE (classic house projects: 122-135, the groove "Swing 16ths 57"): kick on every beat, clap on 2 and 4,
+    // open hat on every offbeat, a few soft hats, shaker or congas
     { sw: 0.57, clap: 1.0, bpm: [120, 128], v: [
+        { k: "x---x---x---x---x---x---x---x-o-", b: "----x-------x-------x-------x---", ch: "--o---o--gog--o---o---o--gog--o-",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "o-o-----o-o-----o-o-----o-o-----", cy: "" },
         { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-",
-          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "gogggogggogggogggogggogggogggogg", cy: "" },
-        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "",
-          oh: "--o---o---o---o---o---o---o---o-", rim: "-------g-------------g---g------", pc: "---o--o---o--o-----o--o---o--o-g", cy: "" },
-        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x--g", ch: "-gg--gg--gg--gg--gg--gg--gg--gg-",
-          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "", cy: "" }] },
+          oh: "--o---o---o---o---o---o---o---o-", rim: "-------g-------------g---g------", pc: "gogggogggogggogggogggogggogggogg", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x--g", ch: "",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "---o--o---o--o-----o--o---o--o-g", cy: "--o---o---o---o---o---o---o---o-" }] },
     // HIP HOP (boom bap): kick on 1 and the "and" of 3, snare on 2 and 4, swung 8th hats, a ghost snare
     { sw: 0.60, clap: 0.2, bpm: [85, 95], v: [
         { k: "x------o--x-----x-o-----x-o-----", b: "----x-------x-------x-------x--g", ch: "o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-",
@@ -988,7 +1005,68 @@ var BEATS = [
         { k: "x------o--x-----x-o-----x---o---", b: "----x-------x--g----x-------x---", ch: "o-googgoo-googgoo-googgoo-googgo",
           oh: "------------------------------o-", rim: "", pc: "g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-", cy: "" },
         { k: "x-------x-o-----x--o------o-----", b: "----x-------x-------x--g----x---", ch: "o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-",
-          oh: "--------------o-----------------", rim: "-------g---------------g--------", pc: "", cy: "" }] }
+          oh: "--------------o-----------------", rim: "-------g---------------g--------", pc: "", cy: "" }] },
+    // TECH HOUSE (projects: 122-132, mostly 128; grooves "NY Cut 16ths", "Disco Live Feel"): kick on every beat
+    // (now and then an extra one), clap on 2 and 4, open hat on the offbeat, busy 16th hats, short percussion hits
+    { sw: 0.56, clap: 1.0, bpm: [124, 130], v: [
+        { k: "x---x---x---x---x---x---x---x-o-", b: "----x-------x-------x-------x---", ch: "gg-ggg-ggg-ggg-ggg-ggg-ggg-ggg-g",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "----------o-o-------------o---o-", cy: "" },
+        { k: "x---x---x---x---x---x---x-o-x---", b: "----x-------x-------x-------x---", ch: "o-ogo-ogo-ogo-ogo-ogo-ogo-ogo-og",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "-oo-------o--o---oo-------o--o--", pc: "", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "--o---o---o---o---o---o---o---o-", cy: "--o---o---o---o---o---o---o---o-" }] },
+    // MELODIC TECHNO (projects: 115-134, mostly 126): kick on every beat, clap mostly on 4 only, open hat on every
+    // offbeat, 16th hats with the offbeat loudest, a ride, rimshots off the beat
+    { sw: 0.50, clap: 0.9, bpm: [120, 130], v: [
+        { k: "x---x---x---x---x---x---x---x---", b: "------------x---------------x---", ch: "ogxoogxoogxoogxoogxoogxoogxoogxo",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "------g---g--g--------g---g--g--", pc: "", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----o-------x-------o-------x---", ch: "--o---o---o---o---o---o---o---o-",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "--------------o---------------o-", cy: "--o---o---o---o---o---o---o---o-" },
+        { k: "x---x---x---x---x---x---x---x---", b: "------------x---------------xooo", ch: "oooooooooooooooooooooooooooooooo",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "--o---o---o---o---o---o---o---o-", cy: "" }] },
+    // MELODIC HOUSE (projects: 116-134, mostly 124): kick on every beat, clap on 2 and 4, offbeat hats and ride,
+    // rimshot on 2 and 4, sparse percussion
+    { sw: 0.53, clap: 1.0, bpm: [118, 126], v: [
+        { k: "x---x---x---x---x---x---x---x-o-", b: "----x-------x-------x-------x---", ch: "--o---o---o---o---o---o---o---o-",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "-------o--o---o--------o--o---o-", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "oooooooooooooooooooooooooooooooo",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "----o-------o-------o-------o--o", pc: "", cy: "--o---o---o---o---o---o---o---o-" },
+        { k: "x---x---x---x---x-x-x---x---x---", b: "----x-------x-------x-------x---", ch: "--oo--oo--oo--oo--oo--oo--oo--oo",
+          oh: "", rim: "", pc: "--------------o-----------o---o-", cy: "" }] },
+    // DEEP HOUSE (projects: 110-125, mostly 120): kick on every beat, clap on 2 and 4, soft-loud 16th hats, offbeat
+    // open hat, rimshot on 2 and 4
+    { sw: 0.56, clap: 1.0, bpm: [116, 124], v: [
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "g-o-g-o-g-o-g-o-g-o-g-o-g-o-g-o-",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "o---o---o---o---o---o---o---o---", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "------------x---------------x---", ch: "og-oog-oog-oog-oog-oog-oog-oog-o",
+          oh: "--o---o---oo--o---o---o---oo--o-", rim: "----o-------o-------o-------o---", pc: "", cy: "" }] },
+    // AFRO HOUSE (projects: 120-122): kick on every beat, claps and rims that skip around the beat, the
+    // three-against-two percussion, 16th hats
+    { sw: 0.55, clap: 0.7, bpm: [118, 124], v: [
+        { k: "x---x---x---x---x---x---x---x---", b: "o-o--o-o-o--o-o-o-o--o-o-o--o-o-", ch: "gggggggggggggggggggggggggggggggg",
+          oh: "", rim: "---o------o-o------o------o-o---", pc: "---o--o---o--------o--o---o-----", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----o-------o-------o-------o---", ch: "--o---o---o---o---o---o---o---o-",
+          oh: "o-o--o-o-o--o---o-o--o-o-o--o---", rim: "", pc: "---o--o---o-----o--o--o---o--o--", cy: "--o---o---o---o---o---o---o---o-" }] },
+    // TRANCE (projects: mostly 136-140): kick on every beat, clap on 2 and 4, 16th hats, offbeat open hat and ride
+    { sw: 0.50, clap: 1.0, bpm: [132, 140], v: [
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "gogggogggogggogggogggogggogggogg",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "---o-------o-------o-------o----", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "", cy: "--o---o---o---o---o---o---o---o-" }] },
+    // INDIE DANCE (projects: 123-130, mostly 126): kick on every beat, clap on 2 and 4, offbeat hats with a soft
+    // 16th before the beat, an offbeat open hat now and then, percussion in pairs
+    { sw: 0.52, clap: 1.0, bpm: [120, 128], v: [
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x-oo", ch: "?-og?-og?-og?-og?-og?-og?-og?-og",
+          oh: "----------o---------------o-----", rim: "", pc: "--oo--oo--oo--oo--oo--oo--oo--oo", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "--o---o---o---o---o---o---o---o-",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "--o----o-o-o--o---o----o-o-o--o-", cy: "" }] },
+    // BREAKS (projects: 120-130): broken kick (1, a little before 3, after 3), snare on 2 and 4 with ghost notes,
+    // busy hats, rimshot ghosts
+    { sw: 0.53, clap: 0.1, bpm: [125, 135], v: [
+        { k: "x------o--o-----x------o--o---o-", b: "----x--g-g--x--g----x--g-g--x---", ch: "oooooooooooooooooooooooooooooooo",
+          oh: "--------------o---------------o-", rim: "-g-----g--g------g-----g--g-----", pc: "", cy: "" },
+        { k: "x-----o---o-----x---------o--o--", b: "----x-------x-------x------gx-g-", ch: "--o---o---o---o---o---o---o---o-",
+          oh: "", rim: "", pc: "-------------o-o-------------oo-", cy: "" }] }
 ];
 // a two-bar clip in the next empty slot of KISTJE's track, played in the genre (swing, soft and loud hits);
 // returns its name
