@@ -14,9 +14,9 @@ var V = { t: 0, left: 0, st: 8, tail: 0, pos: 0, tot: 4, flash: 0, amt: [70, 40,
           len: 2, tails: 1, link: 0, bus: 0, slot: -1, heard: 0 };
 var used = 0;
 
-function show(t, left, st, tail, pos, tot, flash, a0, a1, a2, a3, a4, a5, ftype, etime, len, tails, link, bus, slot, heard, ris, curve, dir, end, next) {
+function show(t, left, st, tail, pos, tot, flash, a0, a1, a2, a3, a4, a5, ftype, etime, len, tails, link, bus, slot, heard, ris, curve, dir, end, next, auto) {
     V.t = t; V.left = left; V.st = st; V.tail = tail; V.pos = pos; V.tot = tot; V.flash = flash;
-    V.amt = [a0, a1, a2, ris || 0, a3, a4, a5]; V.curve = curve || 0; V.dir = dir || 0; V.end = end || 0; V.next = next || 0; V.ftype = ftype; V.etime = etime; V.len = len; V.tails = tails;
+    V.amt = [a0, a1, a2, ris || 0, a3, a4, a5]; V.curve = curve || 0; V.dir = dir || 0; V.end = end || 0; V.next = next || 0; V.auto = auto || 0; V.ftype = ftype; V.etime = etime; V.len = len; V.tails = tails;
     V.link = link; V.bus = bus; V.slot = slot; V.heard = heard;
     if (t > 0.001 || (st & 1)) used = 1;
     hist.push(t); tailh.push(tail);
@@ -65,6 +65,7 @@ function paint() {
     else if (riding) { head = "DROP IN " + fmtLeft(V.left); hc = ORANGE; }
     else if (armed) { head = "DROP AT NEXT BAR"; hc = ORANGE; }
     else if (V.t > 0.005) { head = "TENSION"; hc = TXT; }
+    else if (V.auto && !stopped && V.tail <= 0.05) { head = "AUTO RIDE"; hc = DIM; }
     else if (V.tail > 0.05) { head = "TAIL"; hc = CYAN; }
     txt(head, 6, 14, 10, hc, true);
     txt(Math.round(V.t * 100) + "%", w - 6, 15, 13, V.t > 0.005 ? ORANGE : DIM, true, 1);
@@ -105,8 +106,8 @@ function paint() {
         for (i = 1; i < tot - 0.01 && i < 32; i++) { g.rectangle(gx + gw * (1 - i / tot), by, 1, 5); g.fill(); }
     }
     var CURV = ["EVEN", "LATE", "EARLY"];
-    txt((V.dir ? "DOWN " : "RIDE ") + (riding && !hold ? fmtLeft(V.tot) : (V.dir && V.len == 5 ? "4 BARS" : LENS[V.len])) + " - " + CURV[V.curve], gx, by + 15, 8, DIM, false);
-    txt(V.tails ? "TAILS ON" : "TAILS OFF", gx + gw, by + 15, 8, DIM, false, 1);
+    txt((V.dir ? "DOWN " : "RIDE ") + (riding && !hold ? fmtLeft(V.tot) : (V.dir && V.len == 5 ? "4 BARS" : LENS[V.len])) + (V.auto ? "" : " - " + CURV[V.curve]), gx, by + 15, 8, DIM, false);
+    txt((V.auto ? "AUTO EVERY " + [0, 8, 16, 32][V.auto] + " - " : "") + (V.tails ? "TAILS ON" : "TAILS OFF"), gx + gw, by + 15, 8, V.auto ? ORANGE : DIM, false, 1);
 
     // ---- effects: grey = how much TENSION can bring in, orange = in now
     var ey = by + 21, eh = 22, ew = (gw - 6 * 3) / 7;

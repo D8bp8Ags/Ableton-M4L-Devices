@@ -13,7 +13,7 @@ function run(opt) {
         bars(b, input, each) {
             const N = Math.round(b * SPBAR);
             for (let i = 0; i < N; i++) {
-                const p = playing ? n / SPBAR : env.hold;
+                const p = playing ? (opt.loop ? (n / SPBAR) % opt.loop : n / SPBAR) : env.hold;
                 const x = input ? input(n) : 0;
                 const in3 = opt.frozen64 ? 0 : (p / 64) % 1;
                 if (opt.songTime && playing && n % 1764 === 0) g.P.p_sbeat = Math.max(0, (n - 900) / SPBAR * 4);  // Live's song time, a bit late
@@ -185,6 +185,18 @@ for (const [end, what] of [[2, "gap"], [4, "tape"]]) {
     let en = 0, c = 0;
     e.bars(1, null, (o, p) => { if (p > 0.5) { en += o[0] * o[0]; c++; } });
     assert.ok(Math.sqrt(en / c) > 0.03, "riser sounds " + Math.sqrt(en / c));
+}
+
+// 13. AUTO RIDE every 8 bars with a 2-bar LENGTH: rides bars 6-8 by itself, also inside an 8-bar loop
+for (const loop of [0, 8]) {
+    const e = run({ loop });
+    e.g.P.p_auto = 1; e.g.P.p_lenidx = 1;
+    const drops = [], starts = [];
+    let d0 = 0, r0 = 0, k = 0;
+    e.bars(17, sine, (o, p) => { k++; if (o[5] !== d0) drops.push(k / SPBAR); d0 = o[5]; const r = o[4] & 1; if (r && !r0) starts.push(k / SPBAR); r0 = r; });
+    const near = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 0.001);
+    assert.ok(near(starts, [6, 14]), "auto starts (loop " + loop + "): " + starts);
+    assert.ok(near(drops, [8, 16]), "auto drops (loop " + loop + "): " + drops);
 }
 
 // 8. levels at full tension per effect (rough loudness check, input sine rms ~0.35)

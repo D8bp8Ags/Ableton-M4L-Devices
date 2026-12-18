@@ -22,7 +22,7 @@ var cnt = { ride: 0, drop: 0, dropnow: 0 };
 // state bits: 1 = riding, 2 = Hold, 4 = drop waits for the next bar, 8 = transport stopped
 var S = [0, 0, 8, 0, 0, 0, 4];
 var opt = { tens: 0, fil: 70, noi: 40, ech: 50, spa: 40, chp: 0, wid: 30, ftype: 0, etime: 2, len: 2, tails: 1,
-            ris: 0, curve: 0, dir: 0, end: 0, next: 0 };
+            ris: 0, curve: 0, dir: 0, end: 0, next: 0, auto: 0 };
 var link = 0, bus = 0, nbSlot = -1, nbTime = 0;
 var sentNext = 0, lastKey = "";
 var lastDrops = -1, prevT = 0, flashUntil = 0, dropLitUntil = 0, rideLit = -1, dropLit = -1;
@@ -112,7 +112,7 @@ function update() {
     // the display is only redrawn when something changed (nothing to draw while all is quiet)
     var v = [S[0], S[1], st, S[4], S[5], S[6], t < flashUntil ? 1 : 0,
              opt.fil, opt.noi, opt.ech, opt.spa, opt.chp, opt.wid, opt.ftype, opt.etime, opt.len, opt.tails,
-             link, bus, nbSlot, (t - nbTime < 6000) ? 1 : 0, opt.ris, opt.curve, opt.dir, opt.end, opt.next];
+             link, bus, nbSlot, (t - nbTime < 6000) ? 1 : 0, opt.ris, opt.curve, opt.dir, opt.end, opt.next, opt.auto];
     var quiet = S[0] < 0.0005 && S[4] < 0.001 && !(st & 1);
     var key = (quiet ? "q|" + st : S[5] + "|" + v.slice(1, 4).join(",")) + "|" + v.slice(6).join(",");
     if (key == lastKey) return;
