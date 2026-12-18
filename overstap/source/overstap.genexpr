@@ -21,6 +21,10 @@ Param p_sbeat(-1);     // song position in beats from Live (core script, LiveAPI
 Param p_ride(0);       // counters from the core script: a new value = the button was pressed
 Param p_drop(0);       // drop at the next bar
 Param p_dropnow(0);    // drop now
+Param a_ris(0);        // riser tone, 0-100
+Param p_curve(0);      // RIDE curve: 0 = even, 1 = late (slow, then steep), 2 = early (fast, then flat)
+Param p_dir(0);        // RIDE direction: 0 = up (build-up), 1 = down (from full to nothing)
+Param p_end(0);        // just before the drop: 0 = nothing, 1/2 = silence 1/2 or 1 beat, 3/4 = tape stop 1/2 or 1 beat
 
 History h_ppos(0);
 History h_pbeat(0);
@@ -28,6 +32,9 @@ History h_cbeat(0);
 History h_l2prev(0);
 History h_lconf(0);
 History h_lsb(-1);
+History h_down(0);
+History h_rph(0);
+History h_gap(1);
 History h_spb(0);
 History h_still(100000);
 History h_wasplay(0);
@@ -86,6 +93,8 @@ Delay ap0(3200);
 Delay ap1(3200);
 Delay ap2(3200);
 Delay ap3(3200);
+Delay tp_l(100000);
+Delay tp_r(100000);
 
 sr = samplerate;
 xl = in1;
@@ -142,8 +151,10 @@ evNow = (p_dropnow != h_ldropnow) ? 1 : 0;
 
 // new RIDE: it ends on the next multiple of its length in the song (a 4-bar RIDE ends on bar 5, 9, 13 ...)
 idx = floor(p_lenidx + 0.5);
-holdNew = (idx > 4.5) ? 1 : 0;
-lenB = pow(2, min(idx, 4));
+dirNow = (p_dir > 0.5) ? 1 : 0;
+holdNew = (idx > 4.5 && dirNow < 0.5) ? 1 : 0;
+idx2 = (idx > 4.5 && dirNow > 0.5) ? 2 : idx;   // Hold going down = a 4-bar fade
+lenB = pow(2, min(idx2, 4));
 inL = pos - lenB * floor(pos / lenB + 0.0000001);
 rem = lenB - inL;
 rem = rem + lenB * (rem < 0.25);       // less than a beat left: take the next one
@@ -166,7 +177,12 @@ holdN = evRide * holdNew + (1 - evRide) * h_hold;
 armN = (1 - evRide) * (1 - drop) * armA;
 rx = elN / max(totN, 0.001);
 rx = clamp(rx, 0, 1);
-rt = rideN * rx;
+downN = evRide * dirNow + (1 - evRide) * h_down;
+ci = floor(p_curve + 0.5);
+cxl = pow(rx, 2.2);
+cxe = 1 - (1 - rx) * (1 - rx);
+cx = (ci < 0.5) ? rx : ((ci < 1.5) ? cxl : cxe);
+rt = rideN * (downN * (1 - cx) + (1 - downN) * cx);
 
 // TENSION knob: smoothed. After a drop it is ignored until it is back at 0 (the core turns it down).
 kn = clamp(p_tens * 0.01, 0, 1);
@@ -268,7 +284,15 @@ ssend = sa * pow(ts, 1.5);
 sfb = 0.75 + 0.22 * tf * (0.5 + 0.5 * sa);
 sdamp = 0.35;
 ss = sr / 44100;
-sin1 = (fl + fr) * 0.5 * ssend + (nzl + nzr) * 0.25 * sa;
+// riser tone: a sweep from low to high
+ra = clamp(a_ris * 0.01, 0, 1);
+rf = 70 * pow(28, ts);
+rph = h_rph + rf / sr;
+rph = rph - floor(rph);
+ros = sin(6.2831853 * rph) + 0.35 * sin(12.5663706 * rph);
+rlev = ra * pow(ts, 1.5) * 0.12;
+rz = ros * rlev;
+sin1 = (fl + fr) * 0.5 * ssend + (nzl + nzr) * 0.25 * sa + rz * 0.5 * sa;
 cy0 = cb0.read(1116 * ss);
 cy1 = cb1.read(1188 * ss);
 cy2 = cb2.read(1277 * ss);
@@ -331,8 +355,8 @@ side = (dl - dr) * 0.5 * sideg;
 // TAILS off: echo and space are cut at the drop
 wgt = tails + (1 - tails) * min(1, ts * 20);
 wg = h_wg + (wgt - h_wg) * c3;
-pre1 = mid + side + (edl * 0.5 + spl * 0.55) * wg + nzl;
-pre2 = mid - side + (edr * 0.5 + spr * 0.55) * wg + nzr;
+pre1 = mid + side + (edl * 0.5 + spl * 0.55) * wg + nzl + rz;
+pre2 = mid - side + (edr * 0.5 + spr * 0.55) * wg + nzr + rz;
 // level keeper: while TENSION or a tail is in, the output is never louder than what comes in
 // (measured over 0.3 s). It only turns down, at most 9 dB, and does nothing at TENSION 0.
 lc = 1 - exp(-1 / (0.3 * sr));
@@ -344,12 +368,31 @@ act = min(1, max(ts, tailN) * 8);
 gtar = 1 - act * (1 - gk);
 lgc = 1 - exp(-1 / (0.05 * sr));
 lvgN = lv_g + (gtar - lv_g) * lgc;
-out1 = pre1 * lvgN;
-out2 = pre2 * lvgN;
+kp1 = pre1 * lvgN;
+kp2 = pre2 * lvgN;
+// just before the drop (build-ups only): silence, or a tape stop (the sound slows down to a halt)
+toDrop = rideN * (1 - holdN) * (totN - elN) + (1 - rideN * (1 - holdN)) * 99;
+toDrop = min(toDrop, armN * (1 - frac) + (1 - armN) * 99);
+ue = floor(p_end + 0.5);
+upmode = (1 - downN * rideN) * playing;
+gapw = (ue == 1) * 0.125 + (ue == 2) * 0.25;
+tapew = (ue == 3) * 0.125 + (ue == 4) * 0.25;
+ingap = (gapw > 0 && toDrop <= gapw && upmode > 0.5) ? 1 : 0;
+gg = h_gap + ((1 - ingap) - h_gap) * (1 - exp(-1 / (0.002 * sr)));
+tu = clamp(1 - toDrop / max(tapew, 0.001), 0, 1) * (tapew > 0) * upmode;
+tws = tapew * 4 * spb;
+tdl = clamp(tws * tu * tu * 0.5, 1, 99000);
+tp_l.write(kp1);
+tp_r.write(kp2);
+trl = tp_l.read(tdl);
+trr = tp_r.read(tdl);
+ton = (tu > 0) ? 1 : 0;
+out1 = (kp1 + (trl * (1 - tu * tu * 0.6) - kp1) * ton) * gg;
+out2 = (kp2 + (trr * (1 - tu * tu * 0.6) - kp2) * ton) * gg;
 // for the display (core script, via snapshot~)
 out3 = t;
 out4 = rideN * (totN - elN);
-out5 = rideN + 2 * holdN + 4 * armN + 8 * (1 - playing);
+out5 = rideN + 2 * holdN + 4 * armN + 8 * (1 - playing) + 16 * downN * rideN + 32 * ingap + 64 * ton;
 out6 = h_drops + drop;
 out7 = tailN;
 out8 = pos;
@@ -358,6 +401,9 @@ out9 = totN;
 // ---------------------------------------------------------------- remember for the next sample
 h_ppos = pos;
 h_pbeat = in4;
+h_down = downN;
+h_rph = rph;
+h_gap = gg;
 h_cbeat = cb;
 h_l2prev = in3;
 h_lconf = lconfN;

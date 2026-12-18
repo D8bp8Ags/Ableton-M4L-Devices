@@ -144,6 +144,49 @@ assert.ok(on > 0.005 && off < on * 0.05, "tails");
     assert.ok(last[2] > 0.05, "rides after play " + last[2]);
 }
 
+
+// 9. curves: halfway through a 2-bar RIDE, even = 50%, late = lower, early = higher
+for (const [c, lo, hi] of [[0, 0.49, 0.51], [1, 0.2, 0.23], [2, 0.74, 0.76]]) {
+    const e = run();
+    e.g.P.p_curve = c; e.g.P.p_lenidx = 1; e.g.P.p_ride = 1;
+    let mid;
+    e.bars(1, sine, (o) => { mid = o[2]; });
+    assert.ok(mid > lo && mid < hi, "curve " + c + " halfway: " + mid);
+}
+// 10. RIDE down: starts full, ends at 0 on the bar line, no Hold
+{
+    const e = run();
+    e.g.P.p_dir = 1; e.g.P.p_lenidx = 5; e.g.P.p_ride = 1;
+    const ts = [];
+    e.bars(4.1, sine, (o, p) => { if (Math.abs(p * 4 - Math.round(p * 4)) < 1e-5) ts.push([p, o[2], o[4]]); });
+    assert.ok(ts[0][1] > 0.99 && (ts[0][2] & 16), "down starts full");
+    const at2 = ts.find((x) => Math.abs(x[0] - 2) < 1e-3)[1];
+    assert.ok(Math.abs(at2 - 0.5) < 0.01, "down halfway at bar 2: " + at2);
+    assert.strictEqual(ts[ts.length - 1][1], 0, "down ends at 0 (Hold = 4 bars)");
+}
+// 11. silence 1 beat before the drop, tape stop 1 beat before the drop
+for (const [end, what] of [[2, "gap"], [4, "tape"]]) {
+    const e = run();
+    e.g.P.p_end = end; e.g.P.p_lenidx = 0; e.g.P.p_ride = 1;
+    let quietLast = 0, nLast = 0, louderEarlier = 0, nE = 0, diff = 0, flag = 0;
+    e.bars(1.2, sine, (o, p, x) => {
+        if (p > 0.8 && p < 0.99) { quietLast += o[0] * o[0]; nLast++; if (what === "tape") diff += Math.abs(o[0]); flag |= o[4]; }
+        if (p > 0.5 && p < 0.7) { louderEarlier += o[0] * o[0]; nE++; }
+    });
+    if (what === "gap") { assert.ok(quietLast / nLast < 1e-6, "silent in the last beat"); assert.ok(flag & 32); }
+    else { assert.ok(flag & 64, "tape stop on"); assert.ok(quietLast / nLast > 0.001, "tape stop still sounds"); }
+    assert.ok(louderEarlier / nE > 0.001);
+}
+// 12. riser: adds a tone that rises
+{
+    const e = run();
+    for (const a of ["a_fil", "a_noi", "a_ech", "a_spa", "a_chp", "a_wid"]) e.g.P[a] = 0;
+    e.g.P.a_ris = 100; e.g.P.p_tens = 100;
+    let en = 0, c = 0;
+    e.bars(1, null, (o, p) => { if (p > 0.5) { en += o[0] * o[0]; c++; } });
+    assert.ok(Math.sqrt(en / c) > 0.03, "riser sounds " + Math.sqrt(en / c));
+}
+
 // 8. levels at full tension per effect (rough loudness check, input sine rms ~0.35)
 for (const [k, amt] of [["a_fil", 100], ["a_noi", 100], ["a_ech", 100], ["a_spa", 100], ["a_chp", 100], ["a_wid", 100]]) {
     const e = run();
