@@ -1,6 +1,6 @@
 // KISTJE - display (jsui): the eight pads of the kit, in two rows of four.
-// Per pad: its name and note, the sample on it, and two small buttons: RND (another sample) and LOCK.
-// Click the top of a pad = hear it. Sends "hit <n>", "rnd <n>" or "lock <n>" to kj_core.js.
+// Per pad: its name and note, a heart (favourite), the sample on it, and two small buttons: RND and LOCK.
+// Click a pad = hear it. Sends "hit <n>", "rnd <n>", "lock <n>" or "heart <n>" to kj_core.js.
 // Drawing only: everything it shows comes from kj_core.js as "json <encoded text>".
 autowatch = 0;
 inlets = 1;
@@ -81,8 +81,19 @@ function cellRect(i, w, h) {
 cellRect.local = 1;
 function buttons(r) {
     var bw = (r[2] - 12) / 2, by = r[1] + r[3] - BH - 4;
-    return { rnd: [r[0] + 4, by, bw, BH], lock: [r[0] + 8 + bw, by, bw, BH] };
+    return { rnd: [r[0] + 4, by, bw, BH], lock: [r[0] + 8 + bw, by, bw, BH], heart: [r[0] + r[2] - 42, r[1] + 2, 16, 14] };
 }
+// a small heart: filled = favourite
+function paintHeart(r, on) {
+    var g = mgraphics, cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, s = 4.2;
+    g.move_to(cx, cy + s * 1.1);
+    g.curve_to(cx - s * 2.1, cy - s * 0.2, cx - s * 1.1, cy - s * 1.6, cx, cy - s * 0.55);
+    g.curve_to(cx + s * 1.1, cy - s * 1.6, cx + s * 2.1, cy - s * 0.2, cx, cy + s * 1.1);
+    g.close_path();
+    if (on) { col(ORANGE); g.fill(); }
+    else { col(DIM, 0.8); g.set_line_width(1); g.stroke(); }
+}
+paintHeart.local = 1;
 buttons.local = 1;
 
 function paint() {
@@ -103,8 +114,8 @@ function paintGuide(w, h) {
     g.fill();
     var steps = [
         ["1", "Pick your samples in the list", "(left): your User Library, Ableton's packs, or any folder you ADD. A whole pack works best"],
-        ["2", "Press MAKE KIT", "(right). A Drum Rack appears after KISTJE, with a sample on each pad"],
-        ["3", "Click a pad here to hear it", "RND = another sample for that pad. LOCK = keep it when you MAKE KIT again"]
+        ["2", "Press MAKE KIT", "(right). A Drum Rack appears after KISTJE, a sample on each pad, and a starter beat"],
+        ["3", "Click a pad here to hear it", "RND = another sample (ANY, SIMILAR or OTHER, right). LOCK = keep it. Heart = favourite"]
     ];
     var done = D.folder ? 1 : 0;
     var rh = (h - 8) / 3;
@@ -138,6 +149,7 @@ function paintPad(r, p, i) {
         txt("empty", x + 5, y + 26, 8.5, DIM);
     }
     var b = buttons(r);
+    if (p.s) paintHeart(b.heart, p.h);
     paintBtn(b.rnd, "RND", down === i && downPart === "rnd" ? 1 : 0, ORANGE);
     paintBtn(b.lock, "LOCK", p.l, BLUE);
     if (fresh.indexOf(i) >= 0) {
@@ -180,7 +192,7 @@ function onclick(x, y) {
         var r = cellRect(i, sz[0], sz[1]);
         if (!inside(x, y, r)) continue;
         var b = buttons(r);
-        downPart = inside(x, y, b.rnd) ? "rnd" : (inside(x, y, b.lock) ? "lock" : "hit");
+        downPart = inside(x, y, b.rnd) ? "rnd" : (inside(x, y, b.lock) ? "lock" : (inside(x, y, b.heart) && D.pads[i].s ? "heart" : "hit"));
         down = i;
         mgraphics.redraw();
         outlet(0, downPart, i);

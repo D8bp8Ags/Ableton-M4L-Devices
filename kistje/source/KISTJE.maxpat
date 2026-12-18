@@ -18,7 +18,7 @@
   "openrect": [
    0.0,
    0.0,
-   662.0,
+   816.0,
    169.0
   ],
   "bglocked": 0,
@@ -44,7 +44,7 @@
   "boxanimatetime": 500,
   "enablehscroll": 1,
   "enablevscroll": 1,
-  "devicewidth": 662.0,
+  "devicewidth": 816.0,
   "description": "KISTJE - a drum kit from a folder of samples",
   "digest": "",
   "tags": "",
@@ -345,7 +345,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.1.0",
+     "text": "v1.2.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1327,7 +1327,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "other sample for",
+     "text": "other sample. LOCK",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1358,7 +1358,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "that pad. LOCK =",
+     "text": "= keep it. Heart =",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1389,7 +1389,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "keep it.",
+     "text": "favourite.",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1415,6 +1415,633 @@
      ],
      "varname": "hint_4",
      "id": "obj-52"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "panel",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      700,
+      260,
+      100,
+      60
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      662.0,
+      1.0,
+      150.0,
+      165.0
+     ],
+     "background": 1,
+     "varname": "panel_kit",
+     "bgcolor": [
+      0.15,
+      0.15,
+      0.15,
+      1.0
+     ],
+     "border": 1,
+     "rounded": 6,
+     "bordercolor": [
+      0.27,
+      0.27,
+      0.27,
+      1.0
+     ],
+     "id": "obj-53"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "KIT",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      870,
+      260,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      666.0,
+      3.0,
+      60.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "kit_head",
+     "id": "obj-54"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.tab",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      1040,
+      260,
+      142.0,
+      16.0
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      666.0,
+      16.0,
+      142.0,
+      16.0
+     ],
+     "varname": "kit_abc",
+     "num_lines_presentation": 1,
+     "num_lines_patching": 1,
+     "fontsize": 8.0,
+     "annotation": "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. Switching loads the other kit, on the next beat while Live plays.",
+     "annotation_name": "Kit",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Kit",
+       "parameter_shortname": "Kit",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "A",
+        "B",
+        "C"
+       ],
+       "parameter_mmax": 2.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-55"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend kit",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      1210,
+      260,
+      120,
+      22
+     ],
+     "id": "obj-56"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "RND GIVES",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      20,
+      300,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      666.0,
+      35.0,
+      100.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "rnd_head",
+     "id": "obj-57"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.tab",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      190,
+      300,
+      142.0,
+      16.0
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      666.0,
+      48.0,
+      142.0,
+      16.0
+     ],
+     "varname": "rnd_mode",
+     "num_lines_presentation": 1,
+     "num_lines_patching": 1,
+     "fontsize": 8.0,
+     "annotation": "What RND (and MAKE KIT) gives a pad. ANY: a random sample that fits. SIMILAR: one that sounds close to the sample on the pad now. OTHER: one that sounds clearly different. KISTJE listens to the samples to know.",
+     "annotation_name": "Rnd Gives",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Rnd Gives",
+       "parameter_shortname": "Rnd Gives",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "ANY",
+        "SIMILAR",
+        "OTHER"
+       ],
+       "parameter_mmax": 2.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-58"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend rndmode",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      360,
+      300,
+      120,
+      22
+     ],
+     "id": "obj-59"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "SAMPLES FROM",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      530,
+      300,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      666.0,
+      67.0,
+      100.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "from_head",
+     "id": "obj-60"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.tab",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      700,
+      300,
+      142.0,
+      16.0
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      666.0,
+      80.0,
+      142.0,
+      16.0
+     ],
+     "varname": "from_src",
+     "num_lines_presentation": 1,
+     "num_lines_patching": 1,
+     "fontsize": 8.0,
+     "annotation": "FOLDER: the samples in the folder you picked in the list. HEARTS: only your favourites (the heart on a pad), from all folders and packs together.",
+     "annotation_name": "Samples From",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Samples From",
+       "parameter_shortname": "Samples From",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "FOLDER",
+        "HEARTS"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-61"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend source",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      870,
+      300,
+      120,
+      22
+     ],
+     "id": "obj-62"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "SOUND",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      1040,
+      300,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      666.0,
+      99.0,
+      100.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "sound_head",
+     "id": "obj-63"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.tab",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      1210,
+      300,
+      142.0,
+      16.0
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      666.0,
+      112.0,
+      142.0,
+      16.0
+     ],
+     "varname": "sound_mode",
+     "num_lines_presentation": 1,
+     "num_lines_patching": 1,
+     "fontsize": 8.0,
+     "annotation": "MIX READY: every pad about equally loud, the kick tuned to the key of your Set, and the open hat stops when the closed hat plays. AS IS: the samples as they are.",
+     "annotation_name": "Sound",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Sound",
+       "parameter_shortname": "Sound",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "AS IS",
+        "MIX READY"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        1.0
+       ]
+      }
+     },
+     "id": "obj-64"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend sound",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20,
+      340,
+      120,
+      22
+     ],
+     "id": "obj-65"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.text",
+     "mode": 1,
+     "text": "+ BEAT",
+     "texton": "+ BEAT",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "",
+      ""
+     ],
+     "patching_rect": [
+      190,
+      340,
+      44,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      666.0,
+      134.0,
+      142.0,
+      17.0
+     ],
+     "varname": "btn_beat",
+     "parameter_enable": 1,
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Btn + Beat",
+       "parameter_shortname": "+ BEAT",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "off",
+        "on"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_invisible": 2,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "annotation": "Makes a new one-bar starter beat for this kit in the next empty clip slot on this track and plays it. The first MAKE KIT makes one by itself.",
+     "annotation_name": "+ BEAT",
+     "id": "obj-66"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "sel 1",
+     "numinlets": 2,
+     "numoutlets": 2,
+     "outlettype": [
+      "bang",
+      ""
+     ],
+     "patching_rect": [
+      360,
+      340,
+      120,
+      22
+     ],
+     "id": "obj-67"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "delay 250",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      "bang"
+     ],
+     "patching_rect": [
+      530,
+      340,
+      120,
+      22
+     ],
+     "id": "obj-68"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "message",
+     "text": "set 0",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      700,
+      340,
+      80,
+      22
+     ],
+     "id": "obj-69"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "sel 0",
+     "numinlets": 2,
+     "numoutlets": 2,
+     "outlettype": [
+      "bang",
+      ""
+     ],
+     "patching_rect": [
+      870,
+      340,
+      120,
+      22
+     ],
+     "id": "obj-70"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "message",
+     "text": "beatclip",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      1040,
+      340,
+      80,
+      22
+     ],
+     "id": "obj-71"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "metro 4n @quantize 4n @active 1",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      "bang"
+     ],
+     "patching_rect": [
+      1210,
+      340,
+      120,
+      22
+     ],
+     "id": "obj-72"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "message",
+     "text": "beat",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20,
+      380,
+      80,
+      22
+     ],
+     "id": "obj-73"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "buffer~ kistje_ana",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "float",
+      "bang"
+     ],
+     "patching_rect": [
+      190,
+      380,
+      120,
+      22
+     ],
+     "id": "obj-74"
     }
    }
   ],
@@ -2030,6 +2657,258 @@
       0
      ]
     }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-55",
+      0
+     ],
+     "destination": [
+      "obj-56",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-56",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-55",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-58",
+      0
+     ],
+     "destination": [
+      "obj-59",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-59",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-58",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-61",
+      0
+     ],
+     "destination": [
+      "obj-62",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-62",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-61",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-64",
+      0
+     ],
+     "destination": [
+      "obj-65",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-65",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-64",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-66",
+      0
+     ],
+     "destination": [
+      "obj-67",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-67",
+      0
+     ],
+     "destination": [
+      "obj-68",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-68",
+      0
+     ],
+     "destination": [
+      "obj-69",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-69",
+      0
+     ],
+     "destination": [
+      "obj-66",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-66",
+      0
+     ],
+     "destination": [
+      "obj-70",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-70",
+      1
+     ],
+     "destination": [
+      "obj-71",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-71",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-72",
+      0
+     ],
+     "destination": [
+      "obj-73",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-73",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
    }
   ],
   "parameters": {
@@ -2058,6 +2937,31 @@
     "BACK",
     0
    ],
+   "obj-55": [
+    "Kit",
+    "Kit",
+    0
+   ],
+   "obj-58": [
+    "Rnd Gives",
+    "Rnd Gives",
+    0
+   ],
+   "obj-61": [
+    "Samples From",
+    "Samples From",
+    0
+   ],
+   "obj-64": [
+    "Sound",
+    "Sound",
+    0
+   ],
+   "obj-66": [
+    "Btn + Beat",
+    "+ BEAT",
+    0
+   ],
    "parameterbanks": {
     "0": {
      "index": 0,
@@ -2065,12 +2969,12 @@
      "parameters": [
       "Btn Make Kit",
       "Btn Back",
+      "Kit",
+      "Rnd Gives",
+      "Samples From",
+      "Sound",
       "Pick",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-"
+      "Btn + Beat"
      ]
     }
    },

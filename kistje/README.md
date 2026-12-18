@@ -1,6 +1,6 @@
 # KISTJE
 
-A drum kit from a folder of samples. Point KISTJE at a folder, press MAKE KIT and you get a Drum Rack with a fitting sample on each of eight pads: a kick on KICK, a snare on SNARE, hats on the hat pads. Don't like a sound? RND gives that one pad another sample. Like one? LOCK it, and MAKE KIT leaves it alone. BACK undoes the last step.
+A playable drum kit in seconds, from your own samples. Pick a sample pack in the list, press MAKE KIT, and you get a Drum Rack with a fitting sample on each of eight pads (a kick on KICK, a snare on SNARE ...), every pad equally loud, the kick tuned to your key, and a starter beat that already plays. Then shape the kit while the beat keeps going: RND swaps one pad on the next beat, SIMILAR finds a sample that sounds close to the one you have, OTHER one that sounds clearly different. Keep what you like with LOCK and the heart, keep three kits side by side (A, B, C), and BACK undoes the last step.
 
 Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Live load samples into Simpler).
 
@@ -10,10 +10,18 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 
 1. Put KISTJE on an **empty MIDI track** (or on a track that already has a Drum Rack).
 2. Pick your samples in the **list** at the top left. It shows the samples in your User Library, Ableton's packs, and every folder you added with **ADD FOLDER** (a sample pack, your own sample folder ...), each with the folders inside it. KISTJE remembers added folders in every Set (in `kistje_folders.txt` next to the device). Folders inside the folder you pick are searched too (wav, aif, flac, mp3, ogg). A whole pack works best: then every pad finds something that fits. The folder name and the number of samples appear under the list.
-3. Press **MAKE KIT**. The first time, a Drum Rack is added right after KISTJE. Every pad that is not locked gets a random sample that fits it.
+3. Press **MAKE KIT**. The first time, a Drum Rack is added right after KISTJE and a one-bar **starter beat** clip is made and played. Every pad that is not locked gets a sample that fits it.
 4. **Click a pad** in KISTJE to hear it.
-5. **RND** on a pad = another sample for that pad only. **LOCK** = keep this one when you press MAKE KIT again.
-6. **BACK** undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the Drum Rack again.
+5. **RND** on a pad = another sample for that pad only. While Live plays, the new sample comes in on the next beat, so the groove keeps going. **LOCK** = keep this one when you press MAKE KIT again. The **heart** = a favourite.
+6. **BACK** undoes the last change (up to 20 steps). After the very first MAKE KIT it removes the Drum Rack again.
+
+## The panel on the right
+
+- **KIT A / B / C**: three kits. Switch to B and it starts as a copy of A; change it with RND or MAKE KIT. Switching loads the other kit (on the next beat while Live plays), so you can compare kits in your groove.
+- **RND GIVES**: **ANY** = a random sample that fits the pad. **SIMILAR** = a sample that sounds close to the one on the pad now. **OTHER** = one that sounds clearly different. For SIMILAR and OTHER, KISTJE listens to the sample on the pad and to up to 16 others (how loud, how bright, how long, how fast it dies away, and the pitch of low sounds). MAKE KIT does the same for every pad that is not locked.
+- **SAMPLES FROM**: **FOLDER** = the folder picked in the list. **HEARTS** = only your favourites, from all folders and packs together. Favourites are kept in `kistje_hearts.txt` next to the device, so they are there in every Set.
+- **SOUND**: **MIX READY** (normal) = every pad about equally loud (the sample gain in Simpler), the kick tuned to the key of your Set (Live's key and scale setting), and the open hat stops when the closed hat plays (choke). **AS IS** = the samples as they are.
+- **+ BEAT**: a new starter beat for the kit in the next empty clip slot of this track. It plays right away; change the notes as you like.
 
 ![Before the first kit](images/kistje-start.png)
 
@@ -32,15 +40,15 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 
 The notes are the usual drum notes, so NACHTBUS MIDI (kick C1, closed hat F#1, open hat A#1) and most drum clips play the kit right away.
 
-Normally a pad only takes samples whose file name or folder says what it is. The file name counts most: a file called "Kick ..." wins over any file that is only in a folder called "Kicks". When nothing in the folder fits a pad, any sample is used and the message line says so. **PICK** shows how the pads choose: **BY NAME** (normal) as described here, or **MIX**: any sample can land on any pad, for surprises.
+Normally a pad only takes samples whose file name or folder says what it is. The file name counts most: a file called "Kick ..." wins over any file that is only in a folder called "Kicks". When nothing in the folder fits a pad, that pad is left as it is and the message line says so. **PICK** shows how the pads choose: **BY NAME** (normal) as described here, or **MIX**: any sample can land on any pad, for surprises.
 
 ## Good to know
 
 - KISTJE only fills the eight pads above. Other pads of the Drum Rack are not touched.
 - A pad where you put your own instrument (not a Simpler) is left alone.
 - Each pad is a normal Simpler in one-shot mode. Tune, filter or shape it in Live as usual.
-- The folder, the pads and the locks are saved with the Set. Live saves the samples with the Set too (use Collect All and Save to keep them together with the Set).
-- KISTJE does nothing in the background: it only talks to Live when you press something.
+- The folder, the pads, the locks and the three kits are saved with the Set. Live saves the samples with the Set too (use Collect All and Save to keep them together with the Set).
+- KISTJE does nothing in the background: it only talks to Live when you press something. A light clock only tells it where the beat is.
 - Each change is also one step in Live's own undo (Ctrl/Cmd+Z), but BACK does a whole MAKE KIT in one click.
 
 ## Files
@@ -54,6 +62,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.2.0**: faster workflow. Changes land on the next beat while Live plays. RND GIVES ANY / SIMILAR / OTHER (KISTJE listens to the samples). MIX READY: equal loudness, kick tuned to the key, hat choke. A starter beat with the first kit, and + BEAT for more. Hearts (favourites, for every Set) and SAMPLES FROM HEARTS. Kits A / B / C.
 - **v1.1.0**: a list of your sample folders in the device (User Library samples, Ableton's packs, folders you add with ADD FOLDER), so no more dragging. The drop box and UP are gone.
 - **v1.0.8**: the folder name and the number of samples each have their own line (Live does not wrap text).
 - **v1.0.7**: MAKE KIT is a clear orange button that lights up when pressed, and pads that got a new sample light up. With BY NAME, a pad with no fitting sample in the folder is left as it was (no more claps on every pad). The message says how many pads have a fitting sample. UP sits next to CHOOSE FOLDER.

@@ -64,6 +64,32 @@ function File(p, mode) {
 File.prototype.readline = function () { return this.lines[this.position++]; };
 File.prototype.writeline = function (l) { files[this.p].push(l); };
 File.prototype.close = function () {};
+File.prototype.readbytes = function () { return []; };
+// a pretend buffer~: a made-up sound for each file, from its name (kick = low sine, hat = short bright noise ...)
+let curSound = null;
+function soundOf(mp) {
+    const n = mp.toLowerCase(), sr = 44100, len = Math.round(sr * (/long|ride|crash|open/.test(n) ? 0.9 : 0.4)), x = new Array(len);
+    let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 1000;
+    let r = h + 1;
+    const noise = () => { r = (r * 16807) % 2147483647; return r / 1073741823 - 1; };
+    const f0 = 45 + (h % 30), amp = 0.3 + (h % 50) / 100, dec = /long|open|ride|crash/.test(n) ? 3 : (/hat|hh|oh|shaker/.test(n) ? 40 : 12);
+    for (let i = 0; i < len; i++) {
+        const t = i / sr, env = Math.exp(-dec * t) * amp;
+        x[i] = /kick|bd|tom|conga/.test(n) ? Math.sin(2 * Math.PI * f0 * t) * env : noise() * env * (/hat|hh|oh|shaker|ride|crash/.test(n) ? 1 : 0.7);
+    }
+    return x;
+}
+function Buffer() { }
+Buffer.prototype.send = function (m, a) { if (m === "replace") curSound = soundOf(a); if (m === "sizeinsamps") curSound = null; };
+Buffer.prototype.framecount = function () { return curSound ? curSound.length : 0; };
+Buffer.prototype.channelcount = function () { return 1; };
+Buffer.prototype.peek = function (ch, st, n) { return curSound.slice(st, st + n); };
+// Max's Task, run by hand: pump() runs short waits (listening), pumpAll() also the long one (no beat came)
+let tasks = [];
+function Task(fn) { this.fn = fn; }
+Task.prototype.schedule = function (ms) { tasks.push({ t: this, ms: ms || 0 }); };
+Task.prototype.cancel = function () { tasks = tasks.filter((x) => x.t !== this); };
+function pump(all) { for (let g = 0; g < 10000 && tasks.some((x) => all || x.ms < 1000); g++) { const i = tasks.findIndex((x) => all || x.ms < 1000); const x = tasks.splice(i, 1)[0]; x.t.fn(); } }
 const patcherObj = { filepath: "Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/KISTJE.amxd" };
 function Folder(p) { this.items = listing(p); this.i = 0; this.pathname = p; this.sync(); }
 Folder.prototype.sync = function () {
@@ -75,7 +101,9 @@ Folder.prototype.close = function () {};
 
 // ------------------------------------------------------------------ a pretend Live Set
 const set = {
-    tracks: [{ name: "Drums", devices: [{ name: "KISTJE", class_name: "MxDeviceMidiEffect", type: 4, can_have_drum_pads: 0 }] }],
+    is_playing: 0, root_note: 2, view: { highlighted_clip_slot: null },
+    tracks: [{ name: "Drums", devices: [{ name: "KISTJE", class_name: "MxDeviceMidiEffect", type: 4, can_have_drum_pads: 0 }],
+               clip_slots: [{ clip: null }, { clip: null }] }],
 };
 const app = { major: 12, minor: 4 };
 const ids = new Map(); let nextId = 1;
@@ -83,11 +111,12 @@ function idOf(o) { if (!ids.has(o)) ids.set(o, nextId++); return ids.get(o); }
 function pathOf(o) {
     function walk(node, p) {
         if (node === o) return p;
-        for (const k of ["tracks", "devices", "chains"]) if (node[k]) for (let i = 0; i < node[k].length; i++) {
+        for (const k of ["tracks", "devices", "chains", "clip_slots", "parameters"]) if (node[k]) for (let i = 0; i < node[k].length; i++) {
             const r = walk(node[k][i], p + " " + k + " " + i);
             if (r) return r;
         }
         if (node.sample && node.sample === o) return p + " sample";
+        if (node.clip && node.clip === o) return p + " clip";
         return "";
     }
     return walk(set, "live_set");
@@ -100,7 +129,7 @@ function resolve(p) {
     const w = p.split(/\s+/);
     let cur = set, i = 1;
     while (i < w.length) {
-        if (["tracks", "devices", "chains"].includes(w[i])) { cur = cur[w[i]] && cur[w[i]][+w[i + 1]]; i += 2; }
+        if (["tracks", "devices", "chains", "clip_slots", "parameters"].includes(w[i])) { cur = cur[w[i]] && cur[w[i]][+w[i + 1]]; i += 2; }
         else { cur = cur[w[i]]; i++; }
         if (!cur) return null;
     }
@@ -112,11 +141,12 @@ Object.defineProperty(LiveAPI.prototype, "id", { get() { const o = resolve(this.
 Object.defineProperty(LiveAPI.prototype, "unquotedpath", { get() { const o = resolve(this.path); return o === app ? "live_app" : pathOf(o); } });
 LiveAPI.prototype.get = function (k) {
     const o = resolve(this.path);
+    if (k === "has_clip") return [o.clip ? 1 : 0];
     const v = o[k];
     if (v === undefined) return [0];
     return typeof v === "string" ? v.split(" ") : [v];
 };
-LiveAPI.prototype.set = function (k, v) { resolve(this.path)[k] = v; };
+LiveAPI.prototype.set = function (k, v, ...w) { const o = resolve(this.path); if (k === "highlighted_clip_slot") o[k] = resolve("id " + w[0]); else o[k] = v; };
 LiveAPI.prototype.getcount = function (k) { const o = resolve(this.path); return o && o[k] ? o[k].length : 0; };
 LiveAPI.prototype.call = function (f, ...a) {
     const o = resolve(this.path);
@@ -126,12 +156,17 @@ LiveAPI.prototype.call = function (f, ...a) {
         case "get_minor_version": return o.minor;
         case "insert_device": {
             const d = a[0] === "Drum Rack" ? { name: "Drum Rack", class_name: "DrumGroupDevice", type: 1, can_have_drum_pads: 1, chains: [] }
-                                           : { name: "Simpler", class_name: "OriginalSimpler", type: 1, can_have_drum_pads: 0, playback_mode: 0, sample: { file_path: "" } };
+                                           : { name: "Simpler", class_name: "OriginalSimpler", type: 1, can_have_drum_pads: 0, playback_mode: 0, sample: { file_path: "", gain: 0.4 },
+                                               parameters: [{ name: "Volume", value: 0 }, { name: "Transpose", value: 0 }] };
             o.devices.splice(a[1] === undefined ? o.devices.length : a[1], 0, d);
             return ["id", idOf(d)];
         }
         case "insert_chain": { const c = { name: "", in_note: -1, devices: [] }; o.chains.push(c); return ["id", idOf(c)]; }
-        case "replace_sample": o.sample = { file_path: a[0] }; return;
+        case "replace_sample": o.sample = { file_path: a[0], gain: 0.4 }; return;
+        case "create_scene": for (const t of set.tracks) t.clip_slots.splice(a[0] < 0 ? t.clip_slots.length : a[0], 0, { clip: null }); return;
+        case "create_clip": o.clip = { name: "", length: a[0], notes: [] }; return;
+        case "add_new_notes": o.notes = o.notes.concat(a[0].notes); return;
+        case "fire": o.fired = 1; return;
         case "delete_device": o.devices.splice(a[0], 1); return;
     }
 };
@@ -139,12 +174,13 @@ LiveAPI.prototype.call = function (f, ...a) {
 const outs = [];
 const env = {
     outlet: (...a) => outs.push(a), post: () => {}, setinletassist: () => {}, setoutletassist: () => {},
-    arrayfromargs: (a) => Array.prototype.slice.call(a), LiveAPI, Folder, File, patcher: patcherObj,
+    arrayfromargs: (a) => Array.prototype.slice.call(a), LiveAPI, Folder, File, Buffer, Task, patcher: patcherObj,
     Math: Object.assign(Object.create(Math), { random }),
 };
-const core = new Function(...Object.keys(env),
+const core0 = new Function(...Object.keys(env),
     "var inlet = 0, messagename = '';" + sources["kj_core.js"] +
     ";return function (fn, args) { messagename = fn; return eval(fn).apply(null, args || []); };")(...Object.values(env));
+const core = (fn, args) => { const r = core0(fn, args); pump(); return r; };
 const lastOf = (n) => { for (let i = outs.length - 1; i >= 0; i--) if (outs[i][0] === n) return outs[i]; };
 // conformpath native boot, as Max does it on a Mac for a second disk
 const conform = () => { const o = lastOf(4); if (o) core("nativeroot", [o[1].replace(/^Samples:/, "/Volumes/Samples")]); };
@@ -214,7 +250,7 @@ if (process.argv.includes("--test")) {
     assert.ok(/PERC has its own instrument/.test(lastOf(1)[2]), lastOf(1)[2]);
     // stored state comes back (a new core reading the pattr value)
     const stored = lastOf(2)[1];
-    assert.ok(stored.startsWith("kj1"));
+    assert.ok(stored.startsWith("kj2"));
     // BACK all the way: the Drum Rack KISTJE made is removed again
     for (let i = 0; i < 30; i++) core("goback");
     assert.strictEqual(kitDevs().length, 1, "first MAKE KIT undone = Drum Rack removed");
@@ -224,9 +260,59 @@ if (process.argv.includes("--test")) {
     assert.strictEqual(kitDevs().length, 2);
     assert.ok(/already has an instrument/.test(lastOf(1)[2]));
     set.tracks[0].devices.pop();
-    // ANY SAMPLE on: any sample may land anywhere, still only audio
+    // MIX: any sample may land anywhere, still only audio
     core("anysample", [1]); core("lock", [0]); core("make");
     assert.ok(rack().chains.every((c) => !/readme/.test(c.devices[0].sample.file_path)));
+    core("anysample", [0]); core("make");
+    // the first MAKE KIT also made a starter beat, and it plays
+    const slots = set.tracks[0].clip_slots, beats = slots.filter((x) => x.clip && /KISTJE beat/.test(x.clip.name));
+    assert.ok(beats.length >= 1, "starter beat clip");
+    assert.ok(beats[0].clip.notes.filter((n) => n.pitch === 36).length >= 4, "kick on every beat");
+    assert.ok(beats[0].fired);
+    core("beatclip");
+    assert.strictEqual(slots.filter((x) => x.clip && /KISTJE beat/.test(x.clip.name)).length, beats.length + 1, "+ BEAT adds a clip");
+    // MIX READY (on by default): hats choke each other, gain set from the loudness, kick tuned to the key (D)
+    const chainOf = (note) => rack().chains.find((c) => c.in_note === note);
+    assert.strictEqual(chainOf(42).choke_group, 1); assert.strictEqual(chainOf(46).choke_group, 1);
+    assert.ok(rack().chains.some((c) => c.devices[0].sample && c.devices[0].sample.gain !== 0.4), "loudness matched");
+    const kickSim = chainOf(36).devices[0], tp = kickSim.parameters[1].value;
+    assert.ok(Math.abs(tp) <= 6, "kick transposed by at most 6 st: " + tp);
+    core("sound", [0]);
+    assert.strictEqual(chainOf(42).choke_group, 0); assert.strictEqual(kickSim.parameters[1].value, 0);
+    core("sound", [1]);
+    // SIMILAR / OTHER: listen, then load the closest / the most different
+    core("lock", [0]);
+    core("rndmode", [1]); const h0 = chainOf(42).devices[0].sample.file_path; core("rnd", [4]);
+    assert.notStrictEqual(chainOf(42).devices[0].sample.file_path, h0);
+    assert.ok(/SIMILAR CL HAT: 1 pad new/.test(lastOf(1)[2]), lastOf(1)[2]);
+    core("rndmode", [2]); core("rnd", [2]);
+    assert.ok(/OTHER SNARE: 1 pad new/.test(lastOf(1)[2]), lastOf(1)[2]);
+    core("rndmode", [0]);
+    // while Live plays, a change waits for the next beat
+    set.is_playing = 1;
+    const s0 = chainOf(38).devices[0].sample.file_path;
+    core("rnd", [2]);
+    assert.strictEqual(chainOf(38).devices[0].sample.file_path, s0, "waits");
+    assert.ok(/next beat/.test(lastOf(1)[2]));
+    core("beat");
+    assert.notStrictEqual(chainOf(38).devices[0].sample.file_path, s0, "changed on the beat");
+    set.is_playing = 0;
+    // hearts: a favourite is remembered in a file; SAMPLES FROM HEARTS uses only favourites
+    core("heart", [0]);
+    const hf = files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_hearts.txt"];
+    assert.strictEqual(hf.length, 1);
+    const fav = chainOf(36).devices[0].sample.file_path;
+    core("source", [1]); core("make");
+    assert.strictEqual(chainOf(36).devices[0].sample.file_path, fav);
+    assert.ok(/Nothing in your favourites fits/.test(lastOf(1)[2]), lastOf(1)[2]);
+    core("source", [0]);
+    // kits: B starts as a copy, changes on its own, A comes back
+    core("ready_in");
+    const kitA = rack().chains.map((c) => c.devices[0].sample.file_path).join("|");
+    core("kit", [1]); core("make");
+    assert.notStrictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA);
+    core("kit", [0]);
+    assert.strictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA, "kit A back");
     // picking a line in the list uses that folder; the line shows as chosen
     const fc = () => outs.filter((o) => o[0] === 3).slice(-2).map((o) => o[3]).join(" ");
     core("place", [m.indexOf("· Kicks")]); conform();
@@ -247,6 +333,8 @@ if (process.argv.includes("--test")) {
     process.exit(0);
 }
 
+core("heart", [0]);        // the kick is a favourite (for the image)
+core("rnd", [2]);          // another snare, so the last message is about the pads
 (async () => {
     const { chromium } = require("playwright");
     fs.mkdirSync(OUT, { recursive: true });

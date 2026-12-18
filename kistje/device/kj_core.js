@@ -1,19 +1,25 @@
-// KISTJE - core (js). Makes a drum kit from a folder of samples, on the Drum Rack of its own track.
+// KISTJE - core (js). Makes a drum kit from your samples, on the Drum Rack of its own track, and keeps it quick:
 //
 //   the list       your sample folders: the samples in your User Library, Ableton's packs, and every folder you
-//                  added with ADD FOLDER (with the folders inside it). Pick one = the samples KISTJE picks from;
-//                  folders inside it are searched too. Added folders are remembered in kistje_folders.txt next to
-//                  the device, so the list is the same in every Set.
-//   MAKE KIT       puts a Drum Rack right after KISTJE when the track has none, then gives every pad that is
-//                  not locked a random sample that fits it (a kick on KICK, a snare on SNARE, ...)
-//   per pad        click = hear it, RND = another sample for that pad only, LOCK = MAKE KIT leaves it alone
-//   BACK           undoes the last MAKE KIT or RND (the first MAKE KIT: the Drum Rack it made is removed again)
-//   ANY SAMPLE     off (normal) = a pad only takes samples whose name or folder says what it is ("kick", "BD",
-//                  "Hats" ...); on = any sample can land on any pad
+//                  added with ADD FOLDER (with the folders inside it). Added folders are remembered in
+//                  kistje_folders.txt next to the device, so the list is the same in every Set.
+//   MAKE KIT       puts a Drum Rack right after KISTJE when the track has none, then gives every pad that is not
+//                  locked a sample that fits it (a kick on KICK ...). The first time, a starter beat clip is made too.
+//   per pad        click = hear it, RND = another sample, LOCK = MAKE KIT leaves it alone, heart = favourite
+//   RND GIVES      ANY = a random sample that fits; SIMILAR = one that sounds close to the one on the pad;
+//                  OTHER = one that sounds clearly different (KISTJE listens to the samples to know)
+//   SAMPLES FROM   FOLDER = the folder picked in the list; HEARTS = only your favourites, from all folders
+//   SOUND          MIX READY = every pad equally loud, the kick tuned to the key of the Set, the open hat stops
+//                  when the closed hat plays; AS IS = the samples as they are
+//   KIT A / B / C  three kits; switching loads the other kit (on the next beat while Live plays)
+//   + BEAT         a new starter beat clip for the kit, in the next empty clip slot
+//   BACK           undoes the last change of samples (the first MAKE KIT: the Drum Rack it made goes again)
+// While Live plays, every change of samples waits for the next beat, so the groove keeps going.
 //
 // Samples are loaded with the Live API: insert_device / insert_chain / in_note / Simpler replace_sample (Live 12.4+).
-// The folder, the pads and the locks are stored as one hidden Live parameter, so they are there when you open
-// the Set again. No polling: KISTJE only talks to Live when you press something.
+// The folder, the pads, the locks and the three kits are stored as one hidden Live parameter. Favourites are in
+// kistje_hearts.txt next to the device, for every Set. No polling of Live: KISTJE only talks to Live when you press
+// something (a light metro only tells it where the beat is).
 autowatch = 0;
 inlets = 1;
 outlets = 7;
@@ -32,7 +38,7 @@ var PADS = [
     { n: "RIM",     note: 37, words: ["rim", "rimshot", "rs", "stick", "sidestick", "xstick"] },
     { n: "SNARE",   note: 38, words: ["snare", "snr", "sd", "sn", "snares"] },
     { n: "CLAP",    note: 39, words: ["clap", "clp", "cp", "handclap", "snap", "claps"] },
-    { n: "CL HAT",  note: 42, words: ["hat", "hats", "hihat", "hihats", "hh", "chh", "ch", "closed", "closedhat", "chat"], not: 5 },
+    { n: "CL HAT",  note: 42, words: ["hat", "hats", "hihat", "hihats", "hh", "chh", "ch", "closed", "closedhat", "chat"], not: 6 },
     { n: "PERC",    note: 43, words: ["perc", "percussion", "conga", "bongo", "tom", "toms", "shaker", "shake", "tamb",
                                       "tambourine", "cowbell", "cow", "block", "woodblock", "clave", "claves", "bell", "tabla", "cabasa", "guiro"] },
     { n: "OP HAT",  note: 46, words: ["open", "ohh", "oh", "openhat", "ohat", "opened"] },
@@ -44,12 +50,15 @@ var MAXFILES = 4000, MAXDEPTH = 6, MAXDIRS = 1500;
 var scanFull = 0;
 
 var folder = { mp: "", np: "", name: "" };    // max path, native path (for Live), shown name
-var pads = [];                                 // per pad: {f: path inside the folder, l: locked, o: other instrument}
-for (var i0 = 0; i0 < NPADS; i0++) pads.push({ f: "", l: 0, o: 0 });
-var byName = 1;
-var pool = [];                                 // samples found: {rel, name, sc: [score per pad]}
+// per pad: f = sample name, d = its folder, np = file for Live, mp = file for Max, l = locked, o = own instrument
+var pads = [];
+for (var i0 = 0; i0 < NPADS; i0++) pads.push({ f: "", d: "", np: "", mp: "", l: 0, o: 0 });
+var byName = 1, rndMode = 0, fromHearts = 0, mixReady = 1, curKit = 0;
+var kits = [null, null, null];                 // the three kits: per pad {f, d, np, mp}
+var pool = [];                                 // samples found: {rel, sc: [score per pad]}
 var undo = [];                                 // BACK steps, newest last
 var ready = 0, lastOut = "", lastView = "";
+var RNDTXT = ["ANY", "SIMILAR", "OTHER"];
 
 // ------------------------------------------------------------------ storing (one plain symbol)
 function enc(s) {
@@ -79,31 +88,51 @@ function dec(s) {
     return out;
 }
 dec.local = 1;
+function snap() {
+    var out = [], i;
+    for (i = 0; i < NPADS; i++) out.push({ f: pads[i].f, d: pads[i].d, np: pads[i].np, mp: pads[i].mp });
+    return out;
+}
+snap.local = 1;
 function store() {
     var p = [], i;
-    for (i = 0; i < NPADS; i++) p.push({ f: pads[i].f, l: pads[i].l });
-    var s = "kj1" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p }));
+    for (i = 0; i < NPADS; i++) p.push({ f: pads[i].f, d: pads[i].d, np: pads[i].np, mp: pads[i].mp, l: pads[i].l });
+    kits[curKit] = snap();
+    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit }));
     lastOut = s;
     outlet(2, s);
 }
 store.local = 1;
 function restore(sym) {
     sym = String(sym);
-    if (sym === lastOut || sym.substr(0, 3) !== "kj1") return;
-    var st;
+    if (sym === lastOut) return;
+    var st, i, v1 = sym.substr(0, 3) === "kj1";
+    if (!v1 && sym.substr(0, 3) !== "kj2") return;
     try { st = JSON.parse(dec(sym.substr(3))); } catch (e) { return; }
     lastOut = sym;
     if (!st) return;
-    if (st.pads) for (var i = 0; i < NPADS && i < st.pads.length; i++) {
-        pads[i].f = String(st.pads[i].f || "");
-        pads[i].l = st.pads[i].l ? 1 : 0;
-    }
     if (st.mp) {
         folder.mp = String(st.mp);
         folder.np = String(st.np || "");
         folder.name = lastPart(folder.mp);
         pool = [];          // read again when it is needed (first MAKE KIT / RND), not while the Set opens
     }
+    if (st.pads) for (i = 0; i < NPADS && i < st.pads.length; i++) {
+        var q = st.pads[i];
+        pads[i].l = q.l ? 1 : 0;
+        if (v1) {           // saved by v1.0 / v1.1: only the place inside the folder
+            var rel = String(q.f || "");
+            pads[i].f = rel ? stem(rel) : "";
+            pads[i].d = rel.indexOf("/") > 0 ? lastPart(parentOf(rel)) : "";
+            pads[i].mp = rel ? folder.mp + "/" + rel : "";
+            pads[i].np = rel ? nativeOf(rel) : "";
+        } else {
+            pads[i].f = String(q.f || ""); pads[i].d = String(q.d || "");
+            pads[i].np = String(q.np || ""); pads[i].mp = String(q.mp || "");
+        }
+    }
+    if (st.kits) kits = [st.kits[0] || null, st.kits[1] || null, st.kits[2] || null];
+    if (st.k !== undefined) curKit = Number(st.k) || 0;
     folderText();
     if (ready) buildList();
     show();
@@ -201,44 +230,67 @@ function folderText() {
 }
 folderText.local = 1;
 
-// the samples that fit pad p (all samples when ANY SAMPLE is on, or when none fit)
+// ------------------------------------------------------------------ which samples may go on a pad
+function relObj(rel) {
+    return { f: stem(rel), d: rel.indexOf("/") > 0 ? lastPart(parentOf(rel)) : folder.name,
+             np: nativeOf(rel), mp: folder.mp + "/" + rel };
+}
+relObj.local = 1;
+// the samples that may go on pad p: {list: [{f, d, np, mp}], fit: 1 when they fit by name}
 function candidates(p) {
     var out = [], i, best = 0;
+    if (fromHearts) {
+        for (i = 0; i < hearts.length; i++) if (!byName || hearts[i].p === p) out.push(hearts[i]);
+        return { list: out, fit: 1 };
+    }
     if (byName) {
         for (i = 0; i < pool.length; i++) best = Math.max(best, pool[i].sc[p]);
         if (best > 0) {
             // only the clear matches: a file called "kick" beats a file that is only in a folder called "Kicks"
             var min = best >= 4 ? 4 : best;
-            for (i = 0; i < pool.length; i++) if (pool[i].sc[p] >= min) out.push(pool[i].rel);
+            for (i = 0; i < pool.length; i++) if (pool[i].sc[p] >= min) out.push(relObj(pool[i].rel));
             return { list: out, fit: 1 };
         }
+        return { list: [], fit: 0 };      // nothing fits this pad -> leave it as it is
     }
-    if (byName) return { list: [], fit: 0 };      // BY NAME: nothing fits this pad -> leave it as it is
-    for (i = 0; i < pool.length; i++) out.push(pool[i].rel);
+    for (i = 0; i < pool.length; i++) out.push(relObj(pool[i].rel));
     return { list: out, fit: 0 };
 }
 candidates.local = 1;
-function pick(p, avoid) {
-    var c = candidates(p), list = c.list;
-    if (!list.length) return null;
-    // not the same sample again, and not a sample another pad already has (when there is a choice)
-    var free = [], i, j, used;
+// the choices for pad p without the sample it has now and samples other pads have (when there is a choice)
+function freeChoices(p, avoid) {
+    var list = candidates(p).list, free = [], i, j, used;
     for (i = 0; i < list.length; i++) {
-        if (list[i] === pads[p].f) continue;
+        if (list[i].np === pads[p].np) continue;
         used = 0;
-        for (j = 0; j < NPADS; j++) if (j !== p && pads[j].f === list[i]) used = 1;
-        if (!used && avoid.indexOf(list[i]) < 0) free.push(list[i]);
+        for (j = 0; j < NPADS; j++) if (j !== p && pads[j].np === list[i].np) used = 1;
+        for (j = 0; j < avoid.length; j++) if (avoid[j] === list[i].np) used = 1;
+        if (!used) free.push(list[i]);
     }
-    if (!free.length) for (i = 0; i < list.length; i++) if (list[i] !== pads[p].f) free.push(list[i]);
-    if (!free.length) free = list;
-    return { rel: free[Math.floor(Math.random() * free.length)], fit: c.fit };
+    if (!free.length) for (i = 0; i < list.length; i++) if (list[i].np !== pads[p].np) free.push(list[i]);
+    return free;
 }
-pick.local = 1;
+freeChoices.local = 1;
+function pickAny(p, avoid) {
+    var free = freeChoices(p, avoid);
+    return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+}
+pickAny.local = 1;
 function nativeOf(rel) {
     var root = folder.np || folder.mp, sep = root.indexOf("\\") >= 0 && root.indexOf("/") < 0 ? "\\" : "/";
     return root.replace(/[\/\\]+$/, "") + sep + (sep === "\\" ? rel.replace(/\//g, "\\") : rel);
 }
 nativeOf.local = 1;
+function samplesReady() {
+    if (fromHearts) {
+        if (!hearts.length) { status("No favourites yet. Click the heart on a pad you like, or set SAMPLES FROM to FOLDER."); return 0; }
+        return 1;
+    }
+    if (!folder.mp) { status("Pick your samples in the list first (left)."); return 0; }
+    if (!needPool()) { status("No samples in \"" + folder.name + "\". Pick another folder in the list."); return 0; }
+    return 1;
+}
+samplesReady.local = 1;
 
 // ------------------------------------------------------------------ Live API helpers
 var api = null, why = "";
@@ -327,21 +379,395 @@ function load(simpler, chain, file, name) {
     if (chain) at(chain).set("name", name);
 }
 load.local = 1;
+// the Drum Rack to fill (made when the track has none); step.rack is set when it was made
+function rackFor(step) {
+    var h = home();
+    if (!h) { status("Put KISTJE straight on a MIDI track (not inside a rack)."); return ""; }
+    var rack = findRack(h);
+    if (rack) return rack;
+    if (hasInstrument(h)) { status("This track already has an instrument. Put KISTJE on an empty MIDI track or on a track with a Drum Rack."); return ""; }
+    var r = at(h.t).call("insert_device", "Drum Rack", h.i + 1);
+    rack = findRack(h);
+    if (!rack) { status("Could not add a Drum Rack (KISTJE needs Live 12.4 or newer). Live said: " + r); return ""; }
+    if (step) step.rack = rack;
+    return rack;
+}
+rackFor.local = 1;
+// put sample s ({f, d, np, mp}) on pad p; returns 1 when done. Remembers the old sample in step (for BACK).
+function putOn(rack, p, s, step) {
+    var ch = padChain(rack, p, 1), sm, old;
+    if (!ch) return 0;
+    sm = padSimpler(ch, 1);
+    if (!sm) return 0;
+    if (sm.other) { pads[p].o = 1; return 0; }
+    pads[p].o = 0;
+    old = { p: p, f: pads[p].f, d: pads[p].d, np: pads[p].np, mp: pads[p].mp, made: sm.made ? 1 : 0, chain: ch };
+    if (!old.np && !sm.made) old.np = samplePath(sm.p);
+    if (step) step.pads.push(old);
+    load(sm.p, ch, s.np, s.f);
+    pads[p].f = s.f; pads[p].d = s.d; pads[p].np = s.np; pads[p].mp = s.mp;
+    fresh.push(p);
+    if (mixReady) prepare(p, sm.p, ch);
+    return 1;
+}
+putOn.local = 1;
+
+// ------------------------------------------------------------------ changes wait for the next beat while Live plays
+var pending = [];
+var late = new Task(function () { beat(); });
+function later(fn, what) {
+    if (Number(get1("live_set", "is_playing")) === 1) {
+        pending.push(fn);
+        status(what + " on the next beat ...");
+        late.cancel();
+        late.schedule(1500);           // in case no beat arrives (the transport clock stands still)
+        return;
+    }
+    fn();
+}
+later.local = 1;
+function beat() {
+    if (!pending.length) return;
+    var list = pending;
+    pending = [];
+    late.cancel();
+    for (var i = 0; i < list.length; i++) list[i]();
+}
+
+// fill pads (list of pad numbers) with the sample chosen for each; choose(p, used) returns {f, d, np, mp} or null
+function fill(list, what, choose) {
+    if (!samplesReady()) return;
+    var picks = [], used = [], nofit = [], k, s;
+    for (k = 0; k < list.length; k++) {
+        s = choose(list[k], used);
+        if (!s) { nofit.push(PADS[list[k]].n); continue; }
+        picks.push({ p: list[k], s: s });
+        used.push(s.np);
+    }
+    if (!picks.length) {
+        status("No pad changed." + (nofit.length ? " Nothing in " + sourceName() + " fits " + nofit.join(", ") + "." : ""));
+        show();
+        return;
+    }
+    later(function () {
+        var step = { pads: [], rack: "" }, rack = rackFor(step), done = 0, others = [], j;
+        if (!rack) return;
+        why = "";
+        for (j = 0; j < picks.length; j++) {
+            if (putOn(rack, picks[j].p, picks[j].s, step)) done++;
+            else if (pads[picks[j].p].o) others.push(PADS[picks[j].p].n);
+        }
+        if (done || step.rack) { undo.push(step); if (undo.length > 20) undo.shift(); }
+        var firstKit = !!step.rack;
+        store();
+        var m = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "No pad changed." + (why ? " (" + why + ")" : "");
+        if (nofit.length) m += " Nothing in " + sourceName() + " fits " + nofit.join(", ") + ": left as it was.";
+        if (others.length) m += " " + others.join(", ") + " has its own instrument: left alone.";
+        if (why) post("KISTJE:", why, "\n");
+        if (firstKit && done) {
+            var b = makeBeat(1);
+            if (b) m += " A starter beat is in the clip \"" + b + "\".";
+        }
+        if (done && !firstKit) m += " BACK undoes this.";
+        status(m);
+        show();
+    }, what);
+}
+fill.local = 1;
+function sourceName() { return fromHearts ? "your favourites" : "\"" + folder.name + "\""; }
+sourceName.local = 1;
+
+// ------------------------------------------------------------------ listening to samples
+// A sample is loaded into the buffer~ "kistje_ana" and measured: loudness of the hit, brightness (how often the
+// wave crosses zero), how fast it dies away, its length, and (for low sounds) its pitch.
+var feats = {};                     // mp -> {loud, zcr, dec, len, f0} (or null when it could not be read)
+var anaQ = [], anaJob = null, anaT0 = 0, anaBuf = null;
+var anaTask = new Task(function () { anaPoll(); });
+function analyze(mp, cb) {
+    if (feats[mp] !== undefined) { cb(feats[mp]); return; }
+    anaQ.push({ mp: mp, cb: cb });
+    if (!anaJob) anaNext();
+}
+analyze.local = 1;
+function anaNext() {
+    anaJob = anaQ.shift() || null;
+    if (!anaJob) return;
+    if (feats[anaJob.mp] !== undefined) { var j = anaJob; anaJob = null; j.cb(feats[j.mp]); anaNext(); return; }
+    try {
+        if (!anaBuf) anaBuf = new Buffer("kistje_ana");
+        anaBuf.send("sizeinsamps", 0);
+        anaBuf.send("replace", anaJob.mp);
+    } catch (e) { }
+    anaT0 = Date.now();
+    anaTask.cancel();
+    anaTask.schedule(10);
+}
+anaNext.local = 1;
+function anaPoll() {
+    if (!anaJob) return;
+    var n = 0;
+    try { n = anaBuf ? Number(anaBuf.framecount()) : 0; } catch (e) { n = 0; }
+    if (n <= 0 && Date.now() - anaT0 < 2000) { anaTask.schedule(20); return; }
+    var f = null;
+    try { if (n > 0) f = measure(anaBuf, n, sampleRateOf(anaJob.mp)); } catch (e) { f = null; }
+    feats[anaJob.mp] = f;
+    var j = anaJob;
+    anaJob = null;
+    j.cb(f);
+    anaNext();
+}
+anaPoll.local = 1;
+// the sample rate from the file header (wav and aiff); 44100 when it cannot be read
+function sampleRateOf(mp) {
+    var sr = 44100, f, b;
+    try {
+        f = new File(mp, "read");
+        if (!f.isopen) return sr;
+        b = f.readbytes(Math.min(Number(f.eof) || 0, 8192));
+        f.close();
+    } catch (e) { return sr; }
+    if (!b || b.length < 12) return sr;
+    var tag = function (o) { return String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]); };
+    var le = function (o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)) + b[o + 3] * 16777216; };
+    var be = function (o) { return b[o] * 16777216 + ((b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]); };
+    var o = 12;
+    if (tag(0) === "RIFF") {
+        while (o + 8 <= b.length) {
+            if (tag(o) === "fmt ") return le(o + 12) || sr;
+            o += 8 + le(o + 4) + (le(o + 4) & 1);
+        }
+    } else if (tag(0) === "FORM") {
+        while (o + 8 <= b.length) {
+            if (tag(o) === "COMM") {
+                // 80-bit float: exponent, then the top 32 bits of the mantissa are enough
+                var e = ((b[o + 16] & 0x7f) << 8 | b[o + 17]) - 16383, m = be(o + 18);
+                var v = m * Math.pow(2, e - 31);
+                return v > 1000 ? Math.round(v) : sr;
+            }
+            o += 8 + be(o + 4) + (be(o + 4) & 1);
+        }
+    }
+    return sr;
+}
+sampleRateOf.local = 1;
+function measure(buf, frames, sr) {
+    var n = Math.min(frames, Math.round(sr * 1.5)), x = buf.peek(1, 0, n), i, a, pk = 0, ch = 1;
+    try { ch = Number(buf.channelcount()); } catch (e) { ch = 1; }
+    if (ch > 1) { var y = buf.peek(2, 0, n); for (i = 0; i < n; i++) x[i] = (x[i] + y[i]) / 2; }
+    for (i = 0; i < n; i++) pk = Math.max(pk, Math.abs(x[i]));
+    if (pk <= 0) return { loud: -90, zcr: 0, dec: 0, len: frames / sr, f0: 0 };
+    for (a = 0; a < n && Math.abs(x[a]) < pk * 0.1; a++) { }
+    var w1 = Math.round(sr * 0.15), e1 = Math.min(n, a + w1), e2 = Math.min(n, a + Math.round(sr * 0.6));
+    var s1 = 0, s2 = 0, z = 0;
+    for (i = a; i < e1; i++) { s1 += x[i] * x[i]; if (i > a && (x[i] >= 0) !== (x[i - 1] >= 0)) z++; }
+    for (i = e1; i < e2; i++) s2 += x[i] * x[i];
+    var r1 = Math.sqrt(s1 / Math.max(1, e1 - a)), r2 = e2 > e1 ? Math.sqrt(s2 / (e2 - e1)) : 0;
+    return { loud: 20 * Math.log(r1 + 1e-9) / Math.LN10, zcr: z / Math.max(1e-3, (e1 - a) / sr),
+             dec: r1 > 0 ? r2 / r1 : 0, len: frames / sr, f0: pitchOf(x, a, n, sr) };
+}
+measure.local = 1;
+// the pitch of a low sound (35-400 Hz), by autocorrelation a little after the hit; 0 when unclear
+function pitchOf(x, a, n, sr) {
+    var st = a + Math.round(sr * 0.03), len = Math.round(sr * 0.12), D = 4, y = [], i, k;
+    if (st + len > n) { st = a; len = Math.min(len, n - a); }
+    for (i = 0; i + D <= len; i += D) y.push(x[st + i]);
+    var m = y.length, lo = Math.floor(sr / D / 400), hi = Math.min(Math.floor(sr / D / 35), m - 2), best = 0, bk = 0, e0 = 0;
+    for (i = 0; i < m; i++) e0 += y[i] * y[i];
+    if (e0 <= 0 || hi <= lo) return 0;
+    for (k = lo; k <= hi; k++) {
+        var s = 0;
+        for (i = 0; i + k < m; i++) s += y[i] * y[i + k];
+        s /= e0 * (m - k) / m;
+        if (s > best) { best = s; bk = k; }
+    }
+    return best > 0.5 && bk > 0 ? sr / D / bk : 0;
+}
+pitchOf.local = 1;
+// how different two samples sound (0 = the same)
+function distance(a, b) {
+    if (!a || !b) return 99;
+    var dz = (Math.log(a.zcr + 50) - Math.log(b.zcr + 50)) / 0.7;
+    var dd = (a.dec - b.dec) / 0.25;
+    var dl = (Math.log(a.len + 0.05) - Math.log(b.len + 0.05)) / 0.8;
+    var df = (a.f0 && b.f0) ? (Math.log(a.f0) - Math.log(b.f0)) / 0.5 : 0;
+    return Math.sqrt(dz * dz + dd * dd + dl * dl + df * df);
+}
+distance.local = 1;
+
+// ------------------------------------------------------------------ MIX READY
+// every pad about equally loud (the sample's own gain), the kick tuned to the key of the Set, hats choke each other
+var TARGET = -14;                   // dB, loudness of the hit
+var GAIN_DB = [-24, -18, -12, -6, -3, 0, 3, 6, 12, 18, 24];
+var GAIN_V = [0.1426, 0.1875, 0.2383, 0.3008, 0.3428, 0.4, 0.4746, 0.5498, 0.6992, 0.8496, 1];
+function gainValue(db) {
+    db = Math.max(-24, Math.min(24, db));
+    for (var i = 1; i < GAIN_DB.length; i++)
+        if (db <= GAIN_DB[i]) return GAIN_V[i - 1] + (GAIN_V[i] - GAIN_V[i - 1]) * (db - GAIN_DB[i - 1]) / (GAIN_DB[i] - GAIN_DB[i - 1]);
+    return 1;
+}
+gainValue.local = 1;
+function param(dev, name) {
+    var n = at(dev).getcount("parameters"), i;
+    for (i = 0; i < n; i++) if (clean(get1(dev + " parameters " + i, "name") || "") === name) return dev + " parameters " + i;
+    return "";
+}
+param.local = 1;
+function keyRoot() {
+    var r = get1("live_set", "root_note");
+    return r === null ? 0 : ((Number(r) % 12) + 12) % 12;
+}
+keyRoot.local = 1;
+// choke group for the hats, and (after listening) gain + tune on pad p
+function prepare(p, simpler, chain) {
+    var mp = pads[p].mp;
+    if (p === 4 || p === 6) at(chain).set("choke_group", mixReady ? 1 : 0);
+    if (!mp) return;
+    analyze(mp, function (f) {
+        if (!f || pads[p].mp !== mp) return;
+        if (!at(simpler).id) return;
+        var g = mixReady ? Math.max(-24, Math.min(24, TARGET - f.loud)) : 0;
+        if (at(simpler + " sample").id) at(simpler + " sample").set("gain", gainValue(g));
+        if (p === 0) {
+            var tp = param(simpler, "Transpose"), st = 0;
+            if (mixReady && f.f0 > 0) {
+                var midi = 69 + 12 * Math.log(f.f0 / 440) / Math.LN2;
+                st = ((keyRoot() - Math.round(midi)) % 12 + 12) % 12;
+                if (st > 6) st -= 12;
+            }
+            if (tp) at(tp).set("value", st);
+        }
+    });
+}
+prepare.local = 1;
+// MIX READY switched on or off: apply to every pad (or undo it)
+function prepareAll() {
+    var h = home(), rack = h ? findRack(h) : "", p, ch, sm;
+    if (!rack) return;
+    for (p = 0; p < NPADS; p++) {
+        ch = padChain(rack, p, 0);
+        if (!ch) continue;
+        sm = padSimpler(ch, 0);
+        if (sm && !sm.other) prepare(p, sm.p, ch);
+    }
+}
+prepareAll.local = 1;
+
+// ------------------------------------------------------------------ SIMILAR / OTHER
+// listen to the sample on the pad and up to 16 choices, then take the closest (or the most different) one
+var LISTEN = 16;
+function bySound(p, other) {
+    if (!samplesReady()) return;
+    var free = freeChoices(p, []), i, j, t;
+    if (!free.length) { status("Nothing else in " + sourceName() + " fits " + PADS[p].n + "."); return; }
+    if (!pads[p].mp) { fill([p], "RND " + PADS[p].n, pickAny); return; }
+    for (i = free.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = free[i]; free[i] = free[j]; free[j] = t; }
+    free = free.slice(0, LISTEN);
+    status("Listening to " + free.length + " samples for " + PADS[p].n + " ...");
+    var left = free.length + 1, mine = null, what = (other ? "OTHER " : "SIMILAR ") + PADS[p].n, want = pads[p].mp;
+    function done() {
+        if (--left > 0) return;
+        if (pads[p].mp !== want) return;           // the pad changed in the meantime
+        var best = null, bd = other ? -1 : 1e9;
+        for (var k = 0; k < free.length; k++) {
+            var d = distance(mine, feats[free[k].mp]);
+            if (d >= 99) continue;
+            if (other ? d > bd : d < bd) { bd = d; best = free[k]; }
+        }
+        if (!best) best = free[0];
+        fill([p], what, function () { return best; });
+    }
+    analyze(pads[p].mp, function (f) { mine = f; done(); });
+    for (i = 0; i < free.length; i++) analyze(free[i].mp, function () { done(); });
+}
+bySound.local = 1;
+
+// ------------------------------------------------------------------ a starter beat
+// a one-bar clip in the next empty slot of KISTJE's track, with the pads that have a sample; returns its name
+var beatN = 0;
+function makeBeat(quiet) {
+    var h = home(), s, n, slot = "", i;
+    if (!h) return "";
+    n = at(h.t).getcount("clip_slots");
+    for (s = 0; s < n; s++) if (Number(get1(h.t + " clip_slots " + s, "has_clip")) !== 1) { slot = h.t + " clip_slots " + s; break; }
+    if (!slot) {
+        at("live_set").call("create_scene", -1);
+        slot = h.t + " clip_slots " + n;
+    }
+    var has = function (p) { return pads[p].np ? 1 : 0; }, r = Math.random, notes = [];
+    var add = function (p, t, v) { if (has(p)) notes.push({ pitch: PADS[p].note, start_time: t, duration: 0.25, velocity: Math.max(1, Math.min(127, Math.round(v))) }); };
+    for (i = 0; i < 4; i++) add(0, i, 112);                           // kick, four on the floor
+    if (r() < 0.4) add(0, 3.75, 80);
+    var back = has(3) && (!has(2) || r() < 0.6) ? 3 : 2;              // clap or snare on 2 and 4
+    add(back, 1, 105); add(back, 3, 108);
+    for (i = 0; i < 4; i++) add(4, i + 0.5, 88 + r() * 16);            // closed hat on the offbeat
+    if (r() < 0.6) for (i = 0; i < 4; i++) if (r() < 0.5) add(4, i + 0.25 + (r() < 0.5 ? 0 : 0.5), 55 + r() * 20);
+    if (has(6) && r() < 0.7) add(6, (r() < 0.5 ? 1.5 : 3.5), 90);     // open hat once
+    if (has(1)) { add(1, 1.75, 70 + r() * 20); if (r() < 0.6) add(1, 2.25 + (r() < 0.5 ? 0.5 : 0), 65); }
+    if (has(5)) for (i = 0; i < 3; i++) if (r() < 0.7) add(5, Math.floor(r() * 16) / 4, 60 + r() * 35);
+    if (has(7) && r() < 0.5) add(7, 0, 70);
+    if (!notes.length) { if (!quiet) status("Make a kit first (MAKE KIT), then + BEAT."); return ""; }
+    at(slot).call("create_clip", 4);
+    var name = "KISTJE beat " + (++beatN);
+    at(slot + " clip").set("name", name);
+    at(slot + " clip").call("add_new_notes", { notes: notes });
+    at(slot).call("fire");
+    try { new LiveAPI("live_set view").set("highlighted_clip_slot", "id", Number(at(slot).id)); } catch (e) { }
+    return name;
+}
+makeBeat.local = 1;
+
+// ------------------------------------------------------------------ favourites (hearts), for every Set
+var hearts = [];                    // {p, f, d, np, mp}
+function heartFile() { var d = deviceDir(); return d ? d + "/kistje_hearts.txt" : ""; }
+heartFile.local = 1;
+function readHearts() {
+    var fn = heartFile(), f, line, w;
+    hearts = [];
+    if (!fn) return;
+    try {
+        f = new File(fn, "read");
+        if (!f.isopen) return;
+        while (f.position < f.eof) {
+            line = String(f.readline(4096) || "").replace(/[\r\n]+$/, "");
+            w = line.split("\t");
+            if (w.length >= 5 && w[2]) hearts.push({ p: Number(w[0]), f: w[1], np: w[2], mp: w[3], d: w[4] });
+        }
+        f.close();
+    } catch (e) { }
+}
+readHearts.local = 1;
+function writeHearts() {
+    var fn = heartFile(), f, i;
+    if (!fn) return;
+    try {
+        f = new File(fn, "write", "TEXT");
+        if (!f.isopen) return;
+        f.eof = 0;
+        for (i = 0; i < hearts.length; i++)
+            f.writeline([hearts[i].p, hearts[i].f, hearts[i].np, hearts[i].mp, hearts[i].d].join("\t"));
+        f.close();
+    } catch (e) { }
+}
+writeHearts.local = 1;
+function hearted(p) {
+    if (!pads[p].np) return 0;
+    for (var i = 0; i < hearts.length; i++) if (hearts[i].np === pads[p].np && hearts[i].p === p) return 1;
+    return 0;
+}
+hearted.local = 1;
 
 // ------------------------------------------------------------------ display
 function padView() {
     var out = [], i;
     for (i = 0; i < NPADS; i++)
-        out.push({ n: PADS[i].n, note: PADS[i].note, s: pads[i].f ? stem(pads[i].f) : "",
-                   d: pads[i].f && pads[i].f.indexOf("/") > 0 ? lastPart(parentOf(pads[i].f)) : "",
-                   l: pads[i].l, o: pads[i].o });
+        out.push({ n: PADS[i].n, note: PADS[i].note, s: pads[i].f, d: pads[i].d, l: pads[i].l, o: pads[i].o, h: hearted(i) });
     return out;
 }
 padView.local = 1;
 function show() {
-    var D = { pads: padView(), folder: folder.mp ? 1 : 0, kit: 0, fresh: fresh, n: ++showN };
+    var D = { pads: padView(), folder: (folder.mp || fromHearts) ? 1 : 0, kit: 0, fresh: fresh, n: ++showN, k: "ABC".charAt(curKit) };
     fresh = [];
-    for (var i = 0; i < NPADS; i++) if (pads[i].f) D.kit = 1;
+    for (var i = 0; i < NPADS; i++) if (pads[i].np) D.kit = 1;
     var s = enc(JSON.stringify(D));
     if (s === lastView) return;
     lastView = s;
@@ -352,23 +778,6 @@ var lastMsg = "", fresh = [], showN = 0;
 function status(s) { lastMsg = s; outlet(1, "set", s); }
 status.local = 1;
 
-// ------------------------------------------------------------------ messages
-function ready_in() {
-    ready = 1;
-    readMine();
-    buildList();
-    var v = new LiveAPI("live_app"), maj = 0, min = 0;
-    try { maj = Number(v.call("get_major_version")); min = Number(v.call("get_minor_version")); } catch (e) { }
-    folderText();
-    if (maj && (maj < 12 || (maj === 12 && min < 4))) status("KISTJE needs Live 12.4 or newer to load samples (this is Live " + maj + "." + min + ").");
-    else if (!folder.mp) status("Step 1: pick your samples in the list (left), or ADD FOLDER.");
-    else status("Ready. MAKE KIT for a new kit, RND for one pad.");
-    show();
-}
-function data(sym) { restore(sym); }
-function anysample(v) { byName = Number(v) ? 0 : 1; }
-
-// a folder was chosen, or a sample was dropped (Live only lets you drop files, not folders: KISTJE takes its folder)
 // ADD FOLDER: a folder chosen in the dialog goes into the list (remembered for every Set) and is used right away
 function folder_in() {
     var a = arrayfromargs(arguments).join(" ");
@@ -524,64 +933,59 @@ function nativeroot() {
     folder.np = String(a).replace(/^"|"$/g, "").replace(/[\/\\]+$/, "");
 }
 
-// fill pads (list of pad numbers); returns the number filled
-function fill(list, what) {
-    if (!folder.mp) { status("Pick your samples in the list first (left)."); return 0; }
-    if (!needPool()) { status("No samples in \"" + folder.name + "\". Choose another folder."); return 0; }
-    var h = home();
-    if (!h) { status("Put KISTJE straight on a MIDI track (not inside a rack)."); return 0; }
-    var rack = findRack(h), step = { pads: [], rack: "" };
-    if (!rack) {
-        if (hasInstrument(h)) { status("This track already has an instrument. Put KISTJE on an empty MIDI track or on a track with a Drum Rack."); return 0; }
-        var r = at(h.t).call("insert_device", "Drum Rack", h.i + 1);
-        rack = findRack(h);
-        if (!rack) { status("Could not add a Drum Rack (KISTJE needs Live 12.4 or newer). Live said: " + r); return 0; }
-        step.rack = rack;
-    }
-    var done = 0, nofit = [], others = [], used = [], k, p, ch, sm, pk, old;
-    why = "";
-    for (k = 0; k < list.length; k++) {
-        p = list[k];
-        pk = pick(p, used);
-        if (!pk) { nofit.push(PADS[p].n); continue; }
-        ch = padChain(rack, p, 1);
-        if (!ch) continue;
-        sm = padSimpler(ch, 1);
-        if (!sm) continue;
-        if (sm.other) { pads[p].o = 1; others.push(PADS[p].n); continue; }
-        pads[p].o = 0;
-        old = sm.made ? "" : samplePath(sm.p);
-        step.pads.push({ p: p, f: pads[p].f, file: old, made: sm.made ? 1 : 0, chain: ch, name: clean(get1(ch, "name") || "") });
-        load(sm.p, ch, nativeOf(pk.rel), stem(pk.rel));
-        pads[p].f = pk.rel;
-        used.push(pk.rel);
-        fresh.push(p);
-        done++;
-    }
-    if (done || step.rack) { undo.push(step); if (undo.length > 20) undo.shift(); }
-    store();
-    var s = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "No pad changed." + (why ? " (" + why + ")" : "");
-    if (why) post("KISTJE:", why, "\n");
-    if (nofit.length) s += " Nothing in \"" + folder.name + "\" fits " + nofit.join(", ") + ": left as it was. Pick a bigger folder, or MIX.";
-    if (others.length) s += " " + others.join(", ") + " has its own instrument: left alone.";
-    if (done) s += " Click a pad to hear it. BACK undoes this.";
-    status(s);
+// ------------------------------------------------------------------ messages
+function ready_in() {
+    ready = 1;
+    readMine();
+    readHearts();
+    buildList();
+    var v = new LiveAPI("live_app"), maj = 0, min = 0;
+    try { maj = Number(v.call("get_major_version")); min = Number(v.call("get_minor_version")); } catch (e) { }
+    folderText();
+    if (maj && (maj < 12 || (maj === 12 && min < 4))) status("KISTJE needs Live 12.4 or newer to load samples (this is Live " + maj + "." + min + ").");
+    else if (!folder.mp) status("Step 1: pick your samples in the list (left), or ADD FOLDER.");
+    else status("Ready. MAKE KIT for a new kit, RND for one pad.");
     show();
-    return done;
 }
-fill.local = 1;
+function data(sym) { restore(sym); }
+function anysample(v) { byName = Number(v) ? 0 : 1; }
+function rndmode(v) { rndMode = Math.max(0, Math.min(2, Number(v) || 0)); }
+function source(v) {
+    fromHearts = Number(v) ? 1 : 0;
+    if (ready) {
+        status(fromHearts ? (hearts.length ? "Samples from your " + hearts.length + " favourites (all folders)." : "No favourites yet: click the heart on a pad you like.")
+                          : "Samples from \"" + (folder.name || "the list") + "\".");
+        show();
+    }
+}
+function sound(v) {
+    var was = mixReady;
+    mixReady = Number(v) ? 1 : 0;
+    if (ready && was !== mixReady) {
+        prepareAll();
+        status(mixReady ? "MIX READY: pads equally loud, kick tuned to the key of the Set, open hat stops when the closed hat plays."
+                        : "AS IS: the samples as they are.");
+    }
+}
 
 function make() {
-    var list = [], i, open = 0;
-    for (i = 0; i < NPADS; i++) if (!pads[i].l) { list.push(i); open++; }
-    if (!open) { status("All pads are locked. Unlock a pad (LOCK) to change it."); show(); return; }
-    fill(list, "MAKE KIT");
+    var list = [], i;
+    for (i = 0; i < NPADS; i++) if (!pads[i].l) list.push(i);
+    if (!list.length) { status("All pads are locked. Unlock a pad (LOCK) to change it."); show(); return; }
+    if (rndMode && pads[0].np) {
+        // SIMILAR / OTHER for a whole kit: each pad on its own, one after the other
+        status("MAKE KIT " + RNDTXT[rndMode] + ": listening ...");
+        for (i = 0; i < list.length; i++) if (pads[list[i]].np) bySound(list[i], rndMode === 2); else fill([list[i]], "MAKE KIT", pickAny);
+        return;
+    }
+    fill(list, "MAKE KIT", pickAny);
 }
 function rnd(p) {
     p = Number(p);
     if (p < 0 || p >= NPADS) return;
     if (pads[p].l) { status(PADS[p].n + " is locked. Click LOCK to unlock it first."); return; }
-    if (fill([p], "RND " + PADS[p].n)) hit(p);
+    if (rndMode && pads[p].np) bySound(p, rndMode === 2);
+    else fill([p], "RND " + PADS[p].n, pickAny);
 }
 function lock(p) {
     p = Number(p);
@@ -591,6 +995,55 @@ function lock(p) {
     status(PADS[p].n + (pads[p].l ? " locked: MAKE KIT keeps it." : " unlocked."));
     show();
 }
+function heart(p) {
+    p = Number(p);
+    if (p < 0 || p >= NPADS || !pads[p].np) return;
+    var i;
+    for (i = 0; i < hearts.length; i++) if (hearts[i].np === pads[p].np && hearts[i].p === p) break;
+    if (i < hearts.length) { hearts.splice(i, 1); status(pads[p].f + " is no longer a favourite."); }
+    else {
+        hearts.push({ p: p, f: pads[p].f, d: pads[p].d, np: pads[p].np, mp: pads[p].mp });
+        status(pads[p].f + " is a favourite for " + PADS[p].n + " (" + hearts.length + " in all). SAMPLES FROM HEARTS makes kits from them.");
+    }
+    writeHearts();
+    lastView = "";
+    show();
+}
+function beatclip() {
+    var b = makeBeat(0);
+    if (b) status("New starter beat: \"" + b + "\". It plays the kit; change the notes as you like.");
+}
+// KIT A / B / C
+function kit(i) {
+    i = Math.max(0, Math.min(2, Number(i) || 0));
+    if (!ready) { curKit = i; return; }
+    if (i === curKit) return;
+    kits[curKit] = snap();
+    var from = curKit;
+    if (!kits[i]) {
+        kits[i] = snap();
+        curKit = i;
+        store();
+        status("Kit " + "ABC".charAt(i) + " starts as a copy of kit " + "ABC".charAt(from) + ". Change it with RND or MAKE KIT; switch back any time.");
+        show();
+        return;
+    }
+    var target = kits[i];
+    curKit = i;
+    later(function () {
+        var step = { pads: [], rack: "" }, rack = rackFor(null), p, s, done = 0;
+        if (!rack) return;
+        for (p = 0; p < NPADS; p++) {
+            s = target[p];
+            if (!s || !s.np || s.np === pads[p].np) continue;
+            if (putOn(rack, p, s, step)) done++;
+        }
+        if (done) { undo.push(step); if (undo.length > 20) undo.shift(); }
+        store();
+        status("Kit " + "ABC".charAt(i) + (done ? " (" + done + " pads changed)." : "."));
+        show();
+    }, "Kit " + "ABC".charAt(i));
+}
 function goback() {
     if (!undo.length) { status("Nothing to undo."); return; }
     var step = undo.pop(), h = home(), k, e, sm;
@@ -598,17 +1051,20 @@ function goback() {
         // the first MAKE KIT made the Drum Rack: take it away again
         var rp = h ? findRack(h) : "", m = /devices (\d+)$/.exec(rp || "");
         if (h && m) at(h.t).call("delete_device", Number(m[1]));
-        for (k = 0; k < step.pads.length; k++) pads[step.pads[k].p].f = step.pads[k].f;
+        for (k = 0; k < step.pads.length; k++) {
+            e = step.pads[k];
+            pads[e.p].f = e.f; pads[e.p].d = e.d; pads[e.p].np = e.np; pads[e.p].mp = e.mp;
+        }
         status("BACK: the Drum Rack KISTJE made is gone again.");
     } else {
         for (k = step.pads.length - 1; k >= 0; k--) {
             e = step.pads[k];
-            pads[e.p].f = e.f;
+            pads[e.p].f = e.f; pads[e.p].d = e.d; pads[e.p].np = e.np; pads[e.p].mp = e.mp;
             if (!at(e.chain).id) continue;
             sm = padSimpler(e.chain, 0);
             if (!sm || sm.other) continue;
             if (e.made) at(e.chain).call("delete_device", 0);
-            else if (e.file) load(sm.p, e.chain, e.file, e.name);
+            else if (e.np) { load(sm.p, e.chain, e.np, e.f || stem(e.np)); if (mixReady) prepare(e.p, sm.p, e.chain); }
         }
         status("BACK: " + step.pads.length + (step.pads.length === 1 ? " pad is" : " pads are") + " back as before." + (undo.length ? " (" + undo.length + " more)" : ""));
     }

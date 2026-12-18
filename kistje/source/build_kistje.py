@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.1.0"
+VERSION = "v1.2.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -267,17 +267,67 @@ connect(mk_msg, 0, core, 0)
 back_b = button("BACK", [582.0, 70.0, 76.0, 17.0], "btn_back",
                 info="Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the Drum Rack again.")
 on_press(back_b, core, "goback")
-for n_, line_ in enumerate(["3. Click a pad to", "hear it. RND = an-", "other sample for", "that pad. LOCK =", "keep it."]):
+for n_, line_ in enumerate(["3. Click a pad to", "hear it. RND = an-", "other sample. LOCK", "= keep it. Heart =", "favourite."]):
     comment(line_, [582.0, 96.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
+
+# ------------------------------------------------------------------ right panel: the kit and how it is made
+panel([662.0, 1.0, 150.0, 165.0], "panel_kit")
+
+
+def tab(key, label, items, rect, initial, info, target):
+    t_ = add({"maxclass": "live.tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+              "parameter_enable": 1, "patching_rect": prect(rect[2], rect[3]), "presentation": 1,
+              "presentation_rect": rect, "varname": key, "num_lines_presentation": 1, "num_lines_patching": 1,
+              "fontsize": 8.0, "annotation": info, "annotation_name": label,
+              "saved_attribute_attributes": {"valueof": {
+                  "parameter_longname": label, "parameter_shortname": label, "parameter_type": 2,
+                  "parameter_enum": items, "parameter_mmax": float(len(items) - 1),
+                  "parameter_initial_enable": 1, "parameter_initial": [float(initial)]}}})
+    paramdict[t_] = [label, label, 0]
+    pr = obj("prepend " + target, 1, 1)
+    connect(t_, 0, pr, 0)
+    connect(pr, 0, core, 0)
+    connect(tdev, 1, t_, 0)
+    return t_
+
+
+comment("KIT", [666.0, 3.0, 60.0, 12.0], var="kit_head", size=8.5, color=DIM)
+tab("kit_abc", "Kit", ["A", "B", "C"], [666.0, 16.0, 142.0, 16.0], 0,
+    "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. "
+    "Switching loads the other kit, on the next beat while Live plays.", "kit")
+comment("RND GIVES", [666.0, 35.0, 100.0, 12.0], var="rnd_head", size=8.5, color=DIM)
+tab("rnd_mode", "Rnd Gives", ["ANY", "SIMILAR", "OTHER"], [666.0, 48.0, 142.0, 16.0], 0,
+    "What RND (and MAKE KIT) gives a pad. ANY: a random sample that fits. SIMILAR: one that sounds close to the "
+    "sample on the pad now. OTHER: one that sounds clearly different. KISTJE listens to the samples to know.", "rndmode")
+comment("SAMPLES FROM", [666.0, 67.0, 100.0, 12.0], var="from_head", size=8.5, color=DIM)
+tab("from_src", "Samples From", ["FOLDER", "HEARTS"], [666.0, 80.0, 142.0, 16.0], 0,
+    "FOLDER: the samples in the folder you picked in the list. HEARTS: only your favourites (the heart on a pad), "
+    "from all folders and packs together.", "source")
+comment("SOUND", [666.0, 99.0, 100.0, 12.0], var="sound_head", size=8.5, color=DIM)
+tab("sound_mode", "Sound", ["AS IS", "MIX READY"], [666.0, 112.0, 142.0, 16.0], 1,
+    "MIX READY: every pad about equally loud, the kick tuned to the key of your Set, and the open hat stops when "
+    "the closed hat plays. AS IS: the samples as they are.", "sound")
+beat_b = button("+ BEAT", [666.0, 134.0, 142.0, 17.0], "btn_beat",
+                info="Makes a new one-bar starter beat for this kit in the next empty clip slot on this track and plays it. "
+                     "The first MAKE KIT makes one by itself.")
+on_press(beat_b, core, "beatclip")
+
+# where the beat is: a light tick on every beat, so changes while Live plays land on the next beat
+bmet = obj("metro 4n @quantize 4n @active 1", 2, 1, ["bang"])
+bmsg = msg("beat")
+connect(bmet, 0, bmsg, 0)
+connect(bmsg, 0, core, 0)
+# KISTJE listens to samples in this buffer (SIMILAR / OTHER / MIX READY)
+obj("buffer~ kistje_ana", 1, 2, ["float", "bang"])
 
 # ------------------------------------------------------------------ parameters + patcher
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Pick", "-", "-", "-", "-", "-"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Beat"]}}
 params["inherited_shortname"] = 1
 
-WIDTH = 662.0
+WIDTH = 816.0
 patcher = {"patcher": {
     "fileversion": 1, "appversion": APPV, "classnamespace": "box",
     "rect": [60.0, 80.0, 1400.0, 900.0], "openrect": [0.0, 0.0, WIDTH, 169.0],
