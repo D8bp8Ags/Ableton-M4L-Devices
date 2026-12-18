@@ -185,6 +185,7 @@ Why not MIDI channels? Live can't filter by channel when a track's "MIDI From" i
 
 ## Version history
 
+- **v2.10.4**: OVERSTAP's NEXT menu can switch the pattern slot (A–H) of the NACHTBUS on the same Link Bus, at the end of the bar.
 - **v2.10.3**: when Live's song-position clock does not reach the device, NACHTBUS asks Live for the song position instead, so the pattern is on the right beat (also when you press Play in the middle of a song).
 - **v2.10.2**: RND switch H renamed to V (velocity); last Dutch texts removed.
 - **v2.10.1**: RND/ROLL (T on) sometimes gives a later chord stab in the bar its own tone, also at LEN 16 (the first stab of a bar stays on the root).
