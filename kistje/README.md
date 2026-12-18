@@ -9,7 +9,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 ## How to use it
 
 1. Put KISTJE on an **empty MIDI track** (or on a track that already has a Drum Rack).
-2. **CHOOSE FOLDER** and pick a folder with samples. Or drop **one sample** from Live's browser or Finder on the box below it: KISTJE then uses all samples in that sample's folder. (Live does not let a device take a dropped folder, only files.) **UP** = use the folder one level higher, for example the whole sample pack after you dropped a kick from its Kicks folder. Folders inside the folder are searched too (wav, aif, flac, mp3, ogg). The folder name and the number of samples appear under the box.
+2. **CHOOSE FOLDER** and pick a folder with samples. Or drop **one sample** from Live's browser or Finder on the box below it: KISTJE then uses all samples in that sample's folder. From Finder you can also drop a whole folder on the folder name under the box. (Live's browser only drags files into a device, not folders.) **UP** = use the folder one level higher, for example the whole sample pack after you dropped a kick from its Kicks folder. Folders inside the folder are searched too (wav, aif, flac, mp3, ogg). The folder name and the number of samples appear under the box.
 3. Press **MAKE KIT**. The first time, a Drum Rack is added right after KISTJE. Every pad that is not locked gets a random sample that fits it.
 4. **Click a pad** in KISTJE to hear it.
 5. **RND** on a pad = another sample for that pad only. **LOCK** = keep this one when you press MAKE KIT again.
@@ -54,6 +54,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.0.5**: drop a whole folder from Finder on the folder name (under the drop box).
 - **v1.0.4**: clicking a pad plays it (the note now goes out the same way as all other MIDI). Shorter message when no names fit.
 - **v1.0.3**: MAKE KIT fills the pads (v1.0.2 added the Drum Rack but left the pads empty). If Live refuses something, the message line now says what.
 - **v1.0.2**: dropping a sample works (the drop box is now set up the way Live needs it). BY NAME is now ANY SAMPLE (off = samples are picked by name, as before).

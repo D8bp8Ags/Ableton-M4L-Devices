@@ -192,7 +192,7 @@ function needPool() {
 needPool.local = 1;
 
 function folderText() {
-    var t = folder.mp ? folder.name + (pool.length ? " (" + pool.length + " samples)" : "") : "no folder yet";
+    var t = folder.mp ? folder.name + (pool.length ? " (" + pool.length + " samples)" : "") : "drop a folder from Finder here";
     outlet(3, "set", t);
 }
 folderText.local = 1;
