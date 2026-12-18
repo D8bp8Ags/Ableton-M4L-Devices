@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.0"
+VERSION = "v1.0.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 GEN = open(os.path.join(HERE, "overstap.genexpr")).read()
 
@@ -156,18 +156,8 @@ connect(phb, 0, gen, 3)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
-# transport running (plugsync~ outlet 0), polled
-poll = obj("metro 20", 2, 1, ["bang"])
 mone = msg("1")
 connect(tdev, 2, mone, 0)
-connect(mone, 0, poll, 0)
-sync = obj("plugsync~", 1, 9, ["int", "int", "int", "float", "list", "float", "float", "int", "int"])
-connect(poll, 0, sync, 0)
-playchg = obj("change", 1, 3, ["", "int", "int"])
-connect(sync, 0, playchg, 0)
-pplay = obj("prepend p_play", 1, 1)
-connect(playchg, 0, pplay, 0)
-connect(pplay, 0, gen, 0)
 
 # ------------------------------------------------------------------ core script
 core = obj("js ov_core.js", 2, 6)

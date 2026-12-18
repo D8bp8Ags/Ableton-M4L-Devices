@@ -3,7 +3,8 @@ const assert = require("assert");
 const { load } = require("./gensim");
 const SR = 44100, BPM = 120, SPBAR = SR * 60 / BPM * 4;   // 88200 samples per bar
 
-function run(setup) {
+function run(opt) {
+    opt = opt || {};
     const g = load(null, SR, 3);
     let n = 0, playing = 1;
     const log = [];
@@ -14,16 +15,17 @@ function run(setup) {
             for (let i = 0; i < N; i++) {
                 const p = playing ? n / SPBAR : env.hold;
                 const x = input ? input(n) : 0;
-                const o = g.tick([x, x * 0.9, (p / 64) % 1, (p * 4) % 1]);
+                const in3 = opt.frozen64 ? 0 : (p / 64) % 1;
+                if (opt.songTime && playing && n % 1764 === 0) g.P.p_sbeat = Math.max(0, (n - 900) / SPBAR * 4);  // Live's song time, a bit late
+                const o = g.tick([x, x * 0.9, in3, (p * 4) % 1]);
                 if (each) each(o, p, x);
                 if (playing) n++;
             }
         },
         get pos() { return n / SPBAR; },
-        stop() { env.hold = n / SPBAR; playing = 0; g.P.p_play = 0; },
-        play() { playing = 1; g.P.p_play = 1; },
+        stop() { env.hold = n / SPBAR; playing = 0; g.P.p_live = 0; },
+        play() { playing = 1; g.P.p_live = 1; },
     };
-    g.P.p_play = 1;
     return env;
 }
 const sine = (n) => 0.5 * Math.sin(2 * Math.PI * 220 * n / SR);
@@ -55,6 +57,16 @@ const sine = (n) => 0.5 * Math.sin(2 * Math.PI * 220 * n / SR);
     assert.ok(Math.abs(tAt15 - 2 / 3) < 0.01, "halfway-ish at bar 1.5: " + tAt15);
     assert.ok(maxOut < 2.5, "output stays sane: " + maxOut);
     console.log("ride 2 bars: drop at", dropAt.toFixed(5), "peak", peak.toFixed(3), "max out", maxOut.toFixed(2));
+}
+
+// 2b. the 64-bar phasor does not move: the song time from Live puts the ride on the right bars
+for (const st of [true, false]) {
+    const e = run({ frozen64: true, songTime: st });
+    e.bars(2.3, sine);
+    e.g.P.p_lenidx = 1; e.g.P.p_ride = 1;
+    let dropAt = -1, d0 = 0;
+    e.bars(2, sine, (o, p) => { if (o[5] !== d0 && dropAt < 0) dropAt = p; d0 = o[5]; });
+    assert.ok(Math.abs(dropAt - 4) < 2 / SPBAR, "frozen 64-bar phasor, song time " + st + ": drop on bar 4, was " + dropAt);
 }
 
 // 3. RIDE 4 bars pressed at bar 3.9: less than a beat left, so it rides to bar 8
