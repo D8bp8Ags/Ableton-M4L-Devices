@@ -7,7 +7,8 @@
 //   click a cell in the display = play that clip (and select it, so you see it in the clip view)
 //
 // STYLE (Free, Dub techno, House, Techno, Hip hop) steers the changes so they fit that kind of music.
-// What changes (CHANGE menu): Mix (A = notes, B = timing, C = length, D = gaps), or the same kind for all four.
+// What changes: one menu per variant (defaults A = other notes, B = timing, C = note length, D = gaps).
+// On a drum track (Drum Rack), "other notes" and "octave" add extra hits instead.
 // AMOUNT = how many of the notes change.
 // Variants are found again by their name: "<source name> [A]" ... "[D]", on the same track as the source.
 // The source (track, scene, clip name) is stored as one hidden Live parameter, so it is still there when you
@@ -22,12 +23,12 @@ setoutletassist(2, "stored state (pattr)");
 setoutletassist(3, "source name text");
 
 var LETTERS = ["A", "B", "C", "D"];
-var CHANGES = ["mix", "notes", "octave", "timing", "length", "velocity", "gaps"];
-var CHNAME = { notes: "notes", octave: "octave", timing: "timing", length: "length", velocity: "velocity", gaps: "gaps" };
-var MIXKINDS = ["notes", "timing", "length", "gaps"];
+// what each variant changes: one menu per variant (A-D); defaults A = other notes, B = timing, C = length, D = gaps
+var KINDS = ["notes", "octave", "timing", "length", "velocity", "gaps", "extra"];
+var vkind = [0, 2, 3, 5];
 var GRID = 0.25;                       // one 16th note, in beats
 
-var change = 0, amount = 0.25, locks = [0, 0, 0, 0], style = 0;
+var amount = 0.25, locks = [0, 0, 0, 0], style = 0;
 
 // STYLE steers the changes. Positions are the four 16ths of a beat: 0 = on the beat, 2 = the offbeat (the "and").
 //   pos     how much a note likes to land on that 16th (timing)
@@ -154,6 +155,22 @@ function findSource() {
     return 0;    // the clip is gone or was renamed: keep the place, show it as missing
 }
 findSource.local = 1;
+// the source clip was renamed: take the new name, and rename its variants along with it
+function adoptRename() {
+    if (!src || !at(trackPath(src.t)).id || src.s >= numSlots(src.t) || !hasClip(src.t, src.s)) return 0;
+    var nm = clipName(src.t, src.s), n = numSlots(src.t), s, k, old = src.n;
+    if (!nm || /\[[A-D]\]$/.test(nm) || Number(get1(slotPath(src.t, src.s) + " clip", "is_midi_clip")) !== 1) return 0;
+    for (s = 0; s < n; s++) {
+        if (s === src.s || !hasClip(src.t, s)) continue;
+        var cn = clipName(src.t, s);
+        for (k = 0; k < 4; k++) if (cn === old + " [" + LETTERS[k] + "]") at(slotPath(src.t, s) + " clip").set("name", nm + " [" + LETTERS[k] + "]");
+    }
+    src.n = nm;
+    store();
+    status("The clip was renamed to \"" + nm + "\": ZIJSPOOR follows it.");
+    return 1;
+}
+adoptRename.local = 1;
 function sourceThere() {
     return src && at(trackPath(src.t)).id && src.s < numSlots(src.t) && hasClip(src.t, src.s) && clipName(src.t, src.s) === src.n;
 }
@@ -312,6 +329,21 @@ function changeNote(kind, notes, i, clip, pool) {
         n.velocity = Math.max(1, Math.min(127, Math.round(n.velocity + d)));
         return 1;
     }
+    if (kind === "extra") {      // a softer copy of the note on a free 16th close by (same pitch)
+        for (tries = 0; tries < 6; tries++) {
+            d = GRID * (1 + rnd(amount > 0.6 ? 3 : 2)) * (Math.random() < 0.5 ? -1 : 1);
+            st = wrap(Math.round((n.start_time + d) / GRID) * GRID, clip.ls, clip.le);
+            if (!taken(notes, -1, n.pitch, st)) {
+                var x = copyNote(n);
+                x.start_time = st;
+                x.duration = Math.min(n.duration, GRID, Math.max(GRID / 4, clip.le - st));
+                x.velocity = Math.max(1, Math.round(n.velocity * (0.55 + Math.random() * 0.25)));
+                notes.push(x);
+                return 1;
+            }
+        }
+        return 0;
+    }
     if (kind === "gaps") {
         n.gone = 1;      // taken out of the variant (the original still has it)
         return 1;
@@ -340,7 +372,21 @@ function makeNotes(clip, kind) {
     return notes.filter(function (x) { return !x.gone; });
 }
 makeNotes.local = 1;
-function kindFor(k) { return change === 0 ? MIXKINDS[k] : CHANGES[change]; }
+// on a drum track another note = another drum sound, and an octave means nothing: there they add extra hits instead
+function kindFor(k) {
+    var kind = KINDS[vkind[k]];
+    if ((kind === "notes" || kind === "octave") && src && isDrums(src.t)) kind = "extra";
+    return kind;
+}
+var drumCache = { t: -1, v: 0, at: 0 };
+function isDrums(t) {
+    if (drumCache.t === t && Date.now() - drumCache.at < 3000) return drumCache.v;
+    var n = at(trackPath(t)).getcount("devices"), d, v = 0;
+    for (d = 0; d < n && !v; d++) if (Number(get1(trackPath(t) + " devices " + d, "can_have_drum_pads")) === 1) v = 1;
+    drumCache = { t: t, v: v, at: Date.now() };
+    return v;
+}
+isDrums.local = 1;
 kindFor.local = 1;
 
 // ------------------------------------------------------------------ display
@@ -373,6 +419,7 @@ short.local = 1;
 function guessKind(v, org) {
     function keys(c, f) { var a = [], i; for (i = 0; i < c.notes.length; i++) a.push(f(c.notes[i])); return a.sort().join(","); }
     if (v.notes.length < org.notes.length) return "gaps";
+    if (v.notes.length > org.notes.length) return "extra";
     var tests = [["gaps", function (n) { return n.mute ? 1 : 0; }],
                  ["velocity", function (n) { return n.velocity; }],
                  ["timing", function (n) { return Math.round(n.start_time * 1000); }],
@@ -384,7 +431,7 @@ function guessKind(v, org) {
 guessKind.local = 1;
 
 function show() {
-    var D = { change: CHANGES[change], locks: locks, cells: [] }, playing = -1;
+    var D = { locks: locks, cells: [] }, playing = -1;
     if (!src) {
         step = 1; D.step = 1;
         outlet(3, "set", "no clip yet");
@@ -392,7 +439,7 @@ function show() {
         hint();
         return;
     }
-    if (!sourceThere()) {
+    if (!sourceThere() && !findSource() && !adoptRename()) {
         step = 1; D.step = 1;
         D.msg = "The clip \"" + src.n + "\" is gone or was renamed.";
         outlet(3, "set", "missing: " + src.n);
@@ -455,7 +502,11 @@ function tick() {
     if (++tickN % 2 === 0) show();      // twice a second: playing / waiting to start, and edits you made
 }
 function data(sym) { restore(sym); }
-function changekind(v) { change = Math.max(0, Math.min(CHANGES.length - 1, Math.floor(v))); if (ready) show(); }
+function vchange(k, v) {
+    if (k < 0 || k > 3) return;
+    vkind[k] = Math.max(0, Math.min(KINDS.length - 1, Math.floor(v)));
+    if (ready) { lastView = ""; show(); }
+}
 function stylekind(v) { style = Math.max(0, Math.min(STYLES.length - 1, Math.floor(v))); }
 function amt(v) { amount = Math.max(0.01, Math.min(1, Number(v) / 100)); }
 function lock(k, v) { if (k >= 0 && k < 4) locks[k] = v ? 1 : 0; if (ready) show(); }
@@ -476,10 +527,29 @@ function grab() {
         for (q = 0; q < n; q++) if (hasClip(t, q) && clipName(t, q) === mm[1]) { s = q; nm = mm[1]; note = " (the original of the variant you selected)"; break; }
     }
     src = { t: t, s: s, n: nm };
+    undo = null;
     store();
     show();
     status("Source: " + (nm || "a clip without a name") + note + ". Now press MAKE (right).");
 }
+
+// BACK: how the variants were just before the last MAKE (this session only)
+var undo = null;
+
+// write a note list into a clip (all notes replaced)
+function writeNotes(cp, notes, len) {
+    var c = new LiveAPI(cp);
+    c.call("remove_notes_extended", 0, 128, 0, len);
+    if (notes.length) c.call("add_new_notes", { notes: notes });
+}
+writeNotes.local = 1;
+function isOurs(t, s) {
+    if (!hasClip(t, s)) return 0;
+    var nm = clipName(t, s), k;
+    for (k = 0; k < 4; k++) if (nm === variantName(k)) return 1;
+    return 0;
+}
+isOurs.local = 1;
 
 function make() {
     if (!src || !sourceThere()) { status("Select a MIDI clip in Session view and press GET CLIP first."); show(); return; }
@@ -490,40 +560,84 @@ function make() {
         at(slotPath(src.t, src.s) + " clip").set("name", src.n);
         store();
     }
-    var vs = findVariants(), k, made = 0, kept = 0, newScenes = 0, used = {}, s, n;
+    var vs = findVariants(), k, made = 0, kept = 0, newScenes = 0, used = {}, s, n, len = Math.max(org.len, org.le) + 1;
+    var u = { t: src.t, n: src.n, items: [], scenes: [] };
     for (k = 0; k < 4; k++) if (vs[k] >= 0) used[vs[k]] = 1;
+    // a scene put in at row r moves every slot from r down by one
+    function shiftFrom(r) {
+        var j, nu = {};
+        for (j = 0; j < 4; j++) if (vs[j] >= r) vs[j]++;
+        for (j in used) nu[Number(j) >= r ? Number(j) + 1 : j] = 1;
+        used = nu;
+        for (j = 0; j < u.items.length; j++) if (u.items[j].s >= r) u.items[j].s++;
+        for (j = 0; j < u.scenes.length; j++) if (u.scenes[j] >= r) u.scenes[j]++;
+    }
     for (k = 0; k < 4; k++) {
         if (locks[k] && vs[k] >= 0) { kept++; continue; }
         var target = vs[k];
-        if (target < 0) {      // the next empty slot below the source, else a new scene at the end
+        if (target < 0) {
+            // the empty slots right below the source (past its own variants); when a clip of something else is in
+            // the way, a new empty scene is put in just above it, so the variants stay together with the original
             n = numSlots(src.t);
-            for (s = src.s + 1; s < n; s++) if (!used[s] && !hasClip(src.t, s)) { target = s; break; }
+            for (s = src.s + 1; s < n; s++) {
+                if (used[s]) continue;
+                if (!hasClip(src.t, s)) { target = s; break; }
+                if (!isOurs(src.t, s)) break;
+            }
             if (target < 0) {
-                at("live_set").call("create_scene", -1);
+                at("live_set").call("create_scene", s >= n ? -1 : s);
+                if (s < n) shiftFrom(s);
                 newScenes++;
-                target = numSlots(src.t) - 1;
+                target = s >= n ? numSlots(src.t) - 1 : s;
+                u.scenes.push(target);
             }
         }
         used[target] = 1;
+        var cp = slotPath(src.t, target) + " clip";
         // A new variant is a copy of the source. A variant that is already there only gets new notes, so it keeps
         // playing (now with the new notes) and stays selected.
         if (vs[k] < 0) {
+            u.items.push({ s: target, notes: null });
             var from = new LiveAPI(slotPath(src.t, src.s)), to = new LiveAPI(slotPath(src.t, target));
             from.call("duplicate_clip_to", "id " + to.id);
+        } else {
+            var before = readClip(src.t, target);
+            u.items.push({ s: target, notes: before.notes.map(copyNote), len: Math.max(before.len, before.le) + 1 });
         }
-        var cp = slotPath(src.t, target) + " clip", c = new LiveAPI(cp);
-        if (!ok(c)) { status("Could not copy the clip into slot " + (target + 1) + "."); continue; }
-        var kind = kindFor(k), notes = makeNotes(org, kind);
-        c.call("remove_notes_extended", 0, 128, 0, Math.max(org.len, org.le) + 1);
-        c.call("add_new_notes", { notes: notes });
-        c.set("name", variantName(k));
+        if (!ok(new LiveAPI(cp))) { status("Could not copy the clip into slot " + (target + 1) + "."); continue; }
+        writeNotes(cp, makeNotes(org, kindFor(k)), len);
+        if (vs[k] < 0) at(cp).set("name", variantName(k));
         made++;
     }
+    undo = made ? u : null;
     lastView = "";
     show();
     status("Made " + made + (made === 1 ? " variant" : " variants") + (kept ? ", kept " + kept + " locked" : "") +
            (newScenes ? ", added " + newScenes + (newScenes === 1 ? " scene" : " scenes") : "") +
-           ". Click a picture to hear it. Ctrl/Cmd+Z undoes.");
+           ". Click a picture to hear it. BACK undoes this MAKE.");
+}
+
+// BACK: put the variants back as they were before the last MAKE, in one click (instead of many Ctrl/Cmd+Z)
+function goback() {
+    if (!undo || !src || undo.t !== src.t || undo.n !== src.n) { status("Nothing to go back to (BACK works once, after MAKE)."); return; }
+    var i, it, n = 0;
+    for (i = undo.items.length - 1; i >= 0; i--) {
+        it = undo.items[i];
+        if (!hasClip(undo.t, it.s)) continue;
+        if (it.notes === null) at(slotPath(undo.t, it.s)).call("delete_clip");
+        else writeNotes(slotPath(undo.t, it.s) + " clip", it.notes, it.len);
+        n++;
+    }
+    // scenes that MAKE added go away again, but only when they are still empty on every track
+    for (i = undo.scenes.length - 1; i >= 0; i--) {
+        var sc = undo.scenes[i], t, nt = at("live_set").getcount("tracks"), empty = 1;
+        for (t = 0; t < nt && empty; t++) if (sc < numSlots(t) && hasClip(t, sc)) empty = 0;
+        if (empty) at("live_set").call("delete_scene", sc);
+    }
+    undo = null;
+    lastView = "";
+    show();
+    status(n ? "Back to how it was before the last MAKE." : "Nothing to go back to.");
 }
 
 function clear() {
