@@ -188,8 +188,6 @@ spbchg = obj("change", 1, 3, ["", "int", "int"])
 connect(sync, 5, spbchg, 0)
 pspb = obj("prepend p_spb", 1, 1)
 connect(spbchg, 0, pspb, 0); connect(pspb, 0, GENID, 0)
-pppq = obj("prepend p_ppq", 1, 1)
-connect(sync, 6, pppq, 0); connect(pppq, 0, GENID, 0)
 
 # ------------------------------------------------------------------ left column (always visible)
 comment("NACHTBUS", [4.0, 1.0, 70.0, 15.0], size=11.0, color=TEAL)
@@ -471,6 +469,17 @@ for k, did in enumerate(link_dials.values()):
 tbus = obj("t b i i", 1, 3, ["bang", "int", "int"]); connect(busmenu, 0, tbus, 0)
 pset = obj("prepend set", 1, 1); connect(tbus, 2, pset, 0); connect(pset, 0, pbus, 0)
 connect(tbus, 1, reqeq, 1)
+# OVERSTAP NEXT: "<bus> <slot>" on overstap_next = switch to that pattern slot, only for this device's bus.
+# Same as clicking the slot tab: while Live plays it switches at the end of the bar.
+rnext = obj("r overstap_next", 0, 1)
+unext = obj("unpack 0 0", 1, 2, ["int", "int"]); connect(rnext, 0, unext, 0)
+inext = obj("i", 2, 1, ["int"]); connect(unext, 1, inext, 1)          # slot first (right to left)
+eqnext = obj("==", 2, 1, ["int"]); connect(unext, 0, eqnext, 0)
+selnext = obj("sel 1", 2, 2, ["bang", ""]); connect(eqnext, 0, selnext, 0); connect(selnext, 0, inext, 0)
+connect(tbus, 1, eqnext, 1)
+tnext = obj("t i i", 1, 2, ["int", "int"]); connect(inext, 0, tnext, 0)
+psetslot = obj("prepend set", 1, 1); connect(tnext, 1, psetslot, 0); connect(psetslot, 0, slots, 0)   # tab shows it, no output
+connect(tnext, 0, pslot, 0)                                                                            # slot <n> to the grid
 connect(tbus, 0, treq, 0)
 connect(loaded, 0, busmenu, 0)
 
