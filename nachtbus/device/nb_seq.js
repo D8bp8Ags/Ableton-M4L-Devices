@@ -351,7 +351,21 @@ function tick(v) {
 
 function playstate(v) { playing = v ? 1 : 0; if (!playing) pos = -1; mgraphics.redraw(); }
 
-function ready_in() { ready = 1; }
+// Live's song position (in beats) for the engine: when the engine's own song-position clock is not delivered,
+// it uses this value to know which beat of the bar it is on (also when you press Play somewhere in the middle).
+var songApi = null;
+function ready_in() {
+    ready = 1;
+    if (!songApi && typeof LiveAPI != "undefined") {
+        songApi = new LiveAPI(onSongTime, "live_set");
+        songApi.property = "current_song_time";
+    }
+}
+
+function onSongTime(a) {
+    if (a && a.length > 1 && a[0] == "current_song_time") outlet(0, "p_sbeat", Number(a[1]));
+}
+onSongTime.local = 1;
 
 function mute(lane, v) {
     lane = clampi(lane, 0, 6);
