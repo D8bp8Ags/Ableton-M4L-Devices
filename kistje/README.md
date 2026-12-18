@@ -54,6 +54,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.0.8**: the folder name and the number of samples each have their own line (Live does not wrap text).
 - **v1.0.7**: MAKE KIT is a clear orange button that lights up when pressed, and pads that got a new sample light up. With BY NAME, a pad with no fitting sample in the folder is left as it was (no more claps on every pad). The message says how many pads have a fitting sample. UP sits next to CHOOSE FOLDER.
 - **v1.0.6**: the ANY SAMPLE switch is now PICK with two choices, BY NAME and MIX, so you always see which one is on.
 - **v1.0.5**: drop a whole folder from Finder on the folder name (under the drop box).

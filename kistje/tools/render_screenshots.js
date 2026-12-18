@@ -129,7 +129,7 @@ core("ready_in");
 const startView = lastOf(0)[2], startStatus = lastOf(1)[2];       // before any folder: the guide
 core("folder_in", [ROOTDIR + "/"]);
 conform();
-const folderView = lastOf(0)[2], folderStatus = lastOf(1)[2], folderText = lastOf(3)[2].replace(" (", "\n(");
+const folderView = lastOf(0)[2], folderStatus = lastOf(1)[2], folderName = outs.filter((o) => o[0] === 3 && o[1] === "name").pop()[3], folderCount = outs.filter((o) => o[0] === 3 && o[1] === "count").pop()[3];
 core("make");
 const kitDevs = () => set.tracks[0].devices;
 const rack = () => kitDevs()[1];
@@ -196,10 +196,11 @@ if (process.argv.includes("--test")) {
     assert.ok(rack().chains.every((c) => !/readme/.test(c.devices[0].sample.file_path)));
     // dropping a sample uses its folder
     core("folder_in", [ROOTDIR + "/Kicks/Kick Room.wav"]); conform();
-    assert.ok(/Kicks \(4 samples\)/.test(lastOf(3)[2]), lastOf(3)[2]);
+    const fc = () => outs.filter((o) => o[0] === 3).slice(-2).map((o) => o[3]).join(" ");
+    assert.strictEqual(fc(), "Kicks 4 samples");
     // UP: back to the whole pack; not above the top of the disk
     core("up"); conform();
-    assert.ok(/Dub Drums \(21 samples\)/.test(lastOf(3)[2]), lastOf(3)[2]);
+    assert.strictEqual(fc(), "Dub Drums 21 samples");
     core("up");
     assert.ok(/as high as/.test(lastOf(1)[2]), lastOf(1)[2]);
     // old Live: a clear message
@@ -217,8 +218,8 @@ if (process.argv.includes("--test")) {
     page.on("pageerror", (e) => console.error("page error:", e.message));
     await page.goto("file://" + path.join(__dirname, "render.html"));
     const shots = [
-        ["kistje-start.png", folderView, { folder_name: folderText, status: folderStatus }],
-        ["kistje.png", lastOf(0)[2], { folder_name: folderText, status: lastOf(1)[2] }],
+        ["kistje-start.png", folderView, { folder_name: folderName, folder_count: folderCount, status: folderStatus }],
+        ["kistje.png", lastOf(0)[2], { folder_name: folderName, folder_count: folderCount, status: lastOf(1)[2] }],
     ];
     for (const [file, v, texts] of shots) {
         await page.reload();

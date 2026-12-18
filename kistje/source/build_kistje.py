@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.7"
+VERSION = "v1.0.8"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -211,8 +211,12 @@ paramdict[drop] = ["Sample Drop", "Drop", 0]
 dconf = obj("conformpath max boot", 1, 2, ["", "int"])     # the dropped path, in the form Max's Folder reads
 connect(drop, 0, dconf, 0)
 connect(dconf, 0, pfold, 0)
-fname = comment("drop a folder from Finder here", [6.0, 97.0, 86.0, 32.0], var="folder_name", size=8.5, bold=False, color=TXT)
-connect(core, 3, fname, 0)
+froute = obj("route name count", 1, 3)
+connect(core, 3, froute, 0)
+fname = comment("drop a folder", [6.0, 99.0, 86.0, 13.0], var="folder_name", size=9.0, bold=True, color=TXT)
+fcount = comment("from Finder here", [6.0, 113.0, 86.0, 13.0], var="folder_count", size=8.5, bold=False, color=DIM)
+connect(froute, 0, fname, 0)
+connect(froute, 1, fcount, 0)
 # a folder from Finder (Live's browser only drags files): Max's dropfile lies on top of the folder name
 fdrop = add({"maxclass": "dropfile", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""],
              "patching_rect": prect(66, 34), "presentation": 1, "presentation_rect": [4.0, 95.0, 90.0, 36.0],

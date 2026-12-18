@@ -192,8 +192,9 @@ function needPool() {
 needPool.local = 1;
 
 function folderText() {
-    var t = folder.mp ? folder.name + (pool.length ? " (" + pool.length + " samples)" : "") : "drop a folder from Finder here";
-    outlet(3, "set", t);
+    // two lines: Live does not wrap comment text, so the name and the count each get their own line
+    outlet(3, "name", "set", folder.mp ? folder.name : "drop a folder");
+    outlet(3, "count", "set", folder.mp ? (pool.length ? pool.length + " samples" : "") : "from Finder here");
 }
 folderText.local = 1;
 
