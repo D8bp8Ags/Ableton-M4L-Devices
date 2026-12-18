@@ -27,7 +27,7 @@ Or turn **TENSION** by hand, and press **DROP** when you want it to drop: it wai
 | DROP | Drops on the next bar line. Press again while it is lit to drop right away. Pressed just after a bar line (within a 32nd note), it drops right away. Stopping Live also drops. |
 | TAILS | On: after the drop the echo and the space ring on for a moment, like a dub throw. Off: they stop at the drop too. |
 | LINK + BUS | Listens to NACHTBUS on the same Link Bus (see below). |
-| NEXT | With LINK on: the NACHTBUS pattern (A-H) that starts at the drop. keep = OVERSTAP does not choose. |
+| NEXT | Greyed out while LINK is off. With LINK on: the NACHTBUS pattern (A-H) that starts at the drop. keep = OVERSTAP does not choose. |
 
 **Middle: TENSION and the display**
 
@@ -100,6 +100,7 @@ Keep `OVERSTAP.amxd`, `ov_core.js` and `ov_view.js` together in one folder.
 
 ## Version history
 
+- **v1.1.2**: BUS and NEXT are greyed out while LINK is off (they only work with LINK on).
 - **v1.1.1**: Live got slow. OVERSTAP no longer follows the song position continuously; it reads it when Live
   starts playing and once per bar.
 - **v1.1.0**: NEXT (OVERSTAP picks the NACHTBUS pattern that starts at the drop), Riser tone, BEFORE THE DROP
