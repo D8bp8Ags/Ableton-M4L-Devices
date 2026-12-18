@@ -31,8 +31,14 @@ var throwing = 0;
 var prevJ = null;
 var DECAY = [0.80, 0.90, 0.90, 0.70, 0.95];   // per-frame fall-off for "hit" input
 
+// 20 frames per second (was 30): lighter for Live's screen. All smoothing below is scaled with FR so she
+// moves at the same speed as before. When Live is stopped and she has settled, nothing is redrawn.
+var FRAME_MS = 50, FR = FRAME_MS / 33;
+function per(a) { return 1 - Math.pow(1 - a, FR); }      // a smoothing step made for 33 ms frames
+function dec(a) { return Math.pow(a, FR); }               // a per-frame decay made for 33 ms frames
+per.local = 1; dec.local = 1;
 var tsk = new Task(frame, this);
-tsk.interval = 33;
+tsk.interval = FRAME_MS;
 tsk.repeat();
 
 function msg_float(v) { tickpos(v); }
@@ -100,7 +106,7 @@ function pose(p) {
 // float the joints: more echo/room = slower, dreamier follow
 function floaty(J) {
     if (!prevJ) { prevJ = J; return J; }
-    var k = 1 - 0.65 * fxs, out = {}, n;
+    var k = per(1 - 0.65 * fxs), out = {}, n;
     for (n in J) out[n] = [prevJ[n][0] + (J[n][0] - prevJ[n][0]) * k, prevJ[n][1] + (J[n][1] - prevJ[n][1]) * k];
     prevJ = out;
     return out;
@@ -159,22 +165,27 @@ function seg(g, a, b) { g.move_to(a[0], a[1]); g.line_to(b[0], b[1]); g.stroke()
 
 function frame() {
     var i, tot = 0, bar;
-    if (playing) { dimAmt += (1 - dimAmt) * 0.2; } else { dimAmt += (0.35 - dimAmt) * 0.08; }
-    glow = Math.max(kick, env[0], glow * 0.85);
+    if (playing) { dimAmt += (1 - dimAmt) * per(0.2); } else { dimAmt += (0.35 - dimAmt) * per(0.08); }
+    glow = Math.max(kick, env[0], glow * dec(0.85));
     // energy: how much is sounding, relative to the loudest moment so far
     for (i = 0; i < 4; i++) tot += raw[i];
-    mixMax = Math.max(mixMax * 0.9997, tot, 0.05);
-    energy += ((playing ? Math.min(1, tot / mixMax * 1.4) : 0) - energy) * 0.04;
+    mixMax = Math.max(mixMax * dec(0.9997), tot, 0.05);
+    energy += ((playing ? Math.min(1, tot / mixMax * 1.4) : 0) - energy) * per(0.04);
     // echo/room share of the sound (0 = dry, 1 = mostly echo and room)
-    fxs += (Math.min(1, 2.2 * raw[4] / (raw[4] + tot + 0.0001) + (throwing ? 0.6 : 0)) - fxs) * 0.03;
-    for (i = 0; i < 5; i++) { env[i] *= DECAY[i]; raw[i] *= 0.9; }
+    fxs += (Math.min(1, 2.2 * raw[4] / (raw[4] + tot + 0.0001) + (throwing ? 0.6 : 0)) - fxs) * per(0.03);
+    for (i = 0; i < 5; i++) { env[i] *= dec(DECAY[i]); raw[i] *= dec(0.9); }
     // move choice: stays while the music stays, changes every 8 bars or on a change
     bar = Math.floor(pos / 16);
     if (playing && bar != lastBar) { lastBar = bar; if (++barsInMove >= 8) shuffle(); }
-    for (i = 0; i < 5; i++) wMove[i] += ((i == move ? 1 : 0) - wMove[i]) * 0.06;
-    TRAIL = 5 + Math.round(14 * fxs);
-    mgraphics.redraw();
+    for (i = 0; i < 5; i++) wMove[i] += ((i == move ? 1 : 0) - wMove[i]) * per(0.06);
+    TRAIL = Math.round((5 + 14 * fxs) / FR);
+    // stopped and settled: the picture does not change, so don't redraw it
+    var busy = playing || Math.abs(dimAmt - 0.35) > 0.004 || energy > 0.003 || glow > 0.01;
+    for (i = 0; i < 5; i++) if (env[i] > 0.01 || Math.abs(wMove[i] - (i == move ? 1 : 0)) > 0.01) busy = true;
+    if (busy) { idle = 0; mgraphics.redraw(); }
+    else if (idle++ < 2) mgraphics.redraw();     // a last frame or two to land exactly on the rest pose
 }
+var idle = 0;
 
 function paint() {
     var g = mgraphics, sz = g.size, w = sz[0], h = sz[1], i;
