@@ -358,6 +358,18 @@ if (process.argv.includes("--test")) {
     core("kitsound", [1]);
     assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Glue", "My EQ"]);
     core("kitsound", [0]); kitDevs().pop(); core("kitsound", [1]);
+    // every genre: a two-bar beat in its own groove
+    const lastClip = () => set.tracks[0].clip_slots.filter((x) => x.clip).pop().clip;
+    const at = (c, pitch) => c.notes.filter((n) => n.pitch === pitch).map((n) => Math.round(n.start_time * 8) / 8);   // lo-fi plays a little loose
+    for (let g = 1; g <= 7; g++) {
+        core("genre_in", [g]); core("beatclip");
+        const c = lastClip();
+        assert.strictEqual(c.length, 8, "two bars");
+        assert.ok(at(c, 36).includes(0) && at(c, 36).includes(4), "kick on 1 of both bars, genre " + g + ": " + at(c, 36) + " pads " + set.tracks[0].devices.length);
+        if (g === 4) assert.ok([38, 39].some((p) => at(c, p).includes(2) && at(c, p).includes(6)), "trap: clap on 3");
+        if (g === 6) assert.ok(at(c, 36).includes(2.5), "drum & bass: kick on the and of 3");
+        if (g === 2) assert.ok(at(c, 46).some((t) => Math.abs(t - 0.5) < 0.01), "house: open hat on the offbeat");
+    }
     core("genre_in", [0]); core("kitsound", [1]); core("amount_in", [50]); pump(true);
     // SIMILAR / OTHER: listen, then load the closest / the most different
     core("lock", [0]);

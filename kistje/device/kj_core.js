@@ -898,21 +898,70 @@ function useGenre() { return genre > 0 && byName && !fromHearts; }
 useGenre.local = 1;
 
 // ------------------------------------------------------------------ a starter beat
-// a one-bar clip in the next empty slot of KISTJE's track, with the pads that have a sample; returns its name
 var beatN = 0;
-// one bar in 16 steps per pad: x = accent, o = hit, g = soft (ghost) hit, ? = sometimes, r = a quick double hit
-// pads: kick, back beat (snare or clap), closed hat, open hat, rim, perc, cymbal
+// Two bars in 16th steps (32 per lane): x = accent, o = hit, g = soft (ghost) hit, ? = sometimes, r = a quick double
+// hit (32nds), - = nothing. Lanes: k kick, b back beat (clap or snare), ch closed hat, oh open hat, rim, pc percussion,
+// cy cymbal / ride. Each genre has a few common grooves; + BEAT picks one. bpm = the usual tempo (a hint only).
 var BEATS = [
-    { k: "x---x---x---x---", b: "----x-------x---", ch: "g-o?g-o-g-o?g-o-", oh: "------?-------o-", rim: "------g?---g--?-", pc: "---?--?---?---?-", cy: "?---------------", clap: 0.6 },
-    { k: "x---x---x---x---", b: "----x-------x---", ch: "g-o?g-o-g-o?g-o-", oh: "------?-------o-", rim: "------g?---g--?-", pc: "---?--?---?---?-", cy: "?---------------", clap: 0.5 },
-    { k: "x---x---x---x---", b: "----x-------x---", ch: "g?-gg?-gg?-gg?-g", oh: "--o---o---o---o-", rim: "-------g-----g--", pc: "g?o?g?o?g?o?g?o?", cy: "?---------------", clap: 0.9 },
-    { k: "x------o-?o-----", b: "----x--g----x--?", ch: "o-o-o-o-o-o-o-o-", oh: "--------------?-", rim: "------?--------?", pc: "---?-------?----", cy: "", clap: 0.2 },
-    { k: "x-----o---o-----", b: "--------x-------", ch: "o-o-o-o-o-orr-o-", oh: "-------------?--", rim: "-------?--------", pc: "-----?--------?-", cy: "", clap: 0.9 },
-    { k: "o---o---o---o---", b: "----?-------o---", ch: "--g---g---g---g-", oh: "------?-------?-", rim: "---g--o----g--?-", pc: "?-----?---?-----", cy: "", clap: 0.3 },
-    { k: "x---------o-----", b: "----x--g-g--x-g-", ch: "o-o-o-o-o-o-o-o-", oh: "--------------?-", rim: "", pc: "---?------?-----", cy: "x---------------", clap: 0.2 },
-    { k: "x------o-?o-----", b: "----x--g----x--?", ch: "o-ogo-o-o-ogo-o-", oh: "--------------?-", rim: "------?--------?", pc: "---?-------?----", cy: "", clap: 0.3 }
+    { sw: 0.50, clap: 0.6, bpm: [0, 0], v: [
+        { k: "x---o---x---o---x---o---x---o---", b: "----x-------x-------x-------x---", ch: "--o---o---o---o---o---o---o---o-",
+          oh: "--------------?---------------o-", rim: "", pc: "-----------?-----------------?--", cy: "" }] },
+    // TECHNO: four to the floor, clap on 2 and 4 (or none), offbeat open hat, 16th closed hats, syncopated rim/perc
+    { sw: 0.52, clap: 0.8, bpm: [125, 140], v: [
+        { k: "x---x---x---x---x---x---x---x---", b: "----o-------o-------o-------o---", ch: "gg-ggg-ggg-ggg-ggg-ggg-ggg-ggg-g",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "---g--g----g-------g--g----g--g-", pc: "", cy: "" },
+        { k: "x---x---x---x---x---x---x---x-g-", b: "", ch: "g-o-g-o-g-o-g-o-g-o-g-o-g-o-g-o-",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "------g---g--g--------g---g--g-g", pc: "---o-------o-------o-------o----", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----o-------o-------o-------o---", ch: "",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "g--g--g---g--g--g--g--g---g--g-g", cy: "--o---o---o---o---o---o---o---o-" }] },
+    // HOUSE: four to the floor, clap on 2 and 4, open hat on every offbeat, swung 16th hats / shaker, congas
+    { sw: 0.57, clap: 1.0, bpm: [120, 128], v: [
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "gogggogggogggogggogggogggogggogg", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "-------g-------------g---g------", pc: "---o--o---o--o-----o--o---o--o-g", cy: "" },
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x--g", ch: "-gg--gg--gg--gg--gg--gg--gg--gg-",
+          oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "", cy: "" }] },
+    // HIP HOP (boom bap): kick on 1 and the "and" of 3, snare on 2 and 4, swung 8th hats, a ghost snare
+    { sw: 0.60, clap: 0.2, bpm: [85, 95], v: [
+        { k: "x------o--x-----x-o-----x-o-----", b: "----x-------x-------x-------x--g", ch: "o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-",
+          oh: "------------------------------?-", rim: "", pc: "", cy: "" },
+        { k: "x--o------x-----x--o----o-x-----", b: "----x--g----x-------x--g----x---", ch: "o-ogo-o-o-ogo-o-o-ogo-o-o-ogo-o-",
+          oh: "", rim: "", pc: "---------------g---------------g", cy: "" },
+        { k: "x-x-------o---o-x-------x-o-----", b: "----x-------x-------x-------x---", ch: "o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-",
+          oh: "--------------o---------------o-", rim: "", pc: "", cy: "" }] },
+    // TRAP (half time, about 140): clap on 3, a bouncing 808 kick, 8th hats with fast rolls before the clap and the bar end
+    { sw: 0.50, clap: 1.0, bpm: [130, 160], v: [
+        { k: "x-----o---o-----x------o--o--o--", b: "--------x---------------x-------", ch: "o-o-o-orrro-o-o-o-o-o-o-o-orrrr-",
+          oh: "--------------o---------------?-", rim: "", pc: "", cy: "" },
+        { k: "x--o------x---o-x--o-----o--o---", b: "--------x---------------x-----g-", ch: "o-o-ooo-o-o-rrrro-o-ooo-o-o-rrrr",
+          oh: "", rim: "", pc: "", cy: "" },
+        { k: "x-------o-o-----x-----o---o--o-o", b: "--------x---------------x---x---", ch: "ooo-o-o-o-o-o-o-ooo-o-o-o-orrrrr",
+          oh: "------o---------------o---------", rim: "", pc: "", cy: "" }] },
+    // DUB TECHNO: soft four to the floor, a soft offbeat hat, rimshots off the beat, little or no snare
+    { sw: 0.54, clap: 0.3, bpm: [115, 125], v: [
+        { k: "o---o---o---o---o---o---o---o---", b: "--------------------------------", ch: "--g---g---g---g---g---g---g---g-",
+          oh: "------?-------o-------?-------o-", rim: "---g--o----g------o--g-----g--o-", pc: "g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-", cy: "" },
+        { k: "o---o---o---o---o---o---o---o---", b: "------------g---------------g---", ch: "gg-ggg-ggg-ggg-ggg-ggg-ggg-ggg-g",
+          oh: "--g---g---g---g---g---g---g---g-", rim: "------o-----o--g------o-----o---", pc: "", cy: "" },
+        { k: "o---o---o---o---o---o---o---o---", b: "", ch: "--o---o---o---o---o---o---o---o-",
+          oh: "", rim: "---o------o----g---o------o-----", pc: "----------g-------------g-----g-", cy: "--g---g---g---g---g---g---g---g-" }] },
+    // DRUM & BASS (about 174): two-step: kick on 1 and the "and" of 3, snare on 2 and 4, 8th hats, ghost snares
+    { sw: 0.50, clap: 0.1, bpm: [165, 178], v: [
+        { k: "x---------o-----x---------oo----", b: "----x--g-g--x--g----x--g----x---", ch: "o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-",
+          oh: "--------------?---------------o-", rim: "", pc: "", cy: "" },
+        { k: "x---------o-----x-o-------o-----", b: "----x-------x--g----x--g----x---", ch: "",
+          oh: "", rim: "", pc: "", cy: "o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-" },
+        { k: "x------o--------x---------o-----", b: "----x-------x-------x--g----x-g-", ch: "o-ogo-ogo-ogo-ogo-ogo-ogo-ogo-og",
+          oh: "", rim: "", pc: "", cy: "" }] },
+    // LO-FI: lazy boom bap, heavy swing, soft hats, shaker, a little ghost snare
+    { sw: 0.64, clap: 0.2, bpm: [70, 90], v: [
+        { k: "x------o--x-----x-o-----x---o---", b: "----x-------x--g----x-------x---", ch: "o-googgoo-googgoo-googgoo-googgo",
+          oh: "------------------------------o-", rim: "", pc: "g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-g-", cy: "" },
+        { k: "x-------x-o-----x--o------o-----", b: "----x-------x-------x--g----x---", ch: "o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-",
+          oh: "--------------o-----------------", rim: "-------g---------------g--------", pc: "", cy: "" }] }
 ];
-// a one-bar clip in the next empty slot of KISTJE's track, played in the genre (swing, soft and loud hits);
+// a two-bar clip in the next empty slot of KISTJE's track, played in the genre (swing, soft and loud hits);
 // returns its name
 function makeBeat(quiet) {
     var h = home(), s, n, slot = "", i;
@@ -923,10 +972,10 @@ function makeBeat(quiet) {
         at("live_set").call("create_scene", -1);
         slot = h.t + " clip_slots " + n;
     }
-    var B = BEATS[genre], G = GEN[genre], r = Math.random, notes = [], lofi = genre === 7;
+    var B = BEATS[genre], V = B.v[Math.floor(Math.random() * B.v.length)], r = Math.random, notes = [], lofi = genre === 7;
     var has = function (p) { return pads[p].np ? 1 : 0; };
     // swing: every second 16th comes later; (sw - 0.5) * 0.5 beat, so 0.56 = a little, 0.66 = lazy
-    var when = function (step) { return step / 4 + (step % 2 ? (G.sw - 0.5) * 0.5 : 0); };
+    var when = function (step) { return step / 4 + (step % 2 ? (B.sw - 0.5) * 0.5 : 0); };
     var add = function (p, t, v) {
         if (!has(p)) return;
         v += (r() - 0.5) * (lofi ? 24 : 14);                                   // a played feel
@@ -934,7 +983,7 @@ function makeBeat(quiet) {
         notes.push({ pitch: PADS[p].note, start_time: t, duration: 0.25, velocity: Math.max(1, Math.min(127, Math.round(v))) });
     };
     var play = function (p, pat) {
-        for (var k = 0; k < pat.length && k < 16; k++) {
+        for (var k = 0; k < pat.length && k < 32; k++) {
             var c = pat.charAt(k);
             if (c === "x") add(p, when(k), 112);
             else if (c === "o") add(p, when(k), 92);
@@ -943,11 +992,11 @@ function makeBeat(quiet) {
             else if (c === "r") { add(p, when(k), 70); add(p, when(k) + 0.125, 82); }
         }
     };
-    play(0, B.k);
-    play(has(3) && (!has(2) || r() < B.clap) ? 3 : 2, B.b);
-    play(4, B.ch); play(6, B.oh); play(1, B.rim); play(5, B.pc); play(7, B.cy);
+    play(0, V.k);
+    play(has(3) && (!has(2) || r() < B.clap) ? 3 : 2, V.b);
+    play(4, V.ch); play(6, V.oh); play(1, V.rim); play(5, V.pc); play(7, V.cy);
     if (!notes.length) { if (!quiet) status("Make a kit first (MAKE KIT), then + BEAT."); return ""; }
-    at(slot).call("create_clip", 4);
+    at(slot).call("create_clip", 8);
     var name = "KISTJE " + (genre ? GENRES[genre].toLowerCase() + " " : "") + "beat " + (++beatN);
     at(slot + " clip").set("name", name);
     at(slot + " clip").call("add_new_notes", { notes: notes });
@@ -1278,8 +1327,9 @@ function genre_in(v) {
     outlet(7, "set", kitSound);
     if (mixReady) prepareAll();
     var b = applyBus();
+    var bp = BEATS[g].bpm, tp = tempo(), hint = (bp[0] && (tp < bp[0] - 5 || tp > bp[1] + 5)) ? " Tip: " + GENRES[g].toLowerCase() + " usually runs at " + bp[0] + "-" + bp[1] + " BPM (your Set: " + Math.round(tp) + ")." : "";
     status("GENRE " + GENRES[g] + ": " + (g ? "MAKE KIT now picks samples that suit it, tails and low end are set for it, and the starter beat plays it." : "no genre: any sample that fits by name.")
-           + (b ? " KIT SOUND " + KITSOUNDS[kitSound] + "." : ""));
+           + (b ? " KIT SOUND " + KITSOUNDS[kitSound] + "." : "") + hint);
 }
 function kitsound(v) {
     var k = Math.max(0, Math.min(KITSOUNDS.length - 1, Number(v) || 0)), changed = ksSeen && k !== kitSound;

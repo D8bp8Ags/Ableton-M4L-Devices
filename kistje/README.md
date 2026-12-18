@@ -25,7 +25,17 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 
 ## The panel on the far right: style
 
-- **GENRE**: Any, Techno, House, Hip hop, Trap, Dub techno, Drum & bass, Lo-fi. With a genre, MAKE KIT and RND listen to up to 10 samples per pad and take one of the two that suit the genre best: the kind of kick (its pitch and length, for example a long low 808 for trap, a short punchy one for drum & bass) and how bright or dark the hats, snares and claps are. The genre also sets how long each pad rings, how much low end is cut, and the starter beat: its pattern, soft and loud hits, ghost notes and swing (straight for techno, a little for house, lazy for hip hop and lo-fi). Choosing a genre also picks the KIT SOUND that suits it; you can change that after.
+- **GENRE**: Any, Techno, House, Hip hop, Trap, Dub techno, Drum & bass, Lo-fi. With a genre, MAKE KIT and RND listen to up to 10 samples per pad and take one of the two that suit the genre best: the kind of kick (its pitch and length, for example a long low 808 for trap, a short punchy one for drum & bass) and how bright or dark the hats, snares and claps are. The genre also sets how long each pad rings, how much low end is cut, and the starter beat: a two-bar groove that is common in that genre (each genre has two or three; + BEAT picks one), with soft and loud hits, ghost notes and swing. When your Set's tempo is far from what the genre usually uses, the message line says so.
+
+  | Genre | Usual tempo | Starter beat |
+  |---|---|---|
+  | Techno | 125-140 | kick on every beat, clap on 2 and 4 (or none), open hat on every offbeat, soft 16th closed hats, rimshots off the beat, almost straight |
+  | House | 120-128 | kick on every beat, clap on 2 and 4, open hat on every offbeat, swung 16th hats or shaker, congas |
+  | Hip hop | 85-95 | boom bap: kick on 1 and the "and" of 3, snare on 2 and 4, swung 8th hats, a ghost snare |
+  | Trap | 130-160 | half time: clap on 3, a bouncing kick (for an 808), 8th hats with fast rolls before the clap and at the end of the bar |
+  | Dub techno | 115-125 | soft kick on every beat, soft offbeat hat, rimshots off the beat, little or no snare |
+  | Drum & bass | 165-178 | two-step: kick on 1 and the "and" of 3, snare on 2 and 4, 8th hats or ride, ghost snares |
+  | Lo-fi | 70-90 | lazy boom bap with heavy swing, soft hats and shaker, played a little loose | Choosing a genre also picks the KIT SOUND that suits it; you can change that after.
 - **KIT SOUND**: a finish on the whole kit, made of Live's own devices right after the Drum Rack (named "KISTJE Glue", "KISTJE Buss" ...). **Clean**: a light Glue Compressor, so the kit sounds like one kit. **Punchy**: Drum Buss (more attack and body; its low boom is tuned to the key of your Set) and a firmer glue. **Dusty**: Drum Buss with more drive and a darker top, a Saturator, and a light glue. **Wide**: glue, and Utility for a wider stereo image with the low end kept in the middle (bass mono). **Off** takes them away. Devices of your own after the Drum Rack are never touched.
 - **AMOUNT**: how strong the KIT SOUND is.
 ![Before the first kit](images/kistje-start.png)
@@ -67,6 +77,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.4.1**: starter beats rebuilt from the grooves that are common in each genre: two bars, two or three grooves per genre, a tempo tip.
 - **v1.4.0**: sounds finished, not raw. GENRE (picks samples by listening, sets tails, low cut and the starter beat with swing and ghost notes), KIT SOUND (Clean / Punchy / Dusty / Wide with Live's Glue Compressor, Drum Buss, Saturator, Utility) and AMOUNT. MIX READY now balances the pads like a drum mix (kick and snare loudest), cuts the low end of everything but the kick and cuts long tails to the tempo. A "ride bell" now goes on CYMBAL, not PERC.
 - **v1.3.0**: the list also shows your Places from Live's browser (your own sample folders, wherever they are) and every installed pack, read from Live's own settings. No need to ADD them one by one.
 - **v1.2.0**: faster workflow. Changes land on the next beat while Live plays. RND GIVES ANY / SIMILAR / OTHER (KISTJE listens to the samples). MIX READY: equal loudness, kick tuned to the key, hat choke. A starter beat with the first kit, and + BEAT for more. Hearts (favourites, for every Set) and SAMPLES FROM HEARTS. Kits A / B / C.
