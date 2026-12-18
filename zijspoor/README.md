@@ -7,7 +7,7 @@ and hear right away which one works. The original clip is never changed.
 
 ![ZIJSPOOR](images/zijspoor.png)
 
-Version: **v1.6.0** (the version is shown under the name on the device).
+Version: **v1.6.1** (the version is shown under the name on the device).
 
 ## How to use it
 
@@ -103,6 +103,7 @@ note range and time, so you can compare them at a glance.
 
 ## Version history
 
+- **v1.6.1**: much lighter on Live: twice a second it only checks which clip plays; the note pictures are read again after each action and every 6 seconds.
 - **v1.6.0**: STYLE SETTINGS panel: STYLE fills in Swing, Offbeat, Human, Lengths, Accent and Root + fifth, then you can change them.
 - **v1.5.0**: a menu per variant for what it changes (replaces CHANGE), Extra hits, drum tracks get extra hits instead of other notes, BACK undoes the last MAKE in one click, variants stay right under the original, renaming the original is followed. STYLE moved to the left.
 - **v1.4.0**: STYLE menu: Free, Dub techno, House, Techno, Hip hop steer the changes.
