@@ -13,11 +13,11 @@ for _n, _d, _mn, _mx in seqgen.params(): p(_n, _d, _mn, _mx)
 p("p_prate", 0, 0, 1)
 for i in range(7): p("p_m%d" % i, 0, 0, 1)
 p("p_hcol", 0); p("p_hmot", 0); p("p_hbr", 4)
-p("p_ppq", 0); p("p_spb", 22050); p("p_play", 0, 0, 1)
+p("p_sbeat", -1); p("p_spb", 22050); p("p_play", 0, 0, 1)
 p("p_hum", 0, 0, 100); p("p_scale", 0, 0, 2)
 p("p_swing", 58, 50, 75); p("p_root", 2, 0, 11); p("p_gate", 50, 5, 100); p("p_choct", 0, -2, 2); p("p_chlen", 1, 0, 5)
-H = ["c_s16v","c_hj3","c_hj4","c_hj5","c_l2prev","c_lconf","c_pcnt","c_spbest","ch_cnt","c_beat","c_prevph","c_lastppq","ch_lv","ch_n0","ch_n1","ch_n2","ch_n3","ch_n4","ht_semi","ht_prev","ht_flip","oh_vn","cl_vn","oh_v","cl_v"]
-decl = "\n".join(P) + "\n" + "\n".join("History %s(0);" % h for h in H) + "\nHistory c_prevstep(-1);\nHistory cl_pend(-1);\nHistory oh_pend(-1);\n"
+H = ["c_s16v","c_hj3","c_hj4","c_hj5","c_l2prev","c_lconf","c_pcnt","c_spbest","ch_cnt","c_beat","c_prevph","ch_lv","ch_n0","ch_n1","ch_n2","ch_n3","ch_n4","ht_semi","ht_prev","ht_flip","oh_vn","cl_vn","oh_v","cl_v"]
+decl = "\n".join(P) + "\n" + "\n".join("History %s(0);" % h for h in H) + "\nHistory c_prevstep(-1);\nHistory c_lsb(-1);\nHistory cl_pend(-1);\nHistory oh_pend(-1);\n"
 sel_cl = "".join("(pc_pos < %d.5) ? p_cl%d : " % (i, i) for i in range(15)) + "p_cl15"
 sel_pt = "".join("(pp_pos < %d.5) ? p_pt%d : " % (i, i) for i in range(15)) + "p_pt15"
 body = """
@@ -38,12 +38,6 @@ if (ph - c_prevph < -0.5) {
 }
 c_beat = (ph - c_prevph > 0.5 && c_prevph > 0.000001) ? c_beat - 1 : c_beat;   // clock wobbled back over the beat edge
 c_prevph = ph;
-if (p_ppq != c_lastppq) {
-	c_lastppq = p_ppq;
-	if (abs(p_ppq - (c_beat + ph)) > 0.5) {
-		c_beat = floor(p_ppq - ph + 0.5);
-	}
-}
 // absolute song position: in2 = phasor~ over 64 bars (locked to Live's transport). Live's plugsync~
 // beat count can be missing, then c_beat only counted beats since loading and the pattern sat at the
 // wrong place in the bar. When in2 agrees with the beat phasor, it decides which beat we are on.
@@ -57,6 +51,14 @@ lbok = (p_play > 0.5 && c_lconf > 256) ? 1 : 0;
 lbeat = floor(lb - ph + 0.5);
 lbeat = lbeat - 256 * floor((lbeat + 0.5) / 256);
 c_beat = lbok * lbeat + (1 - lbok) * c_beat;
+// without that phasor: Live's song time (p_sbeat, current_song_time read by the grid script) says which beat
+// it is. Only used when it is more than half a beat off, so a late value never moves the count back and forth.
+sbnew = (p_sbeat != c_lsb && p_sbeat >= 0) ? 1 : 0;
+sbcb = floor(p_sbeat - ph + 0.5);
+sboff = abs(p_sbeat - (c_beat + ph));
+sbfix = (sbnew > 0.5 && lbok < 0.5 && sboff > 0.5) ? 1 : 0;
+c_beat = sbfix * sbcb + (1 - sbfix) * c_beat;
+c_lsb = p_sbeat;
 beats = c_beat + ph;
 pos16 = beats * 4;
 s16 = floor(pos16 + 0.0005);
