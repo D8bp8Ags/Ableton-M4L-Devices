@@ -435,7 +435,8 @@ function fill(list, what) {
     store();
     var s = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "Nothing changed." + (why ? " (" + why + ")" : "");
     if (why) post("KISTJE:", why, "\n");
-    if (nofit.length) s += " No name fits " + nofit.join(", ") + ": any sample was used.";
+    if (nofit.length === list.length && list.length > 1) s += " No sample names fit the pads (kick, snare, hat ...): any sample was used. Try a folder with one-shots.";
+    else if (nofit.length) s += " No name fits " + nofit.join(", ") + ": any sample was used.";
     if (others.length) s += " " + others.join(", ") + " has its own instrument: left alone.";
     if (done) s += " Click a pad to hear it. BACK undoes this.";
     status(s);

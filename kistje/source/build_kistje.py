@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.3"
+VERSION = "v1.0.4"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -176,11 +176,15 @@ connect(conf, 0, pnat, 0)
 connect(pnat, 0, core, 0)
 
 # click on a pad = play its note to the Drum Rack
-mk = obj("makenote 110 250", 3, 2, ["float", "float"])
-nout = obj("noteout", 3, 0, [])
+# (as raw MIDI through the same midiout as the incoming notes: that always reaches the Drum Rack)
+mk = obj("makenote 110 400", 3, 2, ["float", "float"])
+pk = obj("pack 0 0", 2, 1, [""])
+mf = obj("midiformat", 7, 1, ["int"])
 connect(core, 5, mk, 0)
-connect(mk, 0, nout, 0)
-connect(mk, 1, nout, 1)
+connect(mk, 0, pk, 0)
+connect(mk, 1, pk, 1)
+connect(pk, 0, mf, 0)
+connect(mf, 0, mo, 0)
 
 # ------------------------------------------------------------------ left column: the samples
 comment("KISTJE", [4.0, 1.0, 90.0, 15.0], size=11.0, color=ORANGE)
