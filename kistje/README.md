@@ -39,7 +39,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
   | Tech house | 125-128 | kick on every beat with an extra one now and then, clap on 2 and 4, offbeat open hat, busy 16th hats, short percussion hits; swings half of the time (60 %) |
   | Melodic techno | 123-126 | kick on every beat, clap on 2 and 4 (sometimes only 4), offbeat open hat, 16th hats with the offbeat loudest, ride, rimshots off the beat |
   | Melodic house | 121-124 | kick on every beat, clap on 2 and 4, offbeat hats and ride, rimshot on 2 and 4, sparse percussion |
-  | Deep house | 122-125 | kick on every beat, clap on 2 and 4, soft-loud 16th hats, offbeat open hat, rimshot on 2 and 4 |
+  | Deep house | 122-125 | kick on every beat, clap on 2 and 4, soft-loud 16th hats, offbeat open hat, rimshot on 2 and 4, almost never swing |
   | Afro house | 120-122 | kick on every beat, claps between the beats, rims in threes (3-3-4), three-against-two percussion, 16th hats |
   | Trance | 130-140 | kick on every beat, clap on 2 and 4, 16th hats, offbeat open hat and ride, straight |
   | Indie dance | 125-126 | kick on every beat, clap on 2 and 4, offbeat hats, percussion in pairs, straight |
@@ -48,7 +48,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
   The 4/4 dance genres (techno, house and the genres below lo-fi) are based on the drums of about 1,150 professionally made Live projects: their grooves, tempos, swing, low cuts, sound lengths and the compressor on the drums. In those projects every hit has about the same velocity, so the starter beats of these genres do too. Choosing a genre also picks the KIT SOUND that suits it; you can change that after.
 - **KIT SOUND**: a finish on the whole kit, made of Live's own devices right after the Drum Rack (named "KISTJE Glue", "KISTJE Buss" ...). **Clean**: a Glue Compressor, so the kit sounds like one kit. With a genre it is set the way the projects of that genre set it on their drums (4:1; attack 1 ms for melodic techno, tech house and afro house, 3 ms for techno and house, 30 ms for trance, indie dance and breaks; threshold around -12 to -20 dB). **Punchy**: Drum Buss (more attack and body; its low boom is tuned to the key of your Set) and that glue. **Dusty**: Drum Buss with more drive and a darker top, a Saturator, and a light glue. **Wide**: glue, and Utility for a wider stereo image with the low end kept in the middle (bass mono). **Off** takes them away. Devices of your own after the Drum Rack are never touched.
 - **AMOUNT**: how strong the KIT SOUND is.
-- **SWING**: swing in the starter beat. **Auto** (normal): as often as the genre usually swings; in the projects most beats are straight, house and tech house swing about half of the time. **Off**: always straight. **On**: always, with the genre's swing. The clip name ends in "swing" when it swings.
+- **SWING**: swing in the starter beat. **Auto** (normal): as often as the genre usually swings; in the projects most beats are straight, house and tech house swing about half of the time, with no genre about 1 in 5. **Off**: always straight. **On**: always, with the genre's swing. The clip name ends in "swing" when it swings.
 ![Before the first kit](images/kistje-start.png)
 
 ## The pads
@@ -88,6 +88,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.6.1**: checked against the projects again: with no genre, SWING on Auto now swings about 1 in 5 beats (as in all projects together), deep house almost never swings, and every techno groove has the clap on 2 and 4.
 - **v1.6.0**: the genres now follow a careful second reading of about 1,150 professional projects (copies counted once). Low cut and sound length are set per genre and per pad (hats from 600 Hz to 3.6 kHz, the kick keeps 30 Hz). The KIT SOUND glue takes the genre's attack, release and threshold. New SWING menu: Auto (as often as the genre swings; most are straight), Off, On. Starter beats: flat velocity for the 4/4 genres, clap on 2 and 4 in techno and melodic techno, new afro house and breaks grooves, tighter tempo tips. Loops, fills, effects, kick layers and open bongos no longer land on the pads when a real hit is there; a ride goes before a crash.
 
 - **v1.5.0**: eight more genres (Tech house, Melodic techno, Melodic house, Deep house, Afro house, Trance, Indie dance, Breaks). Grooves, tempos, low cuts and sound lengths for the 4/4 dance genres now come from the drums of about a thousand professionally made Live projects. Low cuts are much higher on hats (2.5 kHz) and percussion, and the kick loses its rumble under 30 Hz.

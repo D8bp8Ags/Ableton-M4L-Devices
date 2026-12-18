@@ -1025,7 +1025,8 @@ var beatN = 0;
 // the projects; a hint only). Swing: sw = how much (0.5 = straight, 0.58 = like an MPC swing of 58 %), swp = how often
 // a beat swings with SWING on AUTO (in the projects most beats are straight; house and tech house swing more often).
 var BEATS = [
-    { sw: 0.56, swp: 0, clap: 0.6, bpm: [0, 0], v: [
+    // ANY: a plain four to the floor; swings as often as all projects together (about 1 in 5)
+    { sw: 0.58, swp: 0.2, clap: 0.6, bpm: [0, 0], v: [
         { k: "x---o---x---o---x---o---x---o---", b: "----x-------x-------x-------x---", ch: "--o---o---o---o---o---o---o---o-",
           oh: "--------------?---------------o-", rim: "", pc: "-----------?-----------------?--", cy: "" }] },
     // TECHNO (projects: mostly 130-140): kick on every beat, clap on 2 and 4, offbeat hats, open hat and ride, a
@@ -1035,7 +1036,7 @@ var BEATS = [
           oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "--------o-o-o-o---------o-o-o-o-", cy: "" },
         { k: "x---x---x---x---x---x---x---x---", b: "----o-------o-------o-------o---", ch: "",
           oh: "--o---o---o---o---o---o---o---o-", rim: "------g---g--g--------g---g--g--", pc: "", cy: "--o---o---o---o---o---o---o---o-" },
-        { k: "x---x---x---x---x---x---x---x---", b: "------------x---------------x---", ch: "--o---o---o---o---o---o---o---o-",
+        { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "--o---o---o---o---o---o---o---o-",
           oh: "", rim: "", pc: "o-oo--oo-o-o--oo--------o-o-o-o-", cy: "" }] },
     // HOUSE (classic house projects: mostly 122-128, more than half of them swing, MPC swing about 61): kick on
     // every beat, clap on 2 and 4, open hat on every offbeat, a few soft hats, shaker or congas
@@ -1112,8 +1113,8 @@ var BEATS = [
         { k: "x---x---x---x---x-x-x---x---x---", b: "----x-------x-------x-------x---", ch: "--oo--oo--oo--oo--oo--oo--oo--oo",
           oh: "", rim: "", pc: "--------------o-----------o---o-", cy: "" }] },
     // DEEP HOUSE (projects: mostly 122-125): kick on every beat, clap on 2 and 4, soft-loud 16th hats, offbeat
-    // open hat, rimshot on 2 and 4
-    { sw: 0.56, swp: 0.3, clap: 1.0, bpm: [122, 125], v: [
+    // open hat, rimshot on 2 and 4; almost never swing
+    { sw: 0.56, swp: 0.05, clap: 1.0, bpm: [122, 125], v: [
         { k: "x---x---x---x---x---x---x---x---", b: "----x-------x-------x-------x---", ch: "g-o-g-o-g-o-g-o-g-o-g-o-g-o-g-o-",
           oh: "--o---o---o---o---o---o---o---o-", rim: "", pc: "o---o---o---o---o---o---o---o---", cy: "" },
         { k: "x---x---x---x---x---x---x---x---", b: "------------x---------------x---", ch: "og-oog-oog-oog-oog-oog-oog-oog-o",
