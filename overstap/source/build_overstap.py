@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.2.0"
+VERSION = "v1.2.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 GEN = open(os.path.join(HERE, "overstap.genexpr")).read()
 
@@ -336,8 +336,8 @@ comment("AUTO RIDE", [670.0, 131.0, 120.0, 12.0], var="auto_head", size=8.5, col
 autom = menu("Auto Ride", "Auto", ["Off", "Every 8 bars", "Every 16 bars", "Every 32 bars"], [670.0, 144.0, 122.0, 15.0],
              "auto_ride", 0,
              "RIDE starts by itself, so the drop lands on every 8th, 16th or 32nd bar line of your song, also in a loop. "
-             "It starts LENGTH bars before that line (Hold counts as 4 bars). LENGTH must be shorter than the AUTO "
-             "distance. You can still press RIDE and DROP yourself.")
+             "It starts LENGTH bars before that line (Hold counts as 4 bars). Is LENGTH as long as the AUTO distance or "
+             "longer, it rides the second half (4 bars when every 8). You can still press RIDE and DROP yourself.")
 wire(autom, "p_auto", "auto")
 # a preset sets the controls (which then tell the engine and the core)
 PKEYS = ["fil", "noi", "ech", "ris", "spa", "chp", "wid", "ftype", "etime", "end", "curve"]
