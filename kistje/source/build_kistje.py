@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.6.1"
+VERSION = "v1.7.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -239,11 +239,13 @@ connect(pbn, 0, core, 0)
 connect(tdev, 1, bn, 0)
 
 # ------------------------------------------------------------------ the pads
-panel([98.0, 1.0, 480.0, 165.0], "panel_pads")
-pads = view("pads", [102.0, 5.0, 472.0, 140.0])
+# twelve pads in two rows of six; everything right of the pads moves PADX to the right
+PADX = 220.0
+panel([98.0, 1.0, 480.0 + PADX, 165.0], "panel_pads")
+pads = view("pads", [102.0, 5.0, 472.0 + PADX, 140.0])
 connect(core, 0, pads, 0)
 connect(pads, 0, core, 0)
-stat = comment("", [102.0, 148.0, 472.0, 14.0], var="status", size=8.5, bold=False, color=DIM)
+stat = comment("", [102.0, 148.0, 472.0 + PADX, 14.0], var="status", size=8.5, bold=False, color=DIM)
 connect(core, 1, stat, 0)
 
 # ------------------------------------------------------------------ right column: actions
@@ -378,6 +380,12 @@ connect(bmsg, 0, core, 0)
 # KISTJE listens to samples in this buffer (SIMILAR / OTHER / MIX READY)
 obj("buffer~ kistje_ana", 1, 2, ["float", "bang"])
 
+# the right-hand columns sit right of the (wider) pads
+for bx in boxes:
+    r = bx["box"].get("presentation_rect")
+    if r and r[0] >= 578.0:
+        r[0] += PADX
+
 # ------------------------------------------------------------------ parameters + patcher
 params = {}
 for i, (ln, sn, _) in paramdict.items():
@@ -385,7 +393,7 @@ for i, (ln, sn, _) in paramdict.items():
 params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Beat"]}, "1": {"index": 1, "name": "Style", "parameters": ["Genre", "Kit Sound", "Amount", "Swing"]}}
 params["inherited_shortname"] = 1
 
-WIDTH = 948.0
+WIDTH = 948.0 + PADX
 patcher = {"patcher": {
     "fileversion": 1, "appversion": APPV, "classnamespace": "box",
     "rect": [60.0, 80.0, 1400.0, 900.0], "openrect": [0.0, 0.0, WIDTH, 169.0],

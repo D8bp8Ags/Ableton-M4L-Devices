@@ -1,4 +1,4 @@
-// KISTJE - display (jsui): the eight pads of the kit, in two rows of four.
+// KISTJE - display (jsui): the twelve pads of the kit, in two rows of six.
 // Per pad: its name and note, a heart (favourite), the sample on it, and two small buttons: RND and LOCK.
 // Click a pad = hear it. Sends "hit <n>", "rnd <n>", "lock <n>" or "heart <n>" to kj_core.js.
 // Drawing only: everything it shows comes from kj_core.js as "json <encoded text>".
@@ -72,10 +72,11 @@ function noteName(n) { return NOTES[n % 12] + (Math.floor(n / 12) - 2); }
 noteName.local = 1;
 
 var GAP = 4, BH = 15;
+// where each pad sits: bottom row KICK RIM SNARE CLAP TOM PERC 2, top row CL HAT TOP HAT OP HAT CYMBAL PERC SHAKER
+var SLOT = [0, 1, 2, 3, 6, 10, 8, 9, 11, 5, 7, 4];
 function cellRect(i, w, h) {
-    var cw = (w - GAP * 3) / 4, ch = (h - GAP) / 2;
-    // bottom row = first four pads, like on a Drum Rack
-    var row = i < 4 ? 1 : 0, c = i % 4;
+    var cols = 6, cw = (w - GAP * (cols - 1)) / cols, ch = (h - GAP) / 2;
+    var s = SLOT[i] === undefined ? i : SLOT[i], row = s < cols ? 1 : 0, c = s % cols;
     return [c * (cw + GAP), row * (ch + GAP), cw, ch];
 }
 cellRect.local = 1;

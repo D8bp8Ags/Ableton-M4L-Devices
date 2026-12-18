@@ -1,6 +1,6 @@
 # KISTJE
 
-A playable drum kit in seconds, from your own samples. Pick a sample pack in the list, press MAKE KIT, and you get a Drum Rack with a fitting sample on each of eight pads (a kick on KICK, a snare on SNARE ...), mixed the way producers mix drums (kick and snare up front, the rest balanced below, low rumble and long tails cleaned up, the kick tuned to your key), a finish on the whole kit, and a starter beat that already plays. Pick a GENRE and KISTJE chooses the samples, the tails, the finish and the groove for it. Then shape the kit while the beat keeps going: RND swaps one pad on the next beat, SIMILAR finds a sample that sounds close to the one you have, OTHER one that sounds clearly different. Keep what you like with LOCK and the heart, keep three kits side by side (A, B, C), and BACK undoes the last step.
+A playable drum kit in seconds, from your own samples. Pick a sample pack in the list, press MAKE KIT, and you get a Drum Rack with a fitting sample on each of twelve pads (a kick on KICK, a snare on SNARE, a shaker on SHAKER ...), mixed the way producers mix drums (kick and snare up front, the rest balanced below, low rumble and long tails cleaned up, the kick tuned to your key), a finish on the whole kit, and a starter beat that already plays. Pick a GENRE and KISTJE chooses the samples, the tails, the finish and the groove for it. Then shape the kit while the beat keeps going: RND swaps one pad on the next beat, SIMILAR finds a sample that sounds close to the one you have, OTHER one that sounds clearly different. Keep what you like with LOCK and the heart, keep three kits side by side (A, B, C), and BACK undoes the last step.
 
 Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Live load samples into Simpler).
 
@@ -25,7 +25,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 
 ## The panel on the far right: style
 
-- **GENRE**: Any, Techno, House, Hip hop, Trap, Dub techno, Drum & bass, Lo-fi, Tech house, Melodic techno, Melodic house, Deep house, Afro house, Trance, Indie dance, Breaks. With a genre, MAKE KIT and RND listen to up to 10 samples per pad and take one of the two that suit the genre best: the kind of kick (its pitch and length, for example a long low 808 for trap, a short punchy one for drum & bass) and how bright or dark the hats, snares and claps are. The genre also sets how long each pad rings, how much low end is cut, and the starter beat: a two-bar groove that is common in that genre (each genre has two or three; + BEAT picks one), with soft and loud hits, ghost notes and, when SWING says so, swing. When your Set's tempo is far from what the genre usually uses, the message line says so.
+- **GENRE**: Any, Techno, House, Hip hop, Trap, Dub techno, Drum & bass, Lo-fi, Tech house, Melodic techno, Melodic house, Deep house, Afro house, Trance, Indie dance, Breaks. With a genre, MAKE KIT and RND listen to up to 10 samples per pad and take one of the two that suit the genre best: the kind of kick (its pitch and length, for example a long low 808 for trap, a short punchy one for drum & bass) and how bright or dark the hats, snares and claps are. The genre also sets how long each pad rings, how much low end is cut, and the starter beat: four bars built on a groove that is common in that genre (each genre has two or three; + BEAT picks one), with the extra layers the genre uses (a second hat, shaker, conga or tom, each now and then), the touch of the projects on hats and percussion (some hits loud, some soft), a cymbal on the first beat, a fourth bar that changes a little and ends with a fill, and, when SWING says so, swing. Classic house plays its percussion a little late, as in the projects. With a genre, PERC also prefers the kinds of percussion that genre uses most (shakers and toms in melodic and afro house, toms and claves in techno, tambourine, bongo and conga in house). When your Set's tempo is far from what the genre usually uses, the message line says so.
 
   | Genre | Usual tempo | Starter beat |
   |---|---|---|
@@ -60,9 +60,13 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 | SNARE | D1 (38) | snare, snr, SD |
 | CLAP | D#1 (39) | clap, CP, snap |
 | CL HAT | F#1 (42) | hat, hihat, HH, CH, closed (not open) |
-| PERC | G1 (43) | perc, conga, bongo, tom, shaker, tambourine, cowbell, clave, block |
+| PERC | G1 (43) | perc, percussion, cowbell, block, bell, metal; conga, tom, shaker and the like only when nothing else fits |
 | OP HAT | A#1 (46) | open, OH, OHH |
 | CYMBAL | C#2 (49) | crash, ride, cymbal, splash, china |
+| SHAKER | E1 (40) | shaker, tambourine, maraca, cabasa, egg |
+| PERC 2 | F1 (41) | conga, bongo, clave, timbale, tabla, djembe, cajon, wood block, agogo |
+| TOP HAT | G#1 (44) | the same as CL HAT (a second closed hat, played as an extra layer) |
+| TOM | A1 (45) | tom, floor tom |
 
 The notes are the usual drum notes, so NACHTBUS MIDI (kick C1, closed hat F#1, open hat A#1) and most drum clips play the kit right away.
 
@@ -70,7 +74,7 @@ Normally a pad only takes samples whose file name or folder says what it is. Loo
 
 ## Good to know
 
-- KISTJE only fills the eight pads above. Other pads of the Drum Rack are not touched.
+- KISTJE only fills the twelve pads above. Other pads of the Drum Rack are not touched.
 - A pad where you put your own instrument (not a Simpler) is left alone.
 - Each pad is a normal Simpler in one-shot mode. Tune, filter or shape it in Live as usual.
 - The folder, the pads, the locks and the three kits are saved with the Set. Live saves the samples with the Set too (use Collect All and Save to keep them together with the Set).
@@ -88,6 +92,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.7.0**: fuller kits and beats, from a closer look at the notes of the projects. Twelve pads: SHAKER, PERC 2, TOP HAT and TOM join the eight (the device is wider; saved kits still load). Starter beats are four bars: extra layers per genre, the touch of the projects on hats and percussion (melodic techno hats loud on the offbeat and soft between, tech house percussion loud on the 8ths), a cymbal on the first beat, a changing fourth bar with a fill, classic house percussion a little late. PERC prefers the genre's kinds of percussion. A sample is never on two pads at once.
 - **v1.6.1**: checked against the projects again: with no genre, SWING on Auto now swings about 1 in 5 beats (as in all projects together), deep house almost never swings, and every techno groove has the clap on 2 and 4.
 - **v1.6.0**: the genres now follow a careful second reading of about 1,150 professional projects (copies counted once). Low cut and sound length are set per genre and per pad (hats from 600 Hz to 3.6 kHz, the kick keeps 30 Hz). The KIT SOUND glue takes the genre's attack, release and threshold. New SWING menu: Auto (as often as the genre swings; most are straight), Off, On. Starter beats: flat velocity for the 4/4 genres, clap on 2 and 4 in techno and melodic techno, new afro house and breaks grooves, tighter tempo tips. Loops, fills, effects, kick layers and open bongos no longer land on the pads when a real hit is there; a ride goes before a crash.
 
