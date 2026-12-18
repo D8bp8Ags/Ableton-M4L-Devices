@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.2"
+VERSION = "v1.1.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 GEN = open(os.path.join(HERE, "overstap.genexpr")).read()
 
@@ -160,7 +160,7 @@ mone = msg("1")
 connect(tdev, 2, mone, 0)
 
 # ------------------------------------------------------------------ core script
-core = obj("js ov_core.js", 2, 6)
+core = obj("js ov_core.js", 2, 8)
 connect(core, 0, gen, 0)
 mready = msg("ready_in")
 connect(tdev, 0, mready, 0)
@@ -169,10 +169,12 @@ rlink = obj("r nachtbus_link", 0, 1)
 connect(rlink, 0, core, 1)
 sreq = obj("s nachtbus_linkreq", 1, 0, [])
 connect(core, 5, sreq, 0)
+snext = obj("s overstap_next", 1, 0, [])
+connect(core, 6, snext, 0)
 
-# what the engine reports, 25 times a second: tension (last, it updates the display), ride left, state,
+# what the engine reports, 15 times a second: tension (last, it updates the display), ride left, state,
 # drop count, tail, song position, ride length
-meter = obj("metro 40", 2, 1, ["bang"])
+meter = obj("metro 66", 2, 1, ["bang"])
 connect(mone, 0, meter, 0)
 NS = 7
 trig = obj("t " + " ".join(["b"] * NS), 1, NS, ["bang"] * NS)
@@ -241,7 +243,12 @@ wire(busm, None, None)
 pbs = obj("prepend linkbus", 1, 1)
 connect(busm, 0, pbs, 0)
 connect(pbs, 0, core, 0)
-comment("with NACHTBUS", [4.0, 152.0, 88.0, 12.0], var="link_hint", size=8.0, bold=False, color=DIM)
+nextm = menu("Next Pattern", "Next", ["Next: keep"] + ["Next: " + c for c in "ABCDEFGH"], [4.0, 153.0, 88.0, 13.0],
+             "next_pat", 0,
+             "With LINK on: the NACHTBUS pattern that starts at the drop. OVERSTAP tells NACHTBUS in the last bar of "
+             "a RIDE (or when DROP waits for the bar line), so the new pattern starts exactly where OVERSTAP drops. "
+             "keep = OVERSTAP does not choose. Needs NACHTBUS v2.10.4 or later.")
+wire(nextm, None, "next")
 
 # ------------------------------------------------------------------ TENSION
 tens = dial("Tension", "TENSION", [98.0, 6.0, 82.0, 96.0], "tension", 0,
@@ -261,41 +268,84 @@ view = add({"maxclass": "jsui", "filename": "ov_view.js", "numinlets": 1, "numou
 connect(core, 1, view, 0)
 
 # ------------------------------------------------------------------ effects: how much of each TENSION brings in
-panel([402.0, 1.0, 196.0, 165.0], "panel_fx")
+panel([402.0, 1.0, 260.0, 165.0], "panel_fx")
 FX = [
     ("Filter", "a_fil", "fil", 70, "The filter. High-pass: bass and body are taken away from the bottom up (the classic build-up). "
                                    "Low-pass: the sound gets darker and muffled. 0 = no filter."),
     ("Noise", "a_noi", "noi", 40, "A rising noise wash, like wind that gets brighter. 0 = no noise."),
     ("Echo", "a_ech", "ech", 50, "Echoes in time with the song, bouncing left and right. They get longer as TENSION rises. 0 = no echo."),
+    ("Riser", "a_ris", "ris", 0, "A tone that sweeps up from low to high. 0 = no riser."),
     ("Space", "a_spa", "spa", 40, "A big room that grows around the sound. 0 = no space."),
     ("Chop", "a_chp", "chp", 0, "Above half TENSION the sound is cut up in 8ths, then 16ths, then 32nds: a roll into the drop. 0 = off."),
     ("Wide", "a_wid", "wid", 30, "The sound gets wider in stereo. 0 = no change."),
 ]
-DX = [406.0, 470.0, 534.0]
+DX = [406.0, 470.0, 534.0, 598.0]
+ctl = {}
 for k, (name, gname, oname, init, info) in enumerate(FX):
-    x = DX[k % 3]
-    y = 4.0 if k < 3 else 76.0
+    x = DX[k] if k < 4 else DX[k - 4]
+    y = 4.0 if k < 4 else 76.0
     d = dial(name, name, [x, y, 60.0, 48.0], "fx_" + oname, init,
              "How much " + name.upper() + " comes in when TENSION goes up. " + info)
     wire(d, gname, oname)
+    ctl[oname] = d
 ft = menu("Filter Type", "Type", ["High-pass", "Low-pass"], [406.0, 54.0, 60.0, 15.0], "filter_type", 0,
           "High-pass: thins the sound from the bottom up. Low-pass: makes it darker from the top down.")
 wire(ft, "p_ftype", "ftype")
+ctl["ftype"] = ft
 et = menu("Echo Time", "Time", ["1/16", "1/8", "1/8 dot", "1/4"], [534.0, 54.0, 60.0, 15.0], "echo_time", 2,
           "Time between echoes, in time with the song. 1/8 dot = dotted eighth, the classic dub echo.")
 wire(et, "p_etime", "etime")
-comment("How much of each", [406.0, 132.0, 188.0, 12.0], var="fx_hint_0", size=8.0, bold=False, color=DIM)
-comment("comes in with TENSION.", [406.0, 143.0, 188.0, 12.0], var="fx_hint_1", size=8.0, bold=False, color=DIM)
+ctl["etime"] = et
+for n_, line_ in enumerate(["How much of", "each effect", "comes in with", "TENSION."]):
+    comment(line_, [598.0, 110.0 + n_ * 11.0, 64.0, 12.0], var="fx_hint_%d" % n_, size=8.0, bold=False, color=DIM)
+
+# ------------------------------------------------------------------ SHAPE: preset, curve, direction, what happens before the drop
+panel([666.0, 1.0, 130.0, 165.0], "panel_shape")
+comment("PRESET", [670.0, 3.0, 120.0, 12.0], var="preset_head", size=8.5, color=DIM)
+pre = menu("Preset", "Preset", ["Custom", "Dub", "Rave", "Subtle", "Dark"], [670.0, 16.0, 122.0, 15.0], "preset", 0,
+           "Fills in the effect knobs, the filter type, echo time, curve and what happens before the drop. "
+           "Dub: lots of echo and space. Rave: noise, riser, chop and a beat of silence. Subtle: a little of everything. "
+           "Dark: low-pass, big space and a tape stop. Custom: leaves your knobs alone. Change anything afterwards.")
+ppre = obj("prepend preset", 1, 1)
+connect(pre, 0, ppre, 0)
+connect(ppre, 0, core, 0)
+comment("CURVE", [670.0, 35.0, 120.0, 12.0], var="curve_head", size=8.5, color=DIM)
+cur = menu("Curve", "Curve", ["Even", "Late (steep end)", "Early (fast start)"], [670.0, 48.0, 122.0, 15.0], "curve", 0,
+           "How RIDE climbs. Even: the same speed all the way. Late: slow at first, steep at the end. "
+           "Early: fast at first, then it levels off.")
+wire(cur, "p_curve", "curve")
+ctl["curve"] = cur
+comment("DIRECTION", [670.0, 67.0, 120.0, 12.0], var="dir_head", size=8.5, color=DIM)
+dirm = menu("Direction", "Dir", ["Up (build-up)", "Down (fade out)"], [670.0, 80.0, 122.0, 15.0], "direction", 0,
+            "Up: RIDE builds up from nothing to full and drops. Down: RIDE starts at full and goes back to nothing "
+            "over LENGTH, for a break or an outro (Hold = 4 bars).")
+wire(dirm, "p_dir", "dir")
+comment("BEFORE THE DROP", [670.0, 99.0, 120.0, 12.0], var="end_head", size=8.5, color=DIM)
+endm = menu("Before Drop", "Before", ["Nothing", "Silence 1/2 beat", "Silence 1 beat", "Tape stop 1/2 beat", "Tape stop 1 beat"],
+            [670.0, 112.0, 122.0, 15.0], "before_drop", 0,
+            "What happens just before the drop of a RIDE (or a waiting DROP). Silence: everything goes quiet, then the "
+            "drop hits. Tape stop: the sound slows down to a halt, like a record player switched off.")
+wire(endm, "p_end", "end")
+ctl["end"] = endm
+for n_, line_ in enumerate(["PRESET fills in the", "knobs; change them after."]):
+    comment(line_, [670.0, 135.0 + n_ * 11.0, 122.0, 12.0], var="shape_hint_%d" % n_, size=8.0, bold=False, color=DIM)
+# a preset sets the controls (which then tell the engine and the core)
+PKEYS = ["fil", "noi", "ech", "ris", "spa", "chp", "wid", "ftype", "etime", "end", "curve"]
+proute = obj("route " + " ".join(PKEYS), 1, len(PKEYS) + 1)
+connect(core, 7, proute, 0)
+for k, key in enumerate(PKEYS):
+    connect(proute, k, ctl[key], 0)
+connect(tdev, 1, pre, 0)
 
 # ------------------------------------------------------------------ parameters + patcher
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
 params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters":
-                                  ["Tension", "Ride", "Drop", "Length", "Filter", "Noise", "Echo", "Space"]}}
+                                  ["Tension", "Ride", "Drop", "Length", "Filter", "Noise", "Echo", "Riser"]}}
 params["inherited_shortname"] = 1
 
-WIDTH = 602.0
+WIDTH = 800.0
 patcher = {"patcher": {
     "fileversion": 1, "appversion": APPV, "classnamespace": "box",
     "rect": [60.0, 80.0, 1400.0, 900.0], "openrect": [0.0, 0.0, WIDTH, 169.0],

@@ -50,12 +50,12 @@ function load(file, sr, seed) {
     const D = {};
     for (const k in delays) D[k] = new Delay(delays[k]);
     const H = Object.assign({}, hist), P = Object.assign({}, params);
-    const fn = new Function("H", "P", "D", "I", "O", "SR", "max", "min", "floor", "pow", "exp", "tan", "tanh", "clamp", "abs", "noise", "sqrt", js);
+    const fn = new Function("H", "P", "D", "I", "O", "SR", "max", "min", "floor", "pow", "exp", "tan", "tanh", "clamp", "abs", "noise", "sqrt", "sin", js);
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     const O = new Float64Array(16);
     return {
         P, H,
-        tick(I) { fn(H, P, D, I, O, sr, Math.max, Math.min, Math.floor, Math.pow, Math.exp, Math.tan, Math.tanh, clamp, Math.abs, noise, Math.sqrt); return O; },
+        tick(I) { fn(H, P, D, I, O, sr, Math.max, Math.min, Math.floor, Math.pow, Math.exp, Math.tan, Math.tanh, clamp, Math.abs, noise, Math.sqrt, Math.sin); return O; },
     };
 }
 module.exports = { load };

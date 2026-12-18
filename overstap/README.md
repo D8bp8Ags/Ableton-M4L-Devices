@@ -27,6 +27,7 @@ Or turn **TENSION** by hand, and press **DROP** when you want it to drop: it wai
 | DROP | Drops on the next bar line. Press again while it is lit to drop right away. Pressed just after a bar line (within a 32nd note), it drops right away. Stopping Live also drops. |
 | TAILS | On: after the drop the echo and the space ring on for a moment, like a dub throw. Off: they stop at the drop too. |
 | LINK + BUS | Listens to NACHTBUS on the same Link Bus (see below). |
+| NEXT | With LINK on: the NACHTBUS pattern (A-H) that starts at the drop. keep = OVERSTAP does not choose. |
 
 **Middle: TENSION and the display**
 
@@ -50,6 +51,16 @@ The display shows:
 | Space | A big room that grows around the sound. |
 | Chop | Above half TENSION the sound is cut up in 8ths, then 16ths, then 32nds: a roll into the drop. Off by default. |
 | Wide | The sound gets wider in stereo. |
+| Riser | A tone that sweeps up from low to high. Off by default. |
+
+**Far right: the shape of the build-up**
+
+| Control | What it does |
+|---|---|
+| PRESET | Fills in the effect knobs, filter type, echo time, curve and BEFORE THE DROP. Dub: lots of echo and space. Rave: noise, riser, chop and a beat of silence. Subtle: a little of everything. Dark: low-pass, big space and a tape stop. Custom leaves your knobs alone. You can change everything afterwards. |
+| CURVE | How RIDE climbs. Even: the same speed all the way. Late: slow at first, steep at the end. Early: fast at first, then it levels off. |
+| DIRECTION | Up: RIDE builds up and drops. Down: RIDE starts at full and goes back to nothing over LENGTH, for a break or an outro (Hold = 4 bars). |
+| BEFORE THE DROP | Just before the drop of a RIDE (or a waiting DROP): Nothing, Silence (1/2 or 1 beat: everything goes quiet, then the drop hits) or Tape stop (1/2 or 1 beat: the sound slows down to a halt). |
 
 While TENSION is up, OVERSTAP keeps the level in check: the output is never louder than what comes in.
 With TENSION at 0 and no tail ringing, OVERSTAP passes your sound through unchanged.
@@ -61,6 +72,10 @@ With TENSION at 0 and no tail ringing, OVERSTAP passes your sound through unchan
 3. Press RIDE (a long LENGTH, or Hold) and queue the next pattern in NACHTBUS when you want the new part to start.
    NACHTBUS switches at the end of the bar, and OVERSTAP drops on that same bar line.
 
+**Let OVERSTAP choose the next pattern:** set NEXT to a pattern, for example `Next: D`. In the last bar of a
+RIDE (or when DROP waits for the bar line) OVERSTAP tells NACHTBUS to switch to D, so the new part starts exactly
+on the drop. This needs NACHTBUS v2.10.4 or later.
+
 Every pattern switch in NACHTBUS drops OVERSTAP, also when you turned TENSION up by hand. Nothing in NACHTBUS
 needs to change for this; NACHTBUS MIDI and OVERSTAP can listen to the same bus.
 
@@ -70,7 +85,7 @@ needs to change for this; NACHTBUS MIDI and OVERSTAP can listen to the same bus.
 - Put OVERSTAP on a group with everything except the drums if you want the beat to stay dry, or on the Master
   for the whole mix.
 - All settings are Live parameters: they are saved with your Set and can be automated. The first eight are in
-  the device's parameter bank (Tension, Ride, Drop, Length, Filter, Noise, Echo, Space) for Push and controllers.
+  the device's parameter bank (Tension, Ride, Drop, Length, Filter, Noise, Echo, Riser) for Push and controllers.
 
 ## Files
 
@@ -85,6 +100,9 @@ Keep `OVERSTAP.amxd`, `ov_core.js` and `ov_view.js` together in one folder.
 
 ## Version history
 
+- **v1.1.0**: NEXT (OVERSTAP picks the NACHTBUS pattern that starts at the drop), Riser tone, BEFORE THE DROP
+  (silence or tape stop), CURVE, DIRECTION (RIDE down for breaks and outros), PRESET (Dub, Rave, Subtle, Dark).
+  Lighter on Live: the engine is read 15 times a second and the display is only redrawn when something changes.
 - **v1.0.2**: the build-up was too loud. A level keeper now makes sure that, while TENSION or a tail is in,
   the output is never louder than what comes in (it only turns down, at most 9 dB). Noise, echo and space are
   a bit softer too.
