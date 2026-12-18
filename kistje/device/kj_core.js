@@ -684,10 +684,35 @@ function findParam(dev, re) {
     return "";
 }
 findParam.local = 1;
+// once per kind of device: its knobs (name = what it shows) go to kistje_knobs.txt next to KISTJE, to check by hand
+var dumped = {};
+function dumpKnobs(dev) {
+    var cls = clean(get1(dev, "class_name") || ""), d = deviceDir(), n, i, f, par;
+    if (!cls || dumped[cls] || !d) return;
+    dumped[cls] = 1;
+    try {
+        var old = [], r = new File(d + "/kistje_knobs.txt", "read");
+        if (r.isopen) { while (r.position < r.eof) old.push(String(r.readline(512))); r.close(); }
+        for (i = 0; i < old.length; i++) if (old[i] === "== " + cls) return;
+        f = new File(d + "/kistje_knobs.txt", "write", "TEXT");
+        if (!f.isopen) return;
+        f.eof = 0;
+        for (i = 0; i < old.length; i++) f.writeline(old[i]);
+        f.writeline("== " + cls);
+        n = at(dev).getcount("parameters");
+        for (i = 0; i < n; i++) {
+            par = dev + " parameters " + i;
+            f.writeline(nameOf(par) + " = " + shown(par, Number(at(par).get("value"))) + "  [" + at(par).get("min") + " .. " + at(par).get("max") + "]");
+        }
+        f.close();
+    } catch (e) { }
+}
+dumpKnobs.local = 1;
 var solved = {};
 // set: {show: number} = the value that shows it; {x: 0..1} = that far along; {item: re} = the choice whose text
 // matches; {raw: v} = that value
 function setParam(dev, re, how) {
+    dumpKnobs(dev);
     var par = findParam(dev, re);
     if (!par) return 0;
     var lo = Number(at(par).get("min")), hi = Number(at(par).get("max")), v;
@@ -726,7 +751,8 @@ function prepare(p, simpler, chain) {
         if (!at(simpler).id) return;
         var G = GEN[genre];
         var g = mixReady ? Math.max(-24, Math.min(24, TARGET + LEVEL[p] - f.loud)) : 0;
-        if (at(simpler + " sample").id) at(simpler + " sample").set("gain", gainValue(g));
+        // Simpler's own Gain knob (shows dB); the sample's gain when this Simpler has none
+        if (!setParam(simpler, /^gain$/i, { show: g }) && at(simpler + " sample").id) at(simpler + " sample").set("gain", gainValue(g));
         if (p === 0) {
             var tp = param(simpler, "Transpose"), st = 0;
             if (mixReady && f.f0 > 0) {
@@ -739,17 +765,19 @@ function prepare(p, simpler, chain) {
         // low end cut (Simpler's own filter, high pass)
         var hz = HIPASS[p] * G.hp;
         if (mixReady && hz > 0) {
-            setParam(simpler, /^filter on$/i, { raw: 1 });
-            setParam(simpler, /^filter type$/i, { item: /high|^hp/i });
+            setParam(simpler, /^f on$/i, { raw: 1 });
+            if (!setParam(simpler, /^filter type$/i, { item: /^high/i })) setParam(simpler, /^filter type \(legacy\)$/i, { item: /^h/i });
             setParam(simpler, /^filter freq$/i, { show: hz });
-        } else setParam(simpler, /^filter on$/i, { raw: 0 });
+        } else setParam(simpler, /^f on$/i, { raw: 0 });
         // tail: a number of beats at the tempo of the Set; the end of the sample fades out (no click)
         var ms = G.tail[p] * 60000 / tempo(), lenMs = f.len * 1000;
+        // one-shot: the End marker of the sample (from Start = 0) and a Fade Out
         if (mixReady && lenMs > ms * 1.15) {
-            setParam(simpler, /^s length$/i, { show: Math.max(1, 100 * ms / lenMs) });
+            setParam(simpler, /^start$/i, { x: 0 });
+            setParam(simpler, /^end$/i, { x: Math.max(0.01, ms / lenMs) });
             setParam(simpler, /^fade out$/i, { show: Math.max(5, ms * 0.35) });
         } else {
-            setParam(simpler, /^s length$/i, { x: 1 });
+            setParam(simpler, /^end$/i, { x: 1 });
             setParam(simpler, /^fade out$/i, { x: 0 });
         }
     });
@@ -772,9 +800,10 @@ glue.local = 1;
 function bus(ks, a) {
     var buss = function (drive, crunch, damp, boom, trans) {
         return { ins: "Drum Buss", cls: "DrumBuss", label: "Buss", sets: [
-            [/^drive$/i, { x: drive }], [/^crunch$/i, { item: crunch }], [/^comp/i, { raw: 1 }],
-            [/^damping/i, { show: damp }], [/^transients?$/i, { x: trans }], [/^boom$/i, { x: boom }],
-            [/^(boom )?freq/i, { show: keyHz() }], [/^dry\/wet$/i, { x: 1 }]] };
+            [/^drive$/i, { x: drive }], [/^drive type$/i, { item: crunch }], [/^crunch$/i, { x: drive * 0.6 }],
+            [/^compressor$/i, { raw: 1 }], [/^damping freq$/i, { show: damp }], [/^transients$/i, { x: trans }],
+            [/^boom amt$/i, { x: boom }], [/^boom freq$/i, { show: keyHz() }], [/^boom decay$/i, { x: 0.4 }],
+            [/^dry\/wet$/i, { x: 1 }]] };
     };
     switch (ks) {
         case 1: return [glue(-6 - 10 * a, /^2/, /^10/, 1 + 3 * a)];
@@ -786,7 +815,7 @@ function bus(ks, a) {
                         glue(-6 - 8 * a, /^2/, /^10/, 1 + 2 * a)];
         case 4: return [glue(-6 - 8 * a, /^2/, /^10/, 1 + 2 * a),
                         { ins: "Utility", cls: "StereoGain", label: "Wide", sets: [
-                            [/width$/i, { show: 100 + 60 * a }], [/^bass mono$/i, { raw: 1 }], [/^bass (mono )?freq/i, { show: 150 }]] }];
+                            [/^stereo width$/i, { show: 100 + 60 * a }], [/^bass mono$/i, { raw: 1 }], [/^bass freq$/i, { show: 150 }]] }];
     }
     return [];
 }

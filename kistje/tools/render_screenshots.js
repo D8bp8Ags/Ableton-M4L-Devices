@@ -119,19 +119,21 @@ const pct = (k) => (v) => (v * k).toFixed(1) + " %", db = (v) => v.toFixed(1) + 
 const ms = (v) => { const t = 2000 * v * v; return t >= 1000 ? (t / 1000).toFixed(2) + " s" : t.toFixed(1) + " ms"; };
 const DEVS = {
     "Simpler": () => ({ name: "Simpler", class_name: "OriginalSimpler", type: 1, can_have_drum_pads: 0, playback_mode: 0, sample: { file_path: "", gain: 0.4 },
-        parameters: [P("Volume", -36, 6, 0, db), P("Transpose", -48, 48, 0, String), P("S Start", 0, 1, 0, pct(100)), P("S Length", 0, 1, 1, pct(100)),
-                     P("Fade Out", 0, 1, 0, ms), items("Filter On", ["off", "on"], 0), items("Filter Type", ["Lowpass", "Highpass", "Bandpass", "Notch", "Morph"], 0),
+        parameters: [P("Volume", -36, 6, 0, db), P("Transpose", -48, 48, 0, String), P("Gain", 0, 1, 0.6, (v) => db(-36 + 60 * v)),
+                     P("Start", 0, 1, 0, pct(100)), P("End", 0, 1, 1, pct(100)), P("S Start", 0, 1, 0, pct(100)), P("S Length", 0, 1, 1, pct(100)),
+                     P("Fade Out", 0, 1, 0, ms), items("F On", ["Off", "On"], 0), items("Filter Type", ["Lowpass", "Highpass", "Bandpass", "Notch", "Morph"], 0),
                      P("Filter Freq", 0, 1, 1, hz(30, 22000))] }),
     "Glue Compressor": () => ({ name: "Glue Compressor", class_name: "GlueCompressor", type: 2, parameters: [
         P("Threshold", -40, 0, 0, db), items("Ratio", ["2", "4", "10"], 0), items("Attack", ["0.01", "0.1", "0.3", "1", "3", "10", "30"], 0),
         items("Release", ["0.1", "0.2", "0.4", "0.6", "0.8", "1.2", "A"], 0), P("Makeup", 0, 20, 0, db), P("Dry/Wet", 0, 1, 1, pct(100))] }),
     "Drum Buss": () => ({ name: "Drum Buss", class_name: "DrumBuss", type: 2, parameters: [
-        P("Drive", 0, 1, 0, pct(100)), items("Crunch", ["Soft", "Medium", "Hard"], 0), items("Comp", ["off", "on"], 0), P("Damping Freq", 0, 1, 1, hz(500, 20000)),
-        P("Transients", -1, 1, 0, pct(100)), P("Boom", 0, 1, 0, pct(100)), P("Freq", 0, 1, 0.5, hz(30, 90)), P("Dry/Wet", 0, 1, 1, pct(100))] }),
+        P("Drive", 0, 1, 0, pct(100)), items("Drive Type", ["Soft", "Medium", "Hard"], 0), P("Crunch", 0, 1, 0, pct(100)), items("Compressor", ["Off", "On"], 0),
+        P("Damping Freq", 0, 1, 1, hz(500, 20000)), P("Transients", -1, 1, 0, pct(100)), P("Boom Amt", 0, 1, 0, pct(100)), P("Boom Freq", 0, 1, 0.5, hz(30, 90)),
+        P("Boom Decay", 0, 1, 0.5, pct(100)), P("Dry/Wet", 0, 1, 1, pct(100))] }),
     "Saturator": () => ({ name: "Saturator", class_name: "Saturator", type: 2, parameters: [
         items("Type", ["Analog Clip", "Soft Sine", "Medium Curve"], 1), P("Drive", -36, 36, 0, db), P("Output", -36, 0, 0, db), P("Dry/Wet", 0, 1, 1, pct(100))] }),
     "Utility": () => ({ name: "Utility", class_name: "StereoGain", type: 2, parameters: [
-        P("Stereo Width", 0, 4, 1, pct(100)), items("Bass Mono", ["off", "on"], 0), P("Bass Mono Frequency", 0, 1, 0.3, hz(50, 500))] }),
+        P("Stereo Width", 0, 4, 1, pct(100)), items("Bass Mono", ["off", "on"], 0), P("Bass Freq", 0, 1, 0.3, hz(50, 500))] }),
 };
 const set = {
     is_playing: 0, root_note: 2, tempo: 124, view: { highlighted_clip_slot: null },
@@ -309,7 +311,8 @@ if (process.argv.includes("--test")) {
     // MIX READY (on by default): hats choke each other, gain set from the loudness, kick tuned to the key (D)
     const chainOf = (note) => rack().chains.find((c) => c.in_note === note);
     assert.strictEqual(chainOf(42).choke_group, 1); assert.strictEqual(chainOf(46).choke_group, 1);
-    assert.ok(rack().chains.some((c) => c.devices[0].sample && c.devices[0].sample.gain !== 0.4), "loudness matched");
+    const gainDb = (note) => { const q = chainOf(note).devices[0].parameters.find((x) => x.name === "Gain"); return parseFloat(q.show(q.value)); };
+    assert.ok(rack().chains.some((c) => c.devices[0].parameters && Math.abs(c.devices[0].parameters[2].value - 0.6) > 0.01), "loudness matched with Simpler's Gain");
     const kickSim = chainOf(36).devices[0], tp = kickSim.parameters[1].value;
     assert.ok(Math.abs(tp) <= 6, "kick transposed by at most 6 st: " + tp);
     core("sound", [0]);
@@ -318,13 +321,13 @@ if (process.argv.includes("--test")) {
     // MIX READY per pad: low end cut on all but the kick, tails cut to beats at the tempo (124 BPM)
     const prm = (dev, n) => dev.parameters.find((x) => x.name === n);
     const shownAs = (dev, n) => { const q = prm(dev, n); return q.show(q.value); };
-    assert.strictEqual(prm(chainOf(36).devices[0], "Filter On").value, 0, "kick keeps its low end");
+    assert.strictEqual(prm(chainOf(36).devices[0], "F On").value, 0, "kick keeps its low end");
     const sn = chainOf(38).devices[0];
-    assert.strictEqual(prm(sn, "Filter On").value, 1); assert.strictEqual(shownAs(sn, "Filter Type"), "Highpass");
+    assert.strictEqual(prm(sn, "F On").value, 1); assert.strictEqual(shownAs(sn, "Filter Type"), "Highpass");
     assert.ok(Math.abs(parseFloat(shownAs(sn, "Filter Freq")) - 110) <= 2, "snare low cut " + shownAs(sn, "Filter Freq"));
     const oh = chainOf(46).devices[0];
     if (/Long|Open/.test(oh.sample.file_path)) {        // 0.9 s long, 1 beat at 124 = 484 ms -> 53.8 %
-        assert.ok(Math.abs(parseFloat(shownAs(oh, "S Length")) - 53.8) < 1, "open hat tail " + shownAs(oh, "S Length"));
+        assert.ok(Math.abs(parseFloat(shownAs(oh, "End")) - 53.8) < 1, "open hat tail " + shownAs(oh, "End"));
         assert.ok(parseFloat(shownAs(oh, "Fade Out")) > 100, "fade out " + shownAs(oh, "Fade Out"));
     }
     // GENRE techno: KIT SOUND becomes PUNCHY (Drum Buss tuned to the key + Glue), picks by listening, its own beat
@@ -332,8 +335,9 @@ if (process.argv.includes("--test")) {
     assert.deepStrictEqual(outs.filter((o) => o[0] === 7).pop(), [7, "set", 2]);
     assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Buss", "KISTJE Glue"]);
     const buss = kitDevs()[2];
-    assert.ok(Math.abs(parseFloat(shownAs(buss, "Freq")) - 73.4) < 1.5, "boom on D: " + shownAs(buss, "Freq"));
-    assert.strictEqual(shownAs(buss, "Crunch"), "Soft"); assert.strictEqual(prm(buss, "Comp").value, 1);
+    assert.ok(Math.abs(parseFloat(shownAs(buss, "Boom Freq")) - 73.4) < 1.5, "boom on D: " + shownAs(buss, "Boom Freq"));
+    assert.strictEqual(shownAs(buss, "Drive Type"), "Soft"); assert.strictEqual(prm(buss, "Compressor").value, 1);
+    assert.ok(prm(buss, "Boom Amt").value > 0.2);
     assert.strictEqual(shownAs(kitDevs()[3], "Ratio"), "4"); assert.strictEqual(shownAs(kitDevs()[3], "Release"), "A");
     assert.ok(/GENRE TECHNO/.test(lastOf(1)[2]), lastOf(1)[2]);
     core("make");
