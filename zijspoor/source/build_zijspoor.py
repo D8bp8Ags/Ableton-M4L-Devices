@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.5.0"
+VERSION = "v1.6.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -148,7 +148,7 @@ mo = obj("midiout", 1, 0, [])
 connect(mi, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
-core = obj("js zs_core.js", 1, 4)
+core = obj("js zs_core.js", 1, 5)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
@@ -190,11 +190,11 @@ STYLES = ["Free", "Dub techno", "House", "Techno", "Hip hop"]
 stmenu = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
               "parameter_enable": 1, "patching_rect": prect(90, 15), "presentation": 1,
               "presentation_rect": [4.0, 101.0, 90.0, 15.0], "varname": "style_kind",
-              "annotation": "Makes the changes fit a kind of music. Free: plain changes. "
-                            "Dub techno: notes move to the offbeat, short stabs or long held chords, root and fifth. "
-                            "House: offbeat accents, a little swing, short notes. "
-                            "Techno: straight 16ths, accents on the beat, very short notes. "
-                            "Hip hop: lazy swing, longer notes, a played (human) feel. Works with any MIDI clip.",
+              "annotation": "A starting point for the STYLE SETTINGS on the right: choosing a style fills them in, "
+                            "then you can change them yourself. Free: plain changes. "
+                            "Dub techno: offbeat, short stabs or long notes, root and fifth. "
+                            "House: offbeat, a little swing, short notes. Techno: straight, accents on the beat, very short notes. "
+                            "Hip hop: lazy swing, longer notes, a played feel. Works with any MIDI clip.",
               "annotation_name": "Style",
               "saved_attribute_attributes": {"valueof": {
                   "parameter_longname": "Style", "parameter_shortname": "Style",
@@ -281,14 +281,80 @@ on_press(clr_b, core, "clear")
 for n_, line_ in enumerate(["4. Click a picture", "to listen. LOCK the", "ones you like, then", "MAKE again."]):
     comment(line_, [572.0, 120.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
 
+# ------------------------------------------------------------------ STYLE SETTINGS: the rules a style uses, yours to change
+panel([652.0, 1.0, 156.0, 165.0], "panel_settings")
+comment("STYLE SETTINGS", [656.0, 3.0, 148.0, 13.0], var="settings_head", size=9.0, color=DIM)
+route = obj("route " + " ".join(["swing", "offbeat", "human", "lens", "accent", "fifth"]), 1, 7)
+connect(core, 4, route, 0)
+
+
+def setting_dial(key, label, rect, initial, info):
+    d_ = add({"maxclass": "live.dial", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "float"],
+              "parameter_enable": 1, "patching_rect": prect(44, 48), "presentation": 1,
+              "presentation_rect": rect, "varname": "set_" + key, "annotation": info, "annotation_name": label,
+              "saved_attribute_attributes": {"valueof": {
+                  "parameter_longname": label, "parameter_shortname": label, "parameter_type": 1,
+                  "parameter_mmin": 0.0, "parameter_mmax": 100.0, "parameter_unitstyle": 5,
+                  "parameter_initial_enable": 1, "parameter_initial": [float(initial)]}}})
+    paramdict[d_] = [label, label, 0]
+    return d_
+
+
+def setting_menu(key, label, items, rect, initial, info):
+    m_ = add({"maxclass": "live.menu", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+              "parameter_enable": 1, "patching_rect": prect(rect[2], 15), "presentation": 1,
+              "presentation_rect": rect, "varname": "set_" + key, "annotation": info, "annotation_name": label,
+              "saved_attribute_attributes": {"valueof": {
+                  "parameter_longname": label, "parameter_shortname": label,
+                  "parameter_type": 2, "parameter_enum": items, "parameter_mmax": float(len(items) - 1),
+                  "parameter_initial_enable": 1, "parameter_initial": [float(initial)]}}})
+    paramdict[m_] = [label, label, 0]
+    return m_
+
+
+ctrls = [
+    ("swing", setting_dial("swing", "Swing", [656.0, 17.0, 44.0, 48.0], 0,
+                           "Timing: how late the in-between 16ths are played. 0 = straight, 100 = very lazy. Used by Timing.")),
+    ("offbeat", setting_dial("offbeat", "Offbeat", [708.0, 17.0, 44.0, 48.0], 50,
+                             "Timing: where moved notes like to land. 0 = on the beat, 50 = anywhere, 100 = on the offbeat (the 'and'). Used by Timing.")),
+    ("human", setting_dial("human", "Human", [760.0, 17.0, 44.0, 48.0], 0,
+                           "Velocity: random softer and louder, for a played feel. 0 = none. Used by Velocity.")),
+]
+comment("Lengths", [656.0, 69.0, 60.0, 12.0], var="lens_head", size=8.5, color=DIM)
+ctrls.append(("lens", setting_menu("lens", "Lengths", ["Free (x2 / half)", "Very short", "Short", "Medium", "Long", "Short + long"],
+                                   [656.0, 82.0, 148.0, 15.0], 0,
+                                   "Note length: which lengths the notes get. Free = twice as long or half as long. Short + long = short stabs or long held notes.")))
+comment("Accent", [656.0, 100.0, 60.0, 12.0], var="accent_head", size=8.5, color=DIM)
+ctrls.append(("accent", setting_menu("accent", "Accent", ["None", "On the beat", "Offbeat"], [656.0, 113.0, 148.0, 15.0], 0,
+                                     "Which notes get louder (Velocity) and which notes Gaps keeps: the ones on the beat, or the ones on the offbeat.")))
+fifth = add({"maxclass": "live.text", "mode": 1, "text": "ROOT + FIFTH", "texton": "ROOT + FIFTH",
+             "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(80, 16),
+             "presentation": 1, "presentation_rect": [656.0, 134.0, 148.0, 16.0], "varname": "set_fifth",
+             "parameter_enable": 1, "fontsize": 8.5,
+             "annotation": "Other notes: prefer the root, fifth and octave of the lowest note in your clip. Off = any neighbour note that is in your clip.",
+             "annotation_name": "Root + Fifth",
+             "saved_attribute_attributes": {"valueof": {
+                 "parameter_longname": "Root + Fifth", "parameter_shortname": "Root5", "parameter_type": 2,
+                 "parameter_enum": ["off", "on"], "parameter_mmax": 1.0,
+                 "parameter_initial_enable": 1, "parameter_initial": [0.0]}}})
+paramdict[fifth] = ["Root + Fifth", "Root5", 0]
+ctrls.append(("fifth", fifth))
+comment("STYLE fills these in.", [656.0, 152.0, 148.0, 12.0], var="settings_hint", size=8.0, bold=False, color=DIM)
+for n_, (key, c_) in enumerate(ctrls):
+    po = obj("prepend opt " + key, 1, 1)
+    connect(c_, 0, po, 0)
+    connect(po, 0, core, 0)
+    connect(tdev, 1, c_, 0)
+    connect(route, n_, c_, 0)       # a chosen STYLE sets the control (which then tells the core)
+
 # ------------------------------------------------------------------ parameters + patcher
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Amount", "Style", "Change A", "Change B", "Change C", "Change D", "-", "-"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Amount", "Style", "Change A", "Change B", "Change C", "Change D", "Swing", "Offbeat"]}}
 params["inherited_shortname"] = 1
 
-WIDTH = 652.0
+WIDTH = 812.0
 patcher = {"patcher": {
     "fileversion": 1, "appversion": APPV, "classnamespace": "box",
     "rect": [60.0, 80.0, 1400.0, 900.0], "openrect": [0.0, 0.0, WIDTH, 169.0],

@@ -15,12 +15,13 @@
 // open the Set again.
 autowatch = 0;
 inlets = 1;
-outlets = 4;
+outlets = 5;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
 setoutletassist(2, "stored state (pattr)");
 setoutletassist(3, "source name text");
+setoutletassist(4, "style settings: <key> <value> (when a STYLE is chosen)");
 
 var LETTERS = ["A", "B", "C", "D"];
 // what each variant changes: one menu per variant (A-D); defaults A = other notes, B = timing, C = length, D = gaps
@@ -30,20 +31,38 @@ var GRID = 0.25;                       // one 16th note, in beats
 
 var amount = 0.25, locks = [0, 0, 0, 0], style = 0;
 
-// STYLE steers the changes. Positions are the four 16ths of a beat: 0 = on the beat, 2 = the offbeat (the "and").
-//   pos     how much a note likes to land on that 16th (timing)
-//   swing   how late the 2nd and 4th 16th are played, in beats (timing)
-//   len     note lengths that fit the style, in beats (note length)
-//   acc     loudness per 16th: accents (velocity); human = extra random +/- for a played feel
-//   gap     which notes are taken out first (gaps)
-//   fifth   "other notes" prefers the root, fifth and octave of the lowest note (still only notes from your clip)
-var STYLES = [
-    null,                                                                       // Free: the plain changes
-    { name: "dub techno", pos: [0.25, 0.5, 1, 0.7], swing: 0, len: [0.125, 0.25, 1.5, 2], acc: [0.85, 0.9, 1.15, 1], gap: [1, 0.5, 0.15, 0.4], fifth: 1, human: 0 },
-    { name: "house", pos: [0.6, 0.3, 1, 0.5], swing: 0.03, len: [0.25, 0.5], acc: [0.9, 0.85, 1.15, 0.9], gap: [0.4, 1, 0.2, 1], fifth: 0, human: 3 },
-    { name: "techno", pos: [1, 0.5, 0.8, 0.6], swing: 0, len: [0.125, 0.25], acc: [1.15, 0.85, 1, 0.85], gap: [0.3, 1, 0.5, 1], fifth: 1, human: 0 },
-    { name: "hip hop", pos: [1, 0.35, 0.8, 0.6], swing: 0.08, len: [0.5, 0.75, 1], acc: [1.1, 0.8, 1, 0.85], gap: [0.3, 1, 0.5, 1], fifth: 0, human: 10 }
-];
+// STYLE is a starting point: choosing one sets the six STYLE SETTINGS, which you can then change yourself.
+// The changes always follow the settings (positions are the four 16ths of a beat: 0 = on the beat, 2 = the offbeat):
+//   swing    0-100: how late the 2nd and 4th 16th are played (100 = 0.12 beat)               (timing)
+//   offbeat  0-100: how much moved notes like the offbeat; 50 = no preference                 (timing)
+//   human    0-100: random softer / louder, for a played feel                                 (velocity)
+//   lens     which note lengths are used                                                      (note length)
+//   accent   none / on the beat / offbeat: which 16ths get louder, and which notes gaps keep (velocity, gaps)
+//   fifth    other notes prefer the root, fifth and octave of the lowest note in the clip     (other notes)
+var LENS = [null, [0.125, 0.25], [0.25, 0.5], [0.5, 0.75, 1], [1, 1.5, 2], [0.125, 0.25, 1.5, 2]];
+var ACC = [[1, 1, 1, 1], [1.15, 0.85, 1, 0.85], [0.85, 0.9, 1.15, 1]];
+var GAPW = [[1, 1, 1, 1], [0.3, 1, 0.5, 1], [1, 0.5, 0.15, 0.4]];
+var SETKEYS = ["swing", "offbeat", "human", "lens", "accent", "fifth"];
+//               swing offbeat human lens accent fifth
+var TEMPLATES = [[0,    50,     0,    0,   0,     0],     // Free: the plain changes
+                 [0,    90,     0,    5,   2,     1],     // Dub techno: offbeat, stabs or long notes, root + fifth
+                 [25,   80,     25,   2,   2,     0],     // House: offbeat, a little swing, short notes
+                 [0,    35,     0,    1,   1,     1],     // Techno: straight, accents on the beat, very short
+                 [65,   30,     80,   3,   1,     0]];    // Hip hop: lazy swing, longer notes, played feel
+var setting = { swing: 0, offbeat: 50, human: 0, lens: 0, accent: 0, fifth: 0 };
+function profile() {
+    var o = setting.offbeat / 100, plainTiming = setting.swing === 0 && setting.offbeat === 50;
+    return {
+        pos: plainTiming ? null : [1 - 0.75 * o, 0.5, 0.25 + 0.75 * o, 0.6],
+        swing: setting.swing / 100 * 0.12,
+        len: LENS[setting.lens] || null,
+        acc: ACC[setting.accent], human: setting.human * 0.12,
+        plainVel: setting.accent === 0 && setting.human === 0,
+        gap: setting.accent ? GAPW[setting.accent] : null,
+        fifth: setting.fifth
+    };
+}
+profile.local = 1;
 var src = null;                        // {t: track index, s: scene index, n: clip name}
 var ready = 0, lastOut = "", lastView = "", tickN = 0;
 
@@ -249,7 +268,7 @@ function changeStyled(kind, notes, i, clip, pool, st) {
         n.pitch = pickWeighted(cands, w);
         return 1;
     }
-    if (kind === "timing") {
+    if (kind === "timing" && st.pos) {
         var base = Math.round(n.start_time / GRID) * GRID;
         for (d = -2; d <= 2; d++) {
             if (!d) continue;
@@ -265,14 +284,14 @@ function changeStyled(kind, notes, i, clip, pool, st) {
         n.duration = Math.min(n.duration, Math.max(GRID / 2, clip.le - n.start_time));
         return 1;
     }
-    if (kind === "length") {
+    if (kind === "length" && st.len) {
         var L = Math.max(GRID, clip.le - clip.ls);
         for (k = 0; k < st.len.length; k++) if (Math.abs(st.len[k] - n.duration) > 0.01 && st.len[k] <= L) cands.push(st.len[k]);
         if (!cands.length) return -1;
         n.duration = cands[rnd(cands.length)];
         return 1;
     }
-    if (kind === "velocity") {
+    if (kind === "velocity" && !st.plainVel) {
         var a = st.acc[pos16(n.start_time)], target = Math.round(n.velocity * a + (Math.random() * 2 - 1) * st.human);
         if (Math.abs(target - n.velocity) < 10) target = n.velocity + (a >= 1 ? 1 : -1) * (12 + rnd(12));
         n.velocity = Math.max(1, Math.min(127, target));
@@ -285,7 +304,8 @@ changeStyled.local = 1;
 // change one note in place; returns 1 when it really changed
 function changeNote(kind, notes, i, clip, pool) {
     var n = notes[i], tries, p, k, st, d;
-    if (STYLES[style]) { var r = changeStyled(kind, notes, i, clip, pool, STYLES[style]); if (r >= 0) return r; }
+    var r = changeStyled(kind, notes, i, clip, pool, profile());
+    if (r >= 0) return r;
     if (kind === "notes") {
         if (pool.length < 2) return changeNote("octave", notes, i, clip, pool);
         k = pool.indexOf(n.pitch);
@@ -361,8 +381,8 @@ function makeNotes(clip, kind) {
     }
     pool.sort(function (a, b) { return a - b; });
     order = pickOrder(notes);
-    if (kind === "gaps" && STYLES[style]) {      // the style decides which notes go first
-        var gw = STYLES[style].gap, key = {};
+    if (kind === "gaps" && profile().gap) {      // the accent setting decides which notes go first
+        var gw = profile().gap, key = {};
         for (i = 0; i < order.length; i++) key[order[i]] = gw[pos16(notes[order[i]].start_time)] * (0.5 + Math.random());
         order.sort(function (a, b) { return key[b] - key[a]; });
     }
@@ -507,7 +527,17 @@ function vchange(k, v) {
     vkind[k] = Math.max(0, Math.min(KINDS.length - 1, Math.floor(v)));
     if (ready) { lastView = ""; show(); }
 }
-function stylekind(v) { style = Math.max(0, Math.min(STYLES.length - 1, Math.floor(v))); }
+// choosing a STYLE loads its template into the settings (not when the Set opens: then your own settings stay)
+function stylekind(v) {
+    style = Math.max(0, Math.min(TEMPLATES.length - 1, Math.floor(v)));
+    if (!ready) return;
+    for (var i = 0; i < SETKEYS.length; i++) { setting[SETKEYS[i]] = TEMPLATES[style][i]; outlet(4, SETKEYS[i], TEMPLATES[style][i]); }
+    status("STYLE loaded its settings. Change them on the right if you like, then press MAKE.");
+}
+function opt(key, v) {
+    if (setting[key] === undefined) return;
+    setting[key] = Math.round(Number(v));
+}
 function amt(v) { amount = Math.max(0.01, Math.min(1, Number(v) / 100)); }
 function lock(k, v) { if (k >= 0 && k < 4) locks[k] = v ? 1 : 0; if (ready) show(); }
 
