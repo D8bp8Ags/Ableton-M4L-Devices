@@ -345,7 +345,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.2.0",
+     "text": "v1.3.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -483,7 +483,7 @@
       0.3,
       1.0
      ],
-     "annotation": "Your sample folders: the samples in your User Library, Ableton's packs, and folders you added with ADD FOLDER (also with the folders inside them). Pick one and press MAKE KIT.",
+     "annotation": "Your sample folders: the folders in Places in Live's browser, the samples in your User Library, Ableton's packs, and folders you added with ADD FOLDER (also with the folders inside them). Pick one and press MAKE KIT.",
      "annotation_name": "Samples",
      "id": "obj-18"
     }

@@ -1,6 +1,6 @@
 // KISTJE - core (js). Makes a drum kit from your samples, on the Drum Rack of its own track, and keeps it quick:
 //
-//   the list       your sample folders: the samples in your User Library, Ableton's packs, and every folder you
+//   the list       your sample folders: your Places from Live's browser, the samples in your User Library, Ableton's packs, and every folder you
 //                  added with ADD FOLDER (with the folders inside it). Added folders are remembered in
 //                  kistje_folders.txt next to the device, so the list is the same in every Set.
 //   MAKE KIT       puts a Drum Rack right after KISTJE when the track has none, then gives every pad that is not
@@ -860,6 +860,51 @@ function subfolders(mp) {
 subfolders.local = 1;
 function clean_label(s) { return String(s).replace(/[,;{}\\\[\]]/g, " ").replace(/\s+/g, " ").replace(/^ | $/g, ""); }
 clean_label.local = 1;
+// Live's own list of Places (UserFolderInfo) and installed packs (LibrarySliceInfo), from Library.cfg in the
+// newest "Live x.y.z" folder of Live's preferences. Read only; nothing is changed there.
+function livePlaces() {
+    var out = { places: [], packs: [] }, dd = deviceDir(), k = dd.indexOf("/Music/"), i, best = "", bv = -1;
+    if (k < 0) return out;
+    var prefs = dd.substr(0, k) + "/Library/Preferences/Ableton", vs = subfolders(prefs);
+    for (i = 0; i < vs.length; i++) {
+        var m = /^Live (\d+)\.(\d+)(?:\.(\d+))?/.exec(vs[i]);
+        if (!m) continue;
+        var v = Number(m[1]) * 1e6 + Number(m[2]) * 1e3 + Number(m[3] || 0);
+        if (v > bv) { bv = v; best = vs[i]; }
+    }
+    if (!best) return out;
+    var f, line, re = /<(UserFolderInfo|LibrarySliceInfo)\b[^>]*\bPath="([^"]*)"[^>]*\bDisplayName="([^"]*)"/;
+    try {
+        f = new File(prefs + "/" + best + "/Library.cfg", "read");
+        if (!f.isopen) return out;
+        while (f.position < f.eof) {
+            line = String(f.readline(8192) || "");
+            var r = re.exec(line);
+            if (!r) continue;
+            var np = unxml(r[2]).replace(/[\/\\]+$/, "");
+            var e = { path: maxOf(np), name: unxml(r[3]) || lastPart(np) };
+            if (r[1] === "UserFolderInfo") out.places.push(e); else out.packs.push(e);
+        }
+        f.close();
+    } catch (e2) { }
+    out.packs.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+    return out;
+}
+livePlaces.local = 1;
+// Live writes "/Users/.../x" or "/Volumes/Disk/x"; Max wants "Macintosh HD:/Users/.../x" or "Disk:/x"
+function maxOf(np) {
+    if (/^\/Volumes\//.test(np)) {
+        var r = np.substr(9), s = r.indexOf("/");
+        return s < 0 ? r + ":/" : r.substr(0, s) + ":" + r.substr(s);
+    }
+    var dd = deviceDir(), c = dd.indexOf(":/");
+    return (c > 0 && np.charAt(0) === "/") ? dd.substr(0, c + 1) + np : np;
+}
+maxOf.local = 1;
+function unxml(s) {
+    return String(s).replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+unxml.local = 1;
 // fill the list: your folders (with what is inside them), the User Library samples, Ableton's packs
 function buildList() {
     var lines = [], i, j, sub, mp;
@@ -871,6 +916,16 @@ function buildList() {
         sub = subfolders(mine[i]);
         for (j = 0; j < sub.length && j < 30; j++) line("\u00b7 " + sub[j], mine[i] + "/" + sub[j]);
     }
+    // the folders you added to Places in Live's browser (read from Live's Library.cfg)
+    var lv = livePlaces();
+    for (i = 0; i < lv.places.length; i++) {
+        mp = lv.places[i].path;
+        if (/\/MaxforLive$/.test(mp) || mine.indexOf(mp) >= 0) continue;
+        gap();
+        line(lv.places[i].name, mp);
+        sub = subfolders(mp);
+        for (j = 0; j < sub.length && j < 40; j++) line("\u00b7 " + sub[j], mp + "/" + sub[j]);
+    }
     var dd = deviceDir(), k = dd.indexOf("/User Library");
     if (k > 0) {
         var ulib = dd.substr(0, k + "/User Library".length), abl = dd.substr(0, k);
@@ -881,13 +936,16 @@ function buildList() {
             line("User Library samples", mp);
             for (j = 0; j < sub.length && j < 30; j++) line("\u00b7 " + sub[j], mp + "/" + sub[j]);
         }
-        mp = abl + "/Factory Packs";
-        sub = subfolders(mp);
-        if (sub.length) {
-            gap();
-            line("Ableton packs:", null);
-            for (j = 0; j < sub.length && j < 80; j++) line("\u00b7 " + sub[j], mp + "/" + sub[j]);
+        if (!lv.packs.length) {
+            mp = abl + "/Factory Packs";
+            sub = subfolders(mp);
+            for (j = 0; j < sub.length; j++) lv.packs.push({ name: sub[j], path: mp + "/" + sub[j] });
         }
+    }
+    if (lv.packs.length) {
+        gap();
+        line("Ableton packs:", null);
+        for (j = 0; j < lv.packs.length && j < 120; j++) line("\u00b7 " + lv.packs[j].name, lv.packs[j].path);
     }
     // the folder this KISTJE uses (saved with the Set) is always in the list
     if (folder.mp && !insideList(folder.mp)) {

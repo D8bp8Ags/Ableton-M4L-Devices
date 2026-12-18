@@ -113,7 +113,7 @@ function paintGuide(w, h) {
     g.rectangle(0, 0, w, h);
     g.fill();
     var steps = [
-        ["1", "Pick your samples in the list", "(left): your User Library, Ableton's packs, or any folder you ADD. A whole pack works best"],
+        ["1", "Pick your samples in the list", "(left): your Places from Live's browser, User Library, packs, or a folder you ADD. A whole pack works best"],
         ["2", "Press MAKE KIT", "(right). A Drum Rack appears after KISTJE, a sample on each pad, and a starter beat"],
         ["3", "Click a pad here to hear it", "RND = another sample (ANY, SIMILAR or OTHER, right). LOCK = keep it. Heart = favourite"]
     ];

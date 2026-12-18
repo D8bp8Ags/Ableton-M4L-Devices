@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.2.0"
+VERSION = "v1.3.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -201,8 +201,9 @@ places = add({"maxclass": "umenu", "numinlets": 1, "numoutlets": 3, "outlettype"
               "bgcolor": [0.30, 0.30, 0.30, 1.0], "bgfillcolor_type": "color",
               "bgfillcolor_color": [0.30, 0.30, 0.30, 1.0], "textcolor": [0.88, 0.88, 0.88, 1.0],
               "color": [0.88, 0.88, 0.88, 1.0], "elementcolor": [0.30, 0.30, 0.30, 1.0],
-              "annotation": "Your sample folders: the samples in your User Library, Ableton's packs, and folders you added "
-                            "with ADD FOLDER (also with the folders inside them). Pick one and press MAKE KIT.",
+              "annotation": "Your sample folders: the folders in Places in Live's browser, the samples in your User Library, "
+                            "Ableton's packs, and folders you added with ADD FOLDER (also with the folders inside them). "
+                            "Pick one and press MAKE KIT.",
               "annotation_name": "Samples"})
 pplace = obj("prepend place", 1, 1)
 connect(places, 0, pplace, 0)

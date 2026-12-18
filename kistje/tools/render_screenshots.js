@@ -35,7 +35,9 @@ const VFS = {
         "User Library": { "MaxforLive": { "KISTJE": { "": ["KISTJE.amxd", "kj_core.js", "kj_view.js"] } },
                           "Samples": { "My Kicks": ["Kick A.wav", "Kick B.wav"], "Recorded": ["Take 1.wav"] } },
         "Factory Packs": { "Drum Essentials": { "Samples": ["Kick 808.wav", "Snare 909.wav"] }, "Chop and Swing": { "Samples": ["Loop 1.wav"] } },
-    } } },
+        "Packs": { "Big Pack 2025": { "Drums": ["Kick X.wav"], "Loops": ["Loop X.wav"] } },
+    } },
+    "Library": { "Preferences": { "Ableton": { "Live 12.4.3": {}, "Live 12.4.17": { "": ["Library.cfg"] } } } } },
 };
 function node(p) {
     const m = /^([^:/]+:)(.*)$/.exec(p);
@@ -56,6 +58,15 @@ function listing(p) {
 }
 // a pretend text file (kistje_folders.txt)
 const files = {};
+// Live's own list of Places and packs (Library.cfg); the newest Live version is the one that counts
+files["Disk:/Library/Preferences/Ableton/Live 12.4.17/Library.cfg"] = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<Ableton>',
+    '\t<UserFolderInfo Id="1" Path="/Music/Ableton/Packs/Big Pack 2025/" DisplayName="Big Pack 2025" IconName="" />',
+    '\t<UserFolderInfo Id="2" Path="/Music/Ableton/User Library/MaxforLive" DisplayName="MaxforLive" IconName="" />',
+    '\t<UserFolderInfo Id="3" Path="/Volumes/Samples/Dub Drums" DisplayName="Dub &amp; Drums" IconName="" />',
+    '\t<LibrarySliceInfo Id="4" Path="/Music/Ableton/Factory Packs/Drum Essentials" DisplayName="Drum Essentials" UniqueId="x" />',
+    '</Ableton>'];
 function File(p, mode) {
     this.p = p; this.isopen = 1;
     if (mode === "read") { if (!(p in files)) { this.isopen = 0; return; } this.lines = files[p].slice(); this.position = 0; this.eof = this.lines.length; }
@@ -205,10 +216,11 @@ const decode = (x) => JSON.parse(decodeURIComponent(x.replace(/_x/g, ",").replac
 if (process.argv.includes("--test")) {
     const assert = require("assert");
     // the list: before adding anything = User Library samples + Ableton's packs
-    assert.deepStrictEqual(firstMenu, ["User Library samples", "· My Kicks", "· Recorded", "<separator>", "Ableton packs:", "· Chop and Swing", "· Drum Essentials"]);
+    assert.deepStrictEqual(firstMenu, ["Big Pack 2025", "· Drums", "· Loops", "<separator>", "Dub & Drums", "· FX", "· Hats", "· Kicks", "· Perc", "· Snares", "<separator>", "User Library samples", "· My Kicks", "· Recorded", "<separator>", "Ableton packs:", "· Drum Essentials"]);
     // after ADD FOLDER: your folder (with its folders) on top, remembered in the text file next to the device
     const m = menu();
-    assert.deepStrictEqual(m.slice(0, 8), ["Dub Drums", "· FX", "· Hats", "· Kicks", "· Perc", "· Snares", "<separator>", "User Library samples"]);
+    assert.deepStrictEqual(m.slice(0, 11), ["Dub Drums", "· FX", "· Hats", "· Kicks", "· Perc", "· Snares", "<separator>", "Big Pack 2025", "· Drums", "· Loops", "<separator>"]);
+    assert.ok(!m.includes("Dub & Drums"), "a Place you also added is listed once");
     assert.deepStrictEqual(files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_folders.txt"], ["Samples:/Dub Drums"]);
     assert.strictEqual(kitDevs().length, 2, "a Drum Rack after KISTJE");
     assert.strictEqual(rack().class_name, "DrumGroupDevice");

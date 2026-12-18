@@ -9,7 +9,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 ## How to use it
 
 1. Put KISTJE on an **empty MIDI track** (or on a track that already has a Drum Rack).
-2. Pick your samples in the **list** at the top left. It shows the samples in your User Library, Ableton's packs, and every folder you added with **ADD FOLDER** (a sample pack, your own sample folder ...), each with the folders inside it. KISTJE remembers added folders in every Set (in `kistje_folders.txt` next to the device). Folders inside the folder you pick are searched too (wav, aif, flac, mp3, ogg). A whole pack works best: then every pad finds something that fits. The folder name and the number of samples appear under the list.
+2. Pick your samples in the **list** at the top left. It shows the folders under **Places** in Live's browser (the folders you added there yourself, like your sample packs on another disk), the samples in your User Library, Ableton's packs, and every folder you added with **ADD FOLDER** (a sample pack, your own sample folder ...), each with the folders inside it. KISTJE remembers added folders in every Set (in `kistje_folders.txt` next to the device). Folders inside the folder you pick are searched too (wav, aif, flac, mp3, ogg). A whole pack works best: then every pad finds something that fits. The folder name and the number of samples appear under the list.
 3. Press **MAKE KIT**. The first time, a Drum Rack is added right after KISTJE and a one-bar **starter beat** clip is made and played. Every pad that is not locked gets a sample that fits it.
 4. **Click a pad** in KISTJE to hear it.
 5. **RND** on a pad = another sample for that pad only. While Live plays, the new sample comes in on the next beat, so the groove keeps going. **LOCK** = keep this one when you press MAKE KIT again. The **heart** = a favourite.
@@ -62,6 +62,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.3.0**: the list also shows your Places from Live's browser (your own sample folders, wherever they are) and every installed pack, read from Live's own settings. No need to ADD them one by one.
 - **v1.2.0**: faster workflow. Changes land on the next beat while Live plays. RND GIVES ANY / SIMILAR / OTHER (KISTJE listens to the samples). MIX READY: equal loudness, kick tuned to the key, hat choke. A starter beat with the first kit, and + BEAT for more. Hearts (favourites, for every Set) and SAMPLES FROM HEARTS. Kits A / B / C.
 - **v1.1.0**: a list of your sample folders in the device (User Library samples, Ableton's packs, folders you add with ADD FOLDER), so no more dragging. The drop box and UP are gone.
 - **v1.0.8**: the folder name and the number of samples each have their own line (Live does not wrap text).
