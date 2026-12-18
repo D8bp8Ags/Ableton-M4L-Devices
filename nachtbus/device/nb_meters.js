@@ -15,10 +15,19 @@ var NAMES = ["SUB", "LOW", "MID", "HIGH"];
 var SEG = 28, LO = -48;
 var COL = [0.345, 0.753, 0.816];
 
-var tsk = new Task(function () { mgraphics.redraw(); }, this);
-tsk.interval = 50;
+// redraw at most 12.5 times a second, only when the MASTER page is shown and a value changed
+var lastKey = "";
+var tsk = new Task(function () {
+    if (this.box && this.box.hidden) return;
+    var k = [gr.toFixed(1), lufs.toFixed(1), peak.toFixed(3)].concat(bands.map(function (x) { return Math.round(todb(x)); }), holds.map(Math.round)).join(",");
+    if (k == lastKey) return;
+    lastKey = k;
+    mgraphics.redraw();
+}, this);
+tsk.interval = 80;
 tsk.repeat();
 function notifydeleted() { tsk.cancel(); tsk.freepeer(); }
+function onresize(w, h) { lastKey = ""; }
 
 function grval(v) { gr = Math.max(0, v); }
 function lufsval(v) { lufs = v; }
