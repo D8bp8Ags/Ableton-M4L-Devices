@@ -29,15 +29,16 @@ var lastDrops = -1, prevT = 0, flashUntil = 0, dropLitUntil = 0, rideLit = -1, d
 
 function now() { return new Date().getTime(); }
 
-var playApi = null, timeApi = null;
+var playApi = null, timeApi = null, liveOn = 0, needSync = 1, syncBar = -1;
 
 function ready_in() {
     ready = 1;
     // Live tells us when it plays and where the song is (the engine uses this when its own clock can't tell)
     playApi = new LiveAPI(onLive, "live_set");
     playApi.property = "is_playing";
-    timeApi = new LiveAPI(onLive, "live_set");
-    timeApi.property = "current_song_time";
+    // the song position is read (not observed: that fires many times a second and slows Live down)
+    // when Live starts playing and once per bar
+    timeApi = new LiveAPI("live_set");
     rideLit = 0; dropLit = 0;
     outlet(2, "set", 0);
     outlet(3, "set", 0);
@@ -46,8 +47,7 @@ function ready_in() {
 
 function onLive(a) {
     if (!a || a.length < 2) return;
-    if (a[0] == "is_playing") outlet(0, "p_live", a[1] > 0 ? 1 : 0);
-    else if (a[0] == "current_song_time") outlet(0, "p_sbeat", a[1]);
+    if (a[0] == "is_playing") { liveOn = a[1] > 0 ? 1 : 0; outlet(0, "p_live", liveOn); needSync = 1; }
 }
 onLive.local = 1;
 
@@ -86,6 +86,12 @@ function sv(i, v) {
 
 function update() {
     var t = now();
+    var b = Math.floor(S[5]);
+    if (timeApi && liveOn && (needSync || b != syncBar)) {
+        needSync = 0; syncBar = b;
+        var st_ = timeApi.get("current_song_time");
+        if (st_ && st_.length) outlet(0, "p_sbeat", Number(st_[st_.length - 1]));
+    }
     var drops = Math.round(S[3]);
     if (lastDrops >= 0 && drops != lastDrops) {
         if (prevT > 0.02) flashUntil = t + 700;

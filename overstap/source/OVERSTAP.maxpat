@@ -1063,7 +1063,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.1.0",
+     "text": "v1.1.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
