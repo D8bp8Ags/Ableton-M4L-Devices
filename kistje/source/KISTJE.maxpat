@@ -346,7 +346,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.5.0",
+     "text": "v1.6.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2298,7 +2298,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "The genre sets",
+     "text": "SWING",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2310,8 +2310,104 @@
      "presentation": 1,
      "presentation_rect": [
       868.0,
-      76.0,
-      76.0,
+      72.0,
+      72.0,
+      12.0
+     ],
+     "fontsize": 8.5,
+     "fontface": 1,
+     "textcolor": [
+      0.557,
+      0.557,
+      0.557,
+      1.0
+     ],
+     "varname": "swing_head",
+     "id": "obj-81"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "live.menu",
+     "numinlets": 1,
+     "numoutlets": 3,
+     "outlettype": [
+      "",
+      "",
+      "float"
+     ],
+     "parameter_enable": 1,
+     "patching_rect": [
+      190,
+      420,
+      72.0,
+      15
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      868.0,
+      85.0,
+      72.0,
+      15.0
+     ],
+     "varname": "swing",
+     "annotation": "Swing in the starter beat (+ BEAT). Auto: as often as the genre usually swings (house and tech house often, techno and trance almost never). Off: always straight. On: always with the genre's swing.",
+     "annotation_name": "Swing",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Swing",
+       "parameter_shortname": "Swing",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "Auto",
+        "Off",
+        "On"
+       ],
+       "parameter_mmax": 2.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
+     "id": "obj-82"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "prepend swing_in",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      360,
+      420,
+      120,
+      22
+     ],
+     "id": "obj-83"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "comment",
+     "text": "The genre sets the samples,",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      530,
+      420,
+      100,
+      18
+     ],
+     "presentation": 1,
+     "presentation_rect": [
+      820.0,
+      124.0,
+      122.0,
       12.0
      ],
      "fontsize": 8.0,
@@ -2323,26 +2419,26 @@
       1.0
      ],
      "varname": "style_hint0",
-     "id": "obj-81"
+     "id": "obj-84"
     }
    },
    {
     "box": {
      "maxclass": "comment",
-     "text": "which samples,",
+     "text": "tails, low end, glue",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      190,
+      700,
       420,
       100,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
-      868.0,
-      88.0,
-      76.0,
+      820.0,
+      136.0,
+      122.0,
       12.0
      ],
      "fontsize": 8.0,
@@ -2354,26 +2450,26 @@
       1.0
      ],
      "varname": "style_hint1",
-     "id": "obj-82"
+     "id": "obj-85"
     }
    },
    {
     "box": {
      "maxclass": "comment",
-     "text": "tails, low end",
+     "text": "and the beat.",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      360,
+      870,
       420,
       100,
       18
      ],
      "presentation": 1,
      "presentation_rect": [
-      868.0,
-      100.0,
-      76.0,
+      820.0,
+      148.0,
+      122.0,
       12.0
      ],
      "fontsize": 8.0,
@@ -2385,38 +2481,7 @@
       1.0
      ],
      "varname": "style_hint2",
-     "id": "obj-83"
-    }
-   },
-   {
-    "box": {
-     "maxclass": "comment",
-     "text": "and the beat.",
-     "numinlets": 1,
-     "numoutlets": 0,
-     "patching_rect": [
-      530,
-      420,
-      100,
-      18
-     ],
-     "presentation": 1,
-     "presentation_rect": [
-      868.0,
-      112.0,
-      76.0,
-      12.0
-     ],
-     "fontsize": 8.0,
-     "fontface": 0,
-     "textcolor": [
-      0.557,
-      0.557,
-      0.557,
-      1.0
-     ],
-     "varname": "style_hint3",
-     "id": "obj-84"
+     "id": "obj-86"
     }
    },
    {
@@ -2429,12 +2494,12 @@
       "bang"
      ],
      "patching_rect": [
-      700,
+      1040,
       420,
       120,
       22
      ],
-     "id": "obj-85"
+     "id": "obj-87"
     }
    },
    {
@@ -2447,12 +2512,12 @@
       ""
      ],
      "patching_rect": [
-      870,
+      1210,
       420,
       80,
       22
      ],
-     "id": "obj-86"
+     "id": "obj-88"
     }
    },
    {
@@ -2466,12 +2531,12 @@
       "bang"
      ],
      "patching_rect": [
-      1040,
-      420,
+      20,
+      460,
       120,
       22
      ],
-     "id": "obj-87"
+     "id": "obj-89"
     }
    }
   ],
@@ -3439,11 +3504,11 @@
    {
     "patchline": {
      "source": [
-      "obj-85",
+      "obj-82",
       0
      ],
      "destination": [
-      "obj-86",
+      "obj-83",
       0
      ]
     }
@@ -3451,7 +3516,43 @@
    {
     "patchline": {
      "source": [
-      "obj-86",
+      "obj-83",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-5",
+      1
+     ],
+     "destination": [
+      "obj-82",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-87",
+      0
+     ],
+     "destination": [
+      "obj-88",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-88",
       0
      ],
      "destination": [
@@ -3527,6 +3628,11 @@
     "Amount",
     0
    ],
+   "obj-82": [
+    "Swing",
+    "Swing",
+    0
+   ],
    "parameterbanks": {
     "0": {
      "index": 0,
@@ -3548,7 +3654,8 @@
      "parameters": [
       "Genre",
       "Kit Sound",
-      "Amount"
+      "Amount",
+      "Swing"
      ]
     }
    },

@@ -22,10 +22,10 @@ const random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return
 // ------------------------------------------------------------------ a pretend sample folder
 const ROOTDIR = "Samples:/Dub Drums";
 const tree = {
-    "Kicks": ["Kick Deep 01.wav", "Kick Deep 02.wav", "Kick Room.wav", "BD_Tape.aif"],
+    "Kicks": ["Kick Deep 01.wav", "Kick Deep 02.wav", "Kick Room.wav", "BD_Tape.aif", "Kick Top Click.wav"],
     "Snares": ["Snare Rim Dub.wav", "Snare Plate.wav", "SD_Tight.wav"],
-    "Hats": ["Closed Hat 1.wav", "Closed Hat 2.wav", "Open Hat Long.wav", "OH_Short.wav", "HH_Dusty.wav"],
-    "Perc": ["Conga Low.wav", "Shaker Soft.wav", "Rimshot Dry.wav", "Tom Low.wav"],
+    "Hats": ["Closed Hat 1.wav", "Closed Hat 2.wav", "Open Hat Long.wav", "OH_Short.wav", "HH_Dusty.wav", "Hat Loop 124bpm.wav"],
+    "Perc": ["Conga Low.wav", "Shaker Soft.wav", "Rimshot Dry.wav", "Tom Low.wav", "Bongo Open.wav"],
     "FX": { "Cymbals": ["Ride Bell.wav", "Crash Washed.wav"] },
     "": ["Clap Wide.wav", "Clap Tight.wav", "readme.txt", "Chord Stab.wav"],
 };
@@ -221,7 +221,7 @@ const conform = () => { const o = lastOf(4); if (o) core("nativeroot", [o[1].rep
 
 // ------------------------------------------------------------------ the session
 const menu = () => { const items = []; for (const o of outs) if (o[0] === 6) { if (o[1] === "clear") items.length = 0; else if (o[1] === "append") items.push(o[2]); } return items; };
-core("genre_in", [0]); core("kitsound", [1]); core("amount_in", [50]);     // Live sends the saved menu values first
+core("genre_in", [0]); core("kitsound", [1]); core("amount_in", [50]); core("swing_in", [0]);     // Live sends the saved menu values first
 core("ready_in");
 const firstMenu = menu();
 const startView = lastOf(0)[2], startStatus = lastOf(1)[2];       // before any folder: the guide
@@ -324,12 +324,12 @@ if (process.argv.includes("--test")) {
     assert.ok(parseFloat(shownAs(chainOf(36).devices[0], "Filter Freq")) <= 35, "kick only loses the rumble");
     const sn = chainOf(38).devices[0];
     assert.strictEqual(prm(sn, "F On").value, 1); assert.strictEqual(shownAs(sn, "Filter Type"), "Highpass");
-    assert.ok(Math.abs(parseFloat(shownAs(sn, "Filter Freq")) - 140) <= 3, "snare low cut " + shownAs(sn, "Filter Freq"));
+    assert.ok(Math.abs(parseFloat(shownAs(sn, "Filter Freq")) - 206) <= 4, "snare low cut " + shownAs(sn, "Filter Freq"));
     const hh = chainOf(42).devices[0];
-    assert.ok(Math.abs(parseFloat(shownAs(hh, "Filter Freq")) - 1.75) <= 0.05, "hat low cut " + shownAs(hh, "Filter Freq"));
+    assert.ok(Math.abs(parseFloat(shownAs(hh, "Filter Freq")) - 1.38) <= 0.03, "hat low cut " + shownAs(hh, "Filter Freq"));
     const oh = chainOf(46).devices[0];
-    if (/Long|Open/.test(oh.sample.file_path)) {        // 0.9 s long, 1 beat at 124 = 484 ms -> 53.8 %
-        assert.ok(Math.abs(parseFloat(shownAs(oh, "End")) - 53.8) < 1, "open hat tail " + shownAs(oh, "End"));
+    if (/Long|Open/.test(oh.sample.file_path)) {        // 0.9 s long, 0.79 beat at 124 = 382 ms -> 42.5 %
+        assert.ok(Math.abs(parseFloat(shownAs(oh, "End")) - 42.5) < 1, "open hat tail " + shownAs(oh, "End"));
         assert.ok(parseFloat(shownAs(oh, "Fade Out")) > 100, "fade out " + shownAs(oh, "Fade Out"));
     }
     // GENRE techno: KIT SOUND becomes PUNCHY (Drum Buss tuned to the key + Glue), picks by listening, its own beat
@@ -340,7 +340,12 @@ if (process.argv.includes("--test")) {
     assert.ok(Math.abs(parseFloat(shownAs(buss, "Boom Freq")) - 73.4) < 1.5, "boom on D: " + shownAs(buss, "Boom Freq"));
     assert.strictEqual(shownAs(buss, "Drive Type"), "Soft"); assert.strictEqual(prm(buss, "Compressor").value, 1);
     assert.ok(prm(buss, "Boom Amt").value > 0.2);
-    assert.strictEqual(shownAs(kitDevs()[3], "Ratio"), "4"); assert.strictEqual(shownAs(kitDevs()[3], "Release"), "A");
+    // the glue as on the drums of techno projects: 4:1, 3 ms, 0.4 s, threshold about -15 dB
+    assert.strictEqual(shownAs(kitDevs()[3], "Ratio"), "4"); assert.strictEqual(shownAs(kitDevs()[3], "Release"), "0.4");
+    assert.strictEqual(shownAs(kitDevs()[3], "Attack"), "3");
+    assert.ok(Math.abs(parseFloat(shownAs(kitDevs()[3], "Threshold")) + 15) < 0.3, shownAs(kitDevs()[3], "Threshold"));
+    // techno: hats cut from about 960 Hz
+    assert.ok(Math.abs(parseFloat(shownAs(chainOf(42).devices[0], "Filter Freq")) - 958) <= 15, "techno hat " + shownAs(chainOf(42).devices[0], "Filter Freq"));
     assert.ok(/GENRE TECHNO/.test(lastOf(1)[2]), lastOf(1)[2]);
     core("make");
     assert.ok(/MAKE KIT TECHNO: \d pads? new/.test(lastOf(1)[2]), lastOf(1)[2]);
@@ -376,6 +381,35 @@ if (process.argv.includes("--test")) {
         if (g === 6) assert.ok(at(c, 36).includes(2.5), "drum & bass: kick on the and of 3");
         if (g === 2) assert.ok(at(c, 46).some((t) => Math.abs(t - 0.5) < 0.01), "house: open hat on the offbeat");
     }
+    // melodic techno: a quick attack and a slower release
+    core("genre_in", [9]);
+    const mg = kitDevs().find((d) => d.class_name === "GlueCompressor");
+    assert.strictEqual(shownAs(mg, "Attack"), "1"); assert.strictEqual(shownAs(mg, "Release"), "0.6");
+    // velocity: the genres from the projects play flat (100, accents 110, soft 80)
+    core("beatclip");
+    assert.ok(lastClip().notes.every((n) => [80, 100, 110].includes(n.velocity)), "flat velocity");
+    core("genre_in", [3]); core("beatclip");
+    assert.ok(lastClip().notes.some((n) => ![58, 92, 112].includes(n.velocity)), "hip hop keeps its played feel");
+    // SWING: ON = the in-between 16ths come later, OFF = straight, AUTO = as often as the genre (trance: never)
+    const offs = (c) => c.notes.map((n) => (n.start_time * 4) % 1).filter((x) => x > 0.01 && x < 0.99);
+    core("genre_in", [2]); core("swing_in", [2]); core("beatclip");
+    assert.ok(/swing$/.test(lastClip().name) && offs(lastClip()).length > 0, "house ON swings: " + lastClip().name);
+    core("swing_in", [1]); core("beatclip");
+    assert.ok(!/swing/.test(lastClip().name) && offs(lastClip()).length === 0, "OFF is straight");
+    core("swing_in", [0]); core("genre_in", [13]);
+    for (let i = 0; i < 5; i++) { core("beatclip"); assert.strictEqual(offs(lastClip()).length, 0, "trance AUTO is straight"); }
+    let sw = 0; core("genre_in", [2]);
+    for (let i = 0; i < 40; i++) { core("beatclip"); if (/swing$/.test(lastClip().name)) sw++; }
+    assert.ok(sw > 12 && sw < 36, "house AUTO swings about 60 % of the time: " + sw + " of 40");
+    // names: a loop, an open bongo and a kick top are not single hits for those pads
+    const sc = (f) => core("scores", [f]);
+    assert.strictEqual(sc("Hats/Hat Loop 124bpm.wav")[4], 1, "a hat loop only when nothing else fits");
+    assert.strictEqual(sc("Perc/Bongo Open.wav")[6], 0, "an open bongo is no open hat");
+    assert.strictEqual(sc("Kicks/Kick Top Click.wav")[0], 1, "a kick top is no whole kick");
+    assert.ok(sc("FX/Cymbals/Ride Bell.wav")[7] > sc("FX/Cymbals/Crash Washed.wav")[7], "the ride first");
+    assert.deepStrictEqual(sc("Chord Stab.wav"), [0, 0, 0, 0, 0, 0, 0, 0]);
+    for (let i = 0; i < 8; i++) core("make");
+    assert.ok(!/Loop|Bongo Open|Kick Top/.test(rack().chains.map((c) => c.devices[0].sample.file_path).join("|")), "no loops or layers on the pads");
     core("genre_in", [0]); core("kitsound", [1]); core("amount_in", [50]); pump(true);
     // SIMILAR / OTHER: listen, then load the closest / the most different
     core("lock", [0]);
@@ -413,11 +447,11 @@ if (process.argv.includes("--test")) {
     // picking a line in the list uses that folder; the line shows as chosen
     const fc = () => outs.filter((o) => o[0] === 3).slice(-2).map((o) => o[3]).join(" ");
     core("place", [m.indexOf("· Kicks")]); conform();
-    assert.strictEqual(fc(), "Kicks 4 samples");
+    assert.strictEqual(fc(), "Kicks 5 samples");
     core("place", [0]); conform();
-    assert.strictEqual(fc(), "Dub Drums 21 samples");
+    assert.strictEqual(fc(), "Dub Drums 24 samples");
     core("place", [6]);                       // a line between groups: nothing happens
-    assert.strictEqual(fc(), "Dub Drums 21 samples");
+    assert.strictEqual(fc(), "Dub Drums 24 samples");
     core("place", [m.indexOf("· Drum Essentials")]); conform();
     assert.strictEqual(fc(), "Drum Essentials 2 samples");
     // a new KISTJE (another Set) reads the remembered list

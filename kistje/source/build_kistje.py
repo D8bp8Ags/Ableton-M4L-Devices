@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.5.0"
+VERSION = "v1.6.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -363,8 +363,12 @@ pam = obj("prepend amount_in", 1, 1)
 connect(am, 0, pam, 0)
 connect(pam, 0, core, 0)
 connect(tdev, 1, am, 0)
-for k_, t_ in enumerate(["The genre sets", "which samples,", "tails, low end", "and the beat."]):
-    comment(t_, [868.0, 76.0 + 12.0 * k_, 76.0, 12.0], var="style_hint%d" % k_, size=8.0, bold=False, color=DIM)
+comment("SWING", [868.0, 72.0, 72.0, 12.0], var="swing_head", size=8.5, color=DIM)
+menu("swing", "Swing", ["Auto", "Off", "On"], [868.0, 85.0, 72.0, 15.0], 0,
+     "Swing in the starter beat (+ BEAT). Auto: as often as the genre usually swings (house and tech house often, "
+     "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
+for k_, t_ in enumerate(["The genre sets the samples,", "tails, low end, glue", "and the beat."]):
+    comment(t_, [820.0, 124.0 + 12.0 * k_, 122.0, 12.0], var="style_hint%d" % k_, size=8.0, bold=False, color=DIM)
 
 # where the beat is: a light tick on every beat, so changes while Live plays land on the next beat
 bmet = obj("metro 4n @quantize 4n @active 1", 2, 1, ["bang"])
@@ -378,7 +382,7 @@ obj("buffer~ kistje_ana", 1, 2, ["float", "bang"])
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Beat"]}, "1": {"index": 1, "name": "Style", "parameters": ["Genre", "Kit Sound", "Amount"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Beat"]}, "1": {"index": 1, "name": "Style", "parameters": ["Genre", "Kit Sound", "Amount", "Swing"]}}
 params["inherited_shortname"] = 1
 
 WIDTH = 948.0
