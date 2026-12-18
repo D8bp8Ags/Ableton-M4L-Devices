@@ -185,6 +185,7 @@ Why not MIDI channels? Live can't filter by channel when a track's "MIDI From" i
 
 ## Version history
 
+- **v2.10.6**: fix: v2.10.3 listened to Live's song time many times a second, which made Live slow. Now it only reads it when Play starts and once per bar.
 - **v2.10.5**: lighter on Live's screen: the dancer draws 20 times a second (was 30) and rests when Live is stopped; meters and sound displays only redraw when something changed and only on the page you see.
 - **v2.10.4**: OVERSTAP's NEXT menu can switch the pattern slot (A–H) of the NACHTBUS on the same Link Bus, at the end of the bar.
 - **v2.10.3**: when Live's song-position clock does not reach the device, NACHTBUS asks Live for the song position instead, so the pattern is on the right beat (also when you press Play in the middle of a song).

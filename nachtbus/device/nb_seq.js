@@ -345,6 +345,7 @@ function tick(v) {
         // LINK safety net: NACHTBUS repeats its pattern at every bar start, so a NACHTBUS MIDI that missed
         // an update (LINK switched on, device added, Set loaded) is back in sync within one bar
         if (!MIDIMODE && np >= 0 && (np % 16) == 0) linkSend();
+        if (np >= 0 && (np % 16) == 0) sendSongTime();     // once per bar: check the beat count against Live
         pos = np; mgraphics.redraw();
     }
 }
@@ -353,19 +354,29 @@ function playstate(v) { playing = v ? 1 : 0; if (!playing) pos = -1; mgraphics.r
 
 // Live's song position (in beats) for the engine: when the engine's own song-position clock is not delivered,
 // it uses this value to know which beat of the bar it is on (also when you press Play somewhere in the middle).
-var songApi = null;
+// Not an observer on current_song_time (that one fires many times a second and made Live slow): we only
+// listen to Play / Stop, and read the song time once when Play starts and once per bar.
+var playApi = null, timeApi = null;
 function ready_in() {
     ready = 1;
-    if (!songApi && typeof LiveAPI != "undefined") {
-        songApi = new LiveAPI(onSongTime, "live_set");
-        songApi.property = "current_song_time";
+    if (!playApi && typeof LiveAPI != "undefined") {
+        timeApi = new LiveAPI("live_set");
+        playApi = new LiveAPI(onPlayChange, "live_set");
+        playApi.property = "is_playing";
     }
 }
 
-function onSongTime(a) {
-    if (a && a.length > 1 && a[0] == "current_song_time") outlet(0, "p_sbeat", Number(a[1]));
+function onPlayChange(a) {
+    if (a && a.length > 1 && a[0] == "is_playing" && Number(a[1]) > 0) sendSongTime();
 }
-onSongTime.local = 1;
+onPlayChange.local = 1;
+
+function sendSongTime() {
+    if (!timeApi) return;
+    var t = Number(timeApi.get("current_song_time"));
+    if (!isNaN(t) && t >= 0) outlet(0, "p_sbeat", t);
+}
+sendSongTime.local = 1;
 
 function mute(lane, v) {
     lane = clampi(lane, 0, 6);
