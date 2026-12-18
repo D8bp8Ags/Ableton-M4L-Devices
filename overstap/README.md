@@ -100,6 +100,8 @@ Keep `OVERSTAP.amxd`, `ov_core.js` and `ov_view.js` together in one folder.
 
 ## Version history
 
+- **v1.1.1**: Live got slow. OVERSTAP no longer follows the song position continuously; it reads it when Live
+  starts playing and once per bar.
 - **v1.1.0**: NEXT (OVERSTAP picks the NACHTBUS pattern that starts at the drop), Riser tone, BEFORE THE DROP
   (silence or tape stop), CURVE, DIRECTION (RIDE down for breaks and outros), PRESET (Dub, Rave, Subtle, Dark).
   Lighter on Live: the engine is read 15 times a second and the display is only redrawn when something changes.
