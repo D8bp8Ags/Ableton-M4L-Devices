@@ -24,6 +24,7 @@ Param p_dropnow(0);    // drop now
 Param a_ris(0);        // riser tone, 0-100
 Param p_curve(0);      // RIDE curve: 0 = even, 1 = late (slow, then steep), 2 = early (fast, then flat)
 Param p_dir(0);        // RIDE direction: 0 = up (build-up), 1 = down (from full to nothing)
+Param p_auto(0);       // AUTO RIDE: 0 = off, 1/2/3 = by itself every 8/16/32 bars, ending on that bar line
 Param p_end(0);        // just before the drop: 0 = nothing, 1/2 = silence 1/2 or 1 beat, 3/4 = tape stop 1/2 or 1 beat
 
 History h_ppos(0);
@@ -140,12 +141,13 @@ stillN = (1 - dok) * min(h_still + 1, 1000000);
 playing = (stillN < 4096 && p_live > 0.5) ? 1 : 0;
 bar = floor(pos + 0.000001);
 pbar = floor(h_ppos + 0.000001);
-cross = (moving > 0.5 && playing > 0.5 && bar != pbar) ? 1 : 0;
+jump = (dok > 0.5 && playing > 0.5 && abs(dpos) >= 0.001) ? 1 : 0;      // loop brace or a jump in the song
+cross = ((moving > 0.5 || jump > 0.5) && playing > 0.5 && bar != pbar) ? 1 : 0;
 frac = pos - bar;
 stopped = (h_wasplay > 0.5 && playing < 0.5) ? 1 : 0;
 
 // ---------------------------------------------------------------- buttons (counter changes)
-evRide = (p_ride != h_lride) ? 1 : 0;
+evPress = (p_ride != h_lride) ? 1 : 0;
 evDrop = (p_drop != h_ldrop) ? 1 : 0;
 evNow = (p_dropnow != h_ldropnow) ? 1 : 0;
 
@@ -158,7 +160,16 @@ lenB = pow(2, min(idx2, 4));
 inL = pos - lenB * floor(pos / lenB + 0.0000001);
 rem = lenB - inL;
 rem = rem + lenB * (rem < 0.25);       // less than a beat left: take the next one
-totNew = holdNew * 4 + (1 - holdNew) * rem;
+totPress = holdNew * 4 + (1 - holdNew) * rem;
+// AUTO RIDE: starts by itself LENGTH bars before every 8/16/32-bar line (Hold counts as 4 bars here)
+autoOn = (p_auto > 0.5) ? 1 : 0;
+aP = (p_auto < 1.5) ? 8 : ((p_auto < 2.5) ? 16 : 32);
+aL = (idx > 4.5) ? 4 : lenB;
+bm = bar - aP * floor((bar + 0.5) / aP);
+autoEv = (autoOn > 0.5 && cross > 0.5 && h_ride < 0.5 && aL < aP - 0.5 && abs(bm - (aP - aL)) < 0.5 && evPress < 0.5) ? 1 : 0;
+evRide = (evPress > 0.5 || autoEv > 0.5) ? 1 : 0;
+holdNew = holdNew * (1 - autoEv);
+totNew = autoEv * aL + (1 - autoEv) * totPress;
 
 // ---------------------------------------------------------------- the drop
 // DROP: at the next bar line. Pressed just after a bar line (a 32nd late), or with the transport stopped: right away.
@@ -167,7 +178,8 @@ dropA = (evNow > 0.5 || (evDrop > 0.5 && (playing < 0.5 || late > 0.5))) ? 1 : 0
 armA = (h_arm > 0.5 || (evDrop > 0.5 && dropA < 0.5)) ? 1 : 0;
 dropB = (armA > 0.5 && cross > 0.5) ? 1 : 0;
 el = h_el + dpos * moving * playing * h_ride;
-dropC = (h_ride > 0.5 && h_hold < 0.5 && el >= h_tot - 0.000001) ? 1 : 0;
+endnear = (el >= h_tot - 0.000001 || (jump > 0.5 && el >= h_tot - 0.05)) ? 1 : 0;
+dropC = (h_ride > 0.5 && h_hold < 0.5 && endnear > 0.5) ? 1 : 0;
 drop = (dropA > 0.5 || dropB > 0.5 || dropC > 0.5 || stopped > 0.5) ? 1 : 0;
 
 rideN = evRide + (1 - evRide) * (1 - drop) * h_ride;

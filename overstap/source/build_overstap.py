@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.1.2"
+VERSION = "v1.2.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 GEN = open(os.path.join(HERE, "overstap.genexpr")).read()
 
@@ -332,8 +332,13 @@ endm = menu("Before Drop", "Before", ["Nothing", "Silence 1/2 beat", "Silence 1 
             "drop hits. Tape stop: the sound slows down to a halt, like a record player switched off.")
 wire(endm, "p_end", "end")
 ctl["end"] = endm
-for n_, line_ in enumerate(["PRESET fills in the", "knobs; change them after."]):
-    comment(line_, [670.0, 135.0 + n_ * 11.0, 122.0, 12.0], var="shape_hint_%d" % n_, size=8.0, bold=False, color=DIM)
+comment("AUTO RIDE", [670.0, 131.0, 120.0, 12.0], var="auto_head", size=8.5, color=DIM)
+autom = menu("Auto Ride", "Auto", ["Off", "Every 8 bars", "Every 16 bars", "Every 32 bars"], [670.0, 144.0, 122.0, 15.0],
+             "auto_ride", 0,
+             "RIDE starts by itself, so the drop lands on every 8th, 16th or 32nd bar line of your song, also in a loop. "
+             "It starts LENGTH bars before that line (Hold counts as 4 bars). LENGTH must be shorter than the AUTO "
+             "distance. You can still press RIDE and DROP yourself.")
+wire(autom, "p_auto", "auto")
 # a preset sets the controls (which then tell the engine and the core)
 PKEYS = ["fil", "noi", "ech", "ris", "spa", "chp", "wid", "ftype", "etime", "end", "curve"]
 proute = obj("route " + " ".join(PKEYS), 1, len(PKEYS) + 1)
