@@ -199,6 +199,15 @@ for (const loop of [0, 8]) {
     assert.ok(near(drops, [8, 16]), "auto drops (loop " + loop + "): " + drops);
 }
 
+// 14. AUTO every 8 with LENGTH 16: rides the second half (bars 4-8)
+{
+    const e = run();
+    e.g.P.p_auto = 1; e.g.P.p_lenidx = 4;
+    const starts = []; let r0 = 0, k = 0;
+    e.bars(9, sine, (o) => { k++; const r = o[4] & 1; if (r && !r0) starts.push(k / SPBAR); r0 = r; });
+    assert.ok(Math.abs(starts[0] - 4) < 0.001, "half: " + starts);
+}
+
 // 8. levels at full tension per effect (rough loudness check, input sine rms ~0.35)
 for (const [k, amt] of [["a_fil", 100], ["a_noi", 100], ["a_ech", 100], ["a_spa", 100], ["a_chp", 100], ["a_wid", 100]]) {
     const e = run();
