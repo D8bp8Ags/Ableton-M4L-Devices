@@ -344,7 +344,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.0.6",
+     "text": "v1.0.7",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -424,8 +424,8 @@
     "box": {
      "maxclass": "live.text",
      "mode": 1,
-     "text": "CHOOSE FOLDER",
-     "texton": "CHOOSE FOLDER",
+     "text": "FOLDER",
+     "texton": "FOLDER",
      "numinlets": 1,
      "numoutlets": 2,
      "outlettype": [
@@ -442,15 +442,15 @@
      "presentation_rect": [
       4.0,
       43.0,
-      90.0,
+      66.0,
       17.0
      ],
      "varname": "btn_choose",
      "parameter_enable": 1,
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_longname": "Btn Choose Folder",
-       "parameter_shortname": "CHOOSE FOLDER",
+       "parameter_longname": "Btn Folder",
+       "parameter_shortname": "FOLDER",
        "parameter_type": 2,
        "parameter_enum": [
         "off",
@@ -465,7 +465,7 @@
       }
      },
      "annotation": "Choose a folder with samples (wav, aif, flac, mp3, ogg). Folders inside it are searched too.",
-     "annotation_name": "CHOOSE FOLDER",
+     "annotation_name": "FOLDER",
      "id": "obj-18"
     }
    },
@@ -654,10 +654,10 @@
      ],
      "presentation": 1,
      "presentation_rect": [
-      4.0,
-      96.0,
-      66.0,
-      34.0
+      6.0,
+      97.0,
+      86.0,
+      32.0
      ],
      "fontsize": 8.5,
      "fontface": 0,
@@ -690,7 +690,7 @@
      "presentation_rect": [
       4.0,
       95.0,
-      64.0,
+      90.0,
       36.0
      ],
      "varname": "folder_drop",
@@ -719,10 +719,10 @@
      ],
      "presentation": 1,
      "presentation_rect": [
-      70.0,
-      97.0,
-      24.0,
-      15.0
+      72.0,
+      43.0,
+      22.0,
+      17.0
      ],
      "varname": "btn_up",
      "parameter_enable": 1,
@@ -1052,7 +1052,55 @@
      "annotation": "Gives every pad that is not locked a random sample from your folder that fits it. The first time, a Drum Rack is added right after KISTJE. Press again for a new kit; locked pads stay.",
      "annotation_name": "2. MAKE KIT",
      "id": "obj-40",
-     "fontsize": 11.0
+     "fontsize": 11.0,
+     "bgcolor": [
+      0.953,
+      0.694,
+      0.4,
+      1.0
+     ],
+     "activebgcolor": [
+      0.953,
+      0.694,
+      0.4,
+      1.0
+     ],
+     "textcolor": [
+      0.07,
+      0.07,
+      0.07,
+      1.0
+     ],
+     "activetextcolor": [
+      0.07,
+      0.07,
+      0.07,
+      1.0
+     ],
+     "bgoncolor": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "activebgoncolor": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "textoncolor": [
+      0.07,
+      0.07,
+      0.07,
+      1.0
+     ],
+     "activetextoncolor": [
+      0.07,
+      0.07,
+      0.07,
+      1.0
+     ]
     }
    },
    {
@@ -1131,6 +1179,24 @@
    },
    {
     "box": {
+     "maxclass": "newobj",
+     "text": "delay 40",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      "bang"
+     ],
+     "patching_rect": [
+      700,
+      220,
+      120,
+      22
+     ],
+     "id": "obj-45"
+    }
+   },
+   {
+    "box": {
      "maxclass": "message",
      "text": "make",
      "numinlets": 2,
@@ -1139,12 +1205,12 @@
       ""
      ],
      "patching_rect": [
-      700,
+      870,
       220,
       80,
       22
      ],
-     "id": "obj-45"
+     "id": "obj-46"
     }
    },
    {
@@ -1160,7 +1226,7 @@
       ""
      ],
      "patching_rect": [
-      870,
+      1040,
       220,
       44,
       18
@@ -1193,7 +1259,7 @@
      },
      "annotation": "Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the Drum Rack again.",
      "annotation_name": "BACK",
-     "id": "obj-46"
+     "id": "obj-47"
     }
    },
    {
@@ -1207,12 +1273,12 @@
       ""
      ],
      "patching_rect": [
-      1040,
+      1210,
       220,
       120,
       22
      ],
-     "id": "obj-47"
+     "id": "obj-48"
     }
    },
    {
@@ -1225,12 +1291,12 @@
       "bang"
      ],
      "patching_rect": [
-      1210,
-      220,
+      20,
+      260,
       120,
       22
      ],
-     "id": "obj-48"
+     "id": "obj-49"
     }
    },
    {
@@ -1243,12 +1309,12 @@
       ""
      ],
      "patching_rect": [
-      20,
+      190,
       260,
       80,
       22
      ],
-     "id": "obj-49"
+     "id": "obj-50"
     }
    },
    {
@@ -1262,12 +1328,12 @@
       ""
      ],
      "patching_rect": [
-      190,
+      360,
       260,
       120,
       22
      ],
-     "id": "obj-50"
+     "id": "obj-51"
     }
    },
    {
@@ -1280,12 +1346,12 @@
       ""
      ],
      "patching_rect": [
-      360,
+      530,
       260,
       80,
       22
      ],
-     "id": "obj-51"
+     "id": "obj-52"
     }
    },
    {
@@ -1295,7 +1361,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      530,
+      700,
       260,
       100,
       18
@@ -1316,7 +1382,7 @@
       1.0
      ],
      "varname": "hint_0",
-     "id": "obj-52"
+     "id": "obj-53"
     }
    },
    {
@@ -1326,7 +1392,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      700,
+      870,
       260,
       100,
       18
@@ -1347,7 +1413,7 @@
       1.0
      ],
      "varname": "hint_1",
-     "id": "obj-53"
+     "id": "obj-54"
     }
    },
    {
@@ -1357,7 +1423,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      870,
+      1040,
       260,
       100,
       18
@@ -1378,7 +1444,7 @@
       1.0
      ],
      "varname": "hint_2",
-     "id": "obj-54"
+     "id": "obj-55"
     }
    },
    {
@@ -1388,7 +1454,7 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      1040,
+      1210,
       260,
       100,
       18
@@ -1409,7 +1475,7 @@
       1.0
      ],
      "varname": "hint_3",
-     "id": "obj-55"
+     "id": "obj-56"
     }
    },
    {
@@ -1419,8 +1485,8 @@
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
-      1210,
-      260,
+      20,
+      300,
       100,
       18
      ],
@@ -1440,7 +1506,7 @@
       1.0
      ],
      "varname": "hint_4",
-     "id": "obj-56"
+     "id": "obj-57"
     }
    }
   ],
@@ -2016,6 +2082,18 @@
       0
      ],
      "destination": [
+      "obj-46",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-46",
+      0
+     ],
+     "destination": [
       "obj-3",
       0
      ]
@@ -2024,18 +2102,6 @@
    {
     "patchline": {
      "source": [
-      "obj-46",
-      0
-     ],
-     "destination": [
-      "obj-47",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
       "obj-47",
       0
      ],
@@ -2064,7 +2130,7 @@
       0
      ],
      "destination": [
-      "obj-46",
+      "obj-50",
       0
      ]
     }
@@ -2072,11 +2138,11 @@
    {
     "patchline": {
      "source": [
-      "obj-46",
+      "obj-50",
       0
      ],
      "destination": [
-      "obj-50",
+      "obj-47",
       0
      ]
     }
@@ -2084,11 +2150,23 @@
    {
     "patchline": {
      "source": [
-      "obj-50",
+      "obj-47",
+      0
+     ],
+     "destination": [
+      "obj-51",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-51",
       1
      ],
      "destination": [
-      "obj-51",
+      "obj-52",
       0
      ]
     }
@@ -2096,7 +2174,7 @@
    {
     "patchline": {
      "source": [
-      "obj-51",
+      "obj-52",
       0
      ],
      "destination": [
@@ -2113,8 +2191,8 @@
     0
    ],
    "obj-18": [
-    "Btn Choose Folder",
-    "CHOOSE FOLDER",
+    "Btn Folder",
+    "FOLDER",
     0
    ],
    "obj-25": [
@@ -2137,7 +2215,7 @@
     "MAKE KIT",
     0
    ],
-   "obj-46": [
+   "obj-47": [
     "Btn Back",
     "BACK",
     0

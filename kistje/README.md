@@ -9,7 +9,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 ## How to use it
 
 1. Put KISTJE on an **empty MIDI track** (or on a track that already has a Drum Rack).
-2. **CHOOSE FOLDER** and pick a folder with samples. Or drop **one sample** from Live's browser or Finder on the box below it: KISTJE then uses all samples in that sample's folder. From Finder you can also drop a whole folder on the folder name under the box. (Live's browser only drags files into a device, not folders.) **UP** = use the folder one level higher, for example the whole sample pack after you dropped a kick from its Kicks folder. Folders inside the folder are searched too (wav, aif, flac, mp3, ogg). The folder name and the number of samples appear under the box.
+2. **FOLDER** and pick a folder with samples. Or drop **one sample** from Live's browser or Finder on the box below it: KISTJE then uses all samples in that sample's folder. From Finder you can also drop a whole folder on the folder name under the box. (Live's browser only drags files into a device, not folders.) **UP** = use the folder one level higher, for example the whole sample pack after you dropped a kick from its Kicks folder. Folders inside the folder are searched too (wav, aif, flac, mp3, ogg). The folder name and the number of samples appear under the box.
 3. Press **MAKE KIT**. The first time, a Drum Rack is added right after KISTJE. Every pad that is not locked gets a random sample that fits it.
 4. **Click a pad** in KISTJE to hear it.
 5. **RND** on a pad = another sample for that pad only. **LOCK** = keep this one when you press MAKE KIT again.
@@ -54,6 +54,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.0.7**: MAKE KIT is a clear orange button that lights up when pressed, and pads that got a new sample light up. With BY NAME, a pad with no fitting sample in the folder is left as it was (no more claps on every pad). The message says how many pads have a fitting sample. UP sits next to CHOOSE FOLDER.
 - **v1.0.6**: the ANY SAMPLE switch is now PICK with two choices, BY NAME and MIX, so you always see which one is on.
 - **v1.0.5**: drop a whole folder from Finder on the folder name (under the drop box).
 - **v1.0.4**: clicking a pad plays it (the note now goes out the same way as all other MIDI). Shorter message when no names fit.

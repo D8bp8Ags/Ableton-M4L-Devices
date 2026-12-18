@@ -209,6 +209,7 @@ function candidates(p) {
             return { list: out, fit: 1 };
         }
     }
+    if (byName) return { list: [], fit: 0 };      // BY NAME: nothing fits this pad -> leave it as it is
     for (i = 0; i < pool.length; i++) out.push(pool[i].rel);
     return { list: out, fit: 0 };
 }
@@ -334,7 +335,8 @@ function padView() {
 }
 padView.local = 1;
 function show() {
-    var D = { pads: padView(), folder: folder.mp ? 1 : 0, kit: 0 };
+    var D = { pads: padView(), folder: folder.mp ? 1 : 0, kit: 0, fresh: fresh, n: ++showN };
+    fresh = [];
     for (var i = 0; i < NPADS; i++) if (pads[i].f) D.kit = 1;
     var s = enc(JSON.stringify(D));
     if (s === lastView) return;
@@ -342,7 +344,7 @@ function show() {
     outlet(0, "json", s);
 }
 show.local = 1;
-var lastMsg = "";
+var lastMsg = "", fresh = [], showN = 0;
 function status(s) { lastMsg = s; outlet(1, "set", s); }
 status.local = 1;
 
@@ -368,16 +370,17 @@ function folder_in() {
     if (AUDIO.test(a)) a = parentOf(a);
     setFolder(a);
 }
-// UP: use the folder one level higher (drop a kick from "Kicks", press UP, and the whole pack is used)
+// not the top of a disk, and not a home folder (that would mean searching through everything)
+function canGoUp(mp) {
+    var p = parentOf(mp);
+    return !(p === mp || /:[\/\\]?$/.test(p) || /^[\/\\]?$/.test(p) || /[\/\\]Users([\/\\][^\/\\]+)?$/i.test(p));
+}
+canGoUp.local = 1;
+// UP: use the folder one level higher
 function up() {
     if (!folder.mp) { status("Choose a folder first (CHOOSE FOLDER, or drop one sample)."); return; }
-    var p = parentOf(folder.mp);
-    // not the top of a disk, and not a home folder (that would mean searching through everything)
-    if (p === folder.mp || /:[\/\\]?$/.test(p) || /^[\/\\]?$/.test(p) || /[\/\\]Users([\/\\][^\/\\]+)?$/i.test(p)) {
-        status("This is as high as KISTJE goes.");
-        return;
-    }
-    setFolder(p);
+    if (!canGoUp(folder.mp)) { status("This is as high as KISTJE goes."); return; }
+    setFolder(parentOf(folder.mp));
 }
 function setFolder(a) {
     folder.mp = String(a).replace(/[\/\\]+$/, "");
@@ -387,8 +390,11 @@ function setFolder(a) {
     var n = scan();
     folderText();
     store();
+    var fits = 0, p, i;
+    for (p = 0; p < NPADS; p++) for (i = 0; i < pool.length; i++) if (pool[i].sc[p] > 0) { fits++; break; }
     if (!n) status("No samples found in \"" + folder.name + "\" (wav, aif, flac, mp3, ogg). Try UP or another folder.");
-    else status("Step 2: press MAKE KIT. " + n + " samples in \"" + folder.name + "\"" + (scanFull ? " (the first " + MAXFILES + ")" : "") + ". UP = the folder above.");
+    else status("Step 2: press MAKE KIT. " + n + " samples in \"" + folder.name + "\"" + (scanFull ? " (the first " + MAXFILES + ")" : "") +
+                ", " + fits + " of 8 pads have a sample that fits." + (fits < NPADS ? " UP = the folder above." : ""));
     show();
 }
 setFolder.local = 1;
@@ -416,7 +422,7 @@ function fill(list, what) {
     for (k = 0; k < list.length; k++) {
         p = list[k];
         pk = pick(p, used);
-        if (!pk) continue;
+        if (!pk) { nofit.push(PADS[p].n); continue; }
         ch = padChain(rack, p, 1);
         if (!ch) continue;
         sm = padSimpler(ch, 1);
@@ -428,15 +434,14 @@ function fill(list, what) {
         load(sm.p, ch, nativeOf(pk.rel), stem(pk.rel));
         pads[p].f = pk.rel;
         used.push(pk.rel);
-        if (!pk.fit && byName) nofit.push(PADS[p].n);
+        fresh.push(p);
         done++;
     }
     if (done || step.rack) { undo.push(step); if (undo.length > 20) undo.shift(); }
     store();
-    var s = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "Nothing changed." + (why ? " (" + why + ")" : "");
+    var s = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "No pad changed." + (why ? " (" + why + ")" : "");
     if (why) post("KISTJE:", why, "\n");
-    if (nofit.length === list.length && list.length > 1) s += " No sample names fit the pads (kick, snare, hat ...): any sample was used. Try a folder with one-shots.";
-    else if (nofit.length) s += " No name fits " + nofit.join(", ") + ": any sample was used.";
+    if (nofit.length) s += " Nothing in \"" + folder.name + "\" fits " + nofit.join(", ") + ": left as it was. Try UP, another folder, or MIX.";
     if (others.length) s += " " + others.join(", ") + " has its own instrument: left alone.";
     if (done) s += " Click a pad to hear it. BACK undoes this.";
     status(s);

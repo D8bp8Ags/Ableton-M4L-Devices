@@ -13,7 +13,9 @@ mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
 var D = null;
-var down = -1, downPart = "";
+var down = -1, downPart = "", fresh = [];
+// pads that just got a new sample light up for a moment
+var unfresh = new Task(function () { fresh = []; mgraphics.redraw(); });
 
 // colours: only Live's own colours, the same set the other devices use
 var BG = [0.094, 0.094, 0.094], CELL = [0.125, 0.125, 0.125], CELLON = [0.212, 0.212, 0.212];
@@ -37,6 +39,7 @@ function dec(s) {
 dec.local = 1;
 function json(s) {
     try { D = JSON.parse(dec(String(s))); } catch (e) { return; }
+    if (D.fresh && D.fresh.length) { fresh = D.fresh; unfresh.cancel(); unfresh.schedule(700); }
     mgraphics.redraw();
 }
 
@@ -99,7 +102,7 @@ function paintGuide(w, h) {
     g.rectangle(0, 0, w, h);
     g.fill();
     var steps = [
-        ["1", "Choose a folder with samples", "CHOOSE FOLDER, drop a folder from Finder under the box, or ONE sample from Live on the box"],
+        ["1", "Choose a folder with samples", "FOLDER (left), drop a folder from Finder under the box, or ONE sample from Live on the box"],
         ["2", "Press MAKE KIT", "(right). A Drum Rack appears after KISTJE, with a sample on each pad"],
         ["3", "Click a pad here to hear it", "RND = another sample for that pad. LOCK = keep it when you MAKE KIT again"]
     ];
@@ -137,7 +140,15 @@ function paintPad(r, p, i) {
     var b = buttons(r);
     paintBtn(b.rnd, "RND", down === i && downPart === "rnd" ? 1 : 0, ORANGE);
     paintBtn(b.lock, "LOCK", p.l, BLUE);
-    if (down === i && downPart === "hit") {
+    if (fresh.indexOf(i) >= 0) {
+        col(ORANGE, 0.25);
+        g.rectangle(x, y, w, h);
+        g.fill();
+        col(ORANGE);
+        g.set_line_width(2);
+        g.rectangle(x + 1, y + 1, w - 2, h - 2);
+        g.stroke();
+    } else if (down === i && downPart === "hit") {
         col(ORANGE);
         g.set_line_width(2);
         g.rectangle(x + 1, y + 1, w - 2, h - 2);

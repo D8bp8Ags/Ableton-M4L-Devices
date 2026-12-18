@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.0.6"
+VERSION = "v1.0.7"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -192,7 +192,7 @@ comment(VERSION, [4.0, 16.0, 60.0, 10.0], size=8.0, bold=False, color=DIM)
 comment("1. SAMPLES", [4.0, 30.0, 90.0, 12.0], var="samples_head", size=8.5, color=DIM)
 pfold = obj("prepend folder_in", 1, 1)
 connect(pfold, 0, core, 0)
-choose_b = button("CHOOSE FOLDER", [4.0, 43.0, 90.0, 17.0], "btn_choose",
+choose_b = button("FOLDER", [4.0, 43.0, 66.0, 17.0], "btn_choose",
                   info="Choose a folder with samples (wav, aif, flac, mp3, ogg). Folders inside it are searched too.")
 dlg = obj("opendialog fold", 1, 2, ["", "bang"])
 on_press(choose_b, dlg, "bang")
@@ -211,16 +211,16 @@ paramdict[drop] = ["Sample Drop", "Drop", 0]
 dconf = obj("conformpath max boot", 1, 2, ["", "int"])     # the dropped path, in the form Max's Folder reads
 connect(drop, 0, dconf, 0)
 connect(dconf, 0, pfold, 0)
-fname = comment("drop a folder from Finder here", [4.0, 96.0, 66.0, 34.0], var="folder_name", size=8.5, bold=False, color=TXT)
+fname = comment("drop a folder from Finder here", [6.0, 97.0, 86.0, 32.0], var="folder_name", size=8.5, bold=False, color=TXT)
 connect(core, 3, fname, 0)
 # a folder from Finder (Live's browser only drags files): Max's dropfile lies on top of the folder name
 fdrop = add({"maxclass": "dropfile", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""],
-             "patching_rect": prect(66, 34), "presentation": 1, "presentation_rect": [4.0, 95.0, 64.0, 36.0],
+             "patching_rect": prect(66, 34), "presentation": 1, "presentation_rect": [4.0, 95.0, 90.0, 36.0],
              "varname": "folder_drop",
              "annotation": "Drop a whole folder from Finder (or Explorer) here. From Live's browser, drop one sample on the box above instead.",
              "annotation_name": "Drop a folder"})
 connect(fdrop, 0, pfold, 0)
-up_b = button("UP", [70.0, 97.0, 24.0, 15.0], "btn_up",
+up_b = button("UP", [72.0, 43.0, 22.0, 17.0], "btn_up",
               info="Use the folder one level higher, with all folders inside it. Handy after dropping a sample: drop a kick "
                    "from the Kicks folder, press UP, and the whole sample pack is used.")
 on_press(up_b, core, "up")
@@ -254,10 +254,21 @@ connect(core, 1, stat, 0)
 make_b = button("2. MAKE KIT", [582.0, 5.0, 76.0, 60.0], "btn_make",
                 info="Gives every pad that is not locked a random sample from your folder that fits it. The first time, a "
                      "Drum Rack is added right after KISTJE. Press again for a new kit; locked pads stay.")
+# MAKE KIT looks like the main button (orange) and lights up white when pressed; the work starts a moment
+# later, so you see the button light up before Live gets busy
 for bx in boxes:
     if bx["box"]["id"] == make_b:
-        bx["box"]["fontsize"] = 11.0
-on_press(make_b, core, "make")
+        bx["box"].update({"fontsize": 11.0, "bgcolor": ORANGE, "activebgcolor": ORANGE, "textcolor": [0.07, 0.07, 0.07, 1.0],
+                          "activetextcolor": [0.07, 0.07, 0.07, 1.0], "bgoncolor": [1.0, 1.0, 1.0, 1.0],
+                          "activebgoncolor": [1.0, 1.0, 1.0, 1.0], "textoncolor": [0.07, 0.07, 0.07, 1.0],
+                          "activetextoncolor": [0.07, 0.07, 0.07, 1.0]})
+mk_sel = obj("sel 0", 2, 2, ["bang", ""])
+mk_del = obj("delay 40", 2, 1, ["bang"])
+mk_msg = msg("make")
+connect(make_b, 0, mk_sel, 0)
+connect(mk_sel, 1, mk_del, 0)
+connect(mk_del, 0, mk_msg, 0)
+connect(mk_msg, 0, core, 0)
 back_b = button("BACK", [582.0, 70.0, 76.0, 17.0], "btn_back",
                 info="Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the Drum Rack again.")
 on_press(back_b, core, "goback")
