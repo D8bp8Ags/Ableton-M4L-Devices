@@ -221,6 +221,19 @@ function drawTab(ctx, b) {
     }
 }
 
+// a plain Max tab (no Live parameter): its value comes from values[varname], else the first tab
+function drawMaxTab(ctx, b) {
+    var r = b.presentation_rect, items = b.tabs || [], i;
+    var v = b.varname && values[b.varname] !== undefined ? Math.round(values[b.varname]) : 0;
+    var sx = b.spacing_x || 0, cw = (r[2] - sx * (items.length - 1)) / items.length;
+    for (i = 0; i < items.length; i++) {
+        var cx = r[0] + i * (cw + sx), on = i === v;
+        ctx.fillStyle = css(on ? (b.bgoncolor || ORANGE) : (b.bgcolor || BTN)); ctx.fillRect(cx, r[1], cw, r[3]);
+        text(ctx, String(items[i]), cx + cw / 2, r[1] + r[3] / 2 + 3, b.fontsize || 9,
+             (on ? b.textoncolor : b.textcolor) || BTNTXT, "center", b.fontface === 1);
+    }
+}
+
 function drawMenu(ctx, b, active) {
     var r = b.presentation_rect, a = active ? 1 : 0.45;
     ctx.fillStyle = css(BTN, a); ctx.fillRect(r[0], r[1], r[2], r[3]);
@@ -336,6 +349,7 @@ function render(opts) {
             case "live.dial": drawDial(ctx, b, act); break;
             case "live.text": drawText(ctx, b, act); break;
             case "live.tab": drawTab(ctx, b); break;
+            case "tab": drawMaxTab(ctx, b); break;
             case "live.menu": drawMenu(ctx, b, act); break;
             case "comment": drawComment(ctx, b); break;
             case "textedit": drawTextedit(ctx, b); break;

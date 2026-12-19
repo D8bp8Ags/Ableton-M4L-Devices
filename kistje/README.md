@@ -95,6 +95,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.16.1**: the NOW | BEAT switch is now a plain Max tab, so the Max console no longer shows "live.tab: Something bad happend".
 - **v1.16.0**: MUTE on every pad, next to RND and LOCK (Live's own mute on the pad's chain, per kit). MAKE KIT and RND load the pads one at a time, so Live stays free while they come in; each pad plays its new sample as soon as it is in, and the status shows how far it is. MAKE KIT and BACK wait until all are in, a kit switch comes right after.
 - **v1.15.0**: NOW | BEAT is for every change now (MAKE KIT, RND and a kit switch); NOW, the default, does it right away, also while Live plays. kistje_debug.txt also notes how long a change waited for the beat and how long the helper took.
 - **v1.14.5**: kistje_debug.txt also notes how long MAKE KIT and RND take, step by step (listening, loading the samples, MIX READY).

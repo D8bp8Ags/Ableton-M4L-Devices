@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.16.0"
+VERSION = "v1.16.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -299,18 +299,19 @@ def tab(key, label, items, rect, initial, info, target):
 
 
 comment("KIT", [666.0, 4.0, 30.0, 12.0], var="kit_head", size=8.5, color=DIM)
-# when a kit switch happens: NOW, or on the next BEAT while Live plays. Not a Live parameter (so Sets made before keep
-# their stored data): the core keeps it with the Set and sets it back
-kw = add({"maxclass": "live.tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+# when a change happens: NOW, or on the next BEAT while Live plays. A plain Max tab, not a Live parameter (so Sets
+# made before keep their stored data); the core keeps it with the Set and sets it back. (A live.tab without a
+# parameter prints "Something bad happend" in the Max console, so this is a Max tab.)
+kw = add({"maxclass": "tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["int", "", ""],
           "parameter_enable": 0, "patching_rect": prect(70, 13), "presentation": 1,
-          "presentation_rect": [728.0, 3.0, 80.0, 13.0], "varname": "kit_when", "num_lines_presentation": 1,
-          "num_lines_patching": 1, "fontsize": 7.0,
+          "presentation_rect": [728.0, 3.0, 80.0, 13.0], "varname": "kit_when", "tabs": ["NOW", "BEAT"],
+          "fontsize": 7.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
+          "bgcolor": [0.3, 0.3, 0.3, 1.0], "bgoncolor": ORANGE, "bgovercolor": [0.36, 0.36, 0.36, 1.0],
+          "bgoveroncolor": ORANGE, "textcolor": [0.86, 0.86, 0.86, 1.0], "textoncolor": [0.07, 0.07, 0.07, 1.0],
+          "textovercolor": [0.86, 0.86, 0.86, 1.0], "textoveroncolor": [0.07, 0.07, 0.07, 1.0],
+          "bordercolor": [0.0, 0.0, 0.0, 0.0],
           "annotation": "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.",
-          "annotation_name": "When",
-          "saved_attribute_attributes": {"valueof": {
-              "parameter_longname": "When", "parameter_shortname": "When", "parameter_type": 2,
-              "parameter_enum": ["NOW", "BEAT"], "parameter_mmax": 1.0,
-              "parameter_initial_enable": 1, "parameter_initial": [0.0]}}})
+          "annotation_name": "When"})
 pkw = obj("prepend kitwhen", 1, 1)
 connect(kw, 0, pkw, 0)
 connect(pkw, 0, core, 0)

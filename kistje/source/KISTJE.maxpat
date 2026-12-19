@@ -350,7 +350,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.16.0",
+     "text": "v1.16.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1541,13 +1541,13 @@
    },
    {
     "box": {
-     "maxclass": "live.tab",
+     "maxclass": "tab",
      "numinlets": 1,
      "numoutlets": 3,
      "outlettype": [
+      "int",
       "",
-      "",
-      "float"
+      ""
      ],
      "parameter_enable": 0,
      "patching_rect": [
@@ -1564,27 +1564,71 @@
       13.0
      ],
      "varname": "kit_when",
-     "num_lines_presentation": 1,
-     "num_lines_patching": 1,
+     "tabs": [
+      "NOW",
+      "BEAT"
+     ],
      "fontsize": 7.0,
+     "fontface": 1,
+     "rounded": 0.0,
+     "spacing_x": 1.0,
+     "spacing_y": 0.0,
+     "bgcolor": [
+      0.3,
+      0.3,
+      0.3,
+      1.0
+     ],
+     "bgoncolor": [
+      0.953,
+      0.694,
+      0.4,
+      1.0
+     ],
+     "bgovercolor": [
+      0.36,
+      0.36,
+      0.36,
+      1.0
+     ],
+     "bgoveroncolor": [
+      0.953,
+      0.694,
+      0.4,
+      1.0
+     ],
+     "textcolor": [
+      0.86,
+      0.86,
+      0.86,
+      1.0
+     ],
+     "textoncolor": [
+      0.07,
+      0.07,
+      0.07,
+      1.0
+     ],
+     "textovercolor": [
+      0.86,
+      0.86,
+      0.86,
+      1.0
+     ],
+     "textoveroncolor": [
+      0.07,
+      0.07,
+      0.07,
+      1.0
+     ],
+     "bordercolor": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
      "annotation": "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.",
      "annotation_name": "When",
-     "saved_attribute_attributes": {
-      "valueof": {
-       "parameter_longname": "When",
-       "parameter_shortname": "When",
-       "parameter_type": 2,
-       "parameter_enum": [
-        "NOW",
-        "BEAT"
-       ],
-       "parameter_mmax": 1.0,
-       "parameter_initial_enable": 1,
-       "parameter_initial": [
-        0.0
-       ]
-      }
-     },
      "id": "obj-57"
     }
    },
