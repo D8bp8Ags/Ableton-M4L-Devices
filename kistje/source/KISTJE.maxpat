@@ -354,7 +354,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.25.1",
+     "text": "v1.25.2",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -888,6 +888,8 @@
       140.0
      ],
      "varname": "view_pads",
+     "annotation": "The twelve pads of the kit, each with its sample, the folder it came from and its note. Click a pad to hear it. RND: another sample on this pad (RND GIVES says which kind). LOCK: MAKE KIT and RND leave this pad alone. MUTE: the pad is silent (Live's mute of that pad in the Drum Rack). Heart: a favourite, for SAMPLES FROM HEARTS. Hearts are kept for all Sets.",
+     "annotation_name": "Pads",
      "id": "obj-33"
     }
    },
@@ -966,7 +968,7 @@
        ]
       }
      },
-     "annotation": "Gives every pad that is not locked a random sample from your folder that fits it. The first time, a kit rack (KISTJE KITS, a Drum Rack per kit) is added right after KISTJE. Press again for a new kit; locked pads stay.",
+     "annotation": "Gives every pad that is not locked a random sample from your folder that fits it and suits the GENRE. The first time, a kit rack (KISTJE KITS, a Drum Rack per kit) is added right after KISTJE and a starter beat is made. Press again for a new kit; locked pads stay. Grey while KISTJE listens to new samples.",
      "annotation_name": "2. MAKE KIT",
      "id": "obj-35",
      "fontsize": 11.0,
@@ -1192,7 +1194,7 @@
        ]
       }
      },
-     "annotation": "Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the kit rack again.",
+     "annotation": "Undoes the last MAKE KIT or RND (up to 20 steps), so the pads get their old samples back. After the very first MAKE KIT it removes the kit rack again.",
      "annotation_name": "BACK",
      "id": "obj-43"
     }
@@ -1571,7 +1573,7 @@
      "num_lines_presentation": 1,
      "num_lines_patching": 1,
      "fontsize": 8.0,
-     "annotation": "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.",
+     "annotation": "When a change is heard (MAKE KIT, RND, BACK, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going. When Live is stopped it is always right away.",
      "annotation_name": "When",
      "saved_attribute_attributes": {
       "valueof": {
@@ -1638,7 +1640,7 @@
      "num_lines_presentation": 1,
      "num_lines_patching": 1,
      "fontsize": 8.0,
-     "annotation": "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. Each kit has its own Drum Rack, so switching loads nothing: it only turns the other kit on.",
+     "annotation": "Three kits to switch between. A kit you open for the first time is a copy of the kit you came from and loads nothing; the moment you change it (MAKE KIT, RND ...) it gets its own Drum Rack in KISTJE KITS. Switching plays that kit's Drum Rack and mutes the others. Delete a kit's chain by hand and that kit starts over as a copy.",
      "annotation_name": "Kit",
      "saved_attribute_attributes": {
       "valueof": {
@@ -1934,7 +1936,7 @@
      "num_lines_presentation": 1,
      "num_lines_patching": 1,
      "fontsize": 8.0,
-     "annotation": "MIX READY: mixed like a drum kit: kick and snare loudest, the rest balanced below; low end cut on all but the kick; tails cut to the GENRE's length in beats at your tempo; the kick tuned to the key of your Set; the open hat stops when the closed hat plays. AS IS: the samples as they are.",
+     "annotation": "MIX READY: mixed like a drum kit: kick loudest, the rest balanced below it; low end cut on all but the kick; tails cut to the GENRE's length in beats at your tempo; the kick tuned to the key of your Set; closed and open hat choke each other (HAT CHOKE). AS IS: the samples as they are, no choke.",
      "annotation_name": "Sound",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2066,7 +2068,7 @@
       15.0
      ],
      "varname": "genre",
-     "annotation": "What the kit is for. MAKE KIT and RND listen to the samples and pick the ones that suit it (the kind of kick, bright or dark hats). With MIX READY each pad rings for a set number of beats at your tempo and loses the low end it does not need. The starter beat plays the genre, with its swing. Choosing a genre also picks a KIT SOUND.",
+     "annotation": "What the kit is for. MAKE KIT and RND listen to the samples and pick the ones that suit it (the kind of kick, bright or dark hats). With MIX READY each pad rings for a set number of beats at your tempo and loses the low end it does not need. New clips get the genre's groove and swing (see SWING). Choosing a genre also picks a KIT SOUND.",
      "annotation_name": "Genre",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2273,7 +2275,7 @@
       36.0
      ],
      "varname": "amount",
-     "annotation": "How strong the KIT SOUND is. Low = just a touch, high = clearly heard.",
+     "annotation": "How strong the KIT SOUND is. Low = just a touch, high = clearly heard: the compressors take about 1 to 4 dB off (and give it back), the clippers cut about 1 to 5 dB of the loudest peaks.",
      "annotation_name": "Amount",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2403,7 +2405,7 @@
       15.0
      ],
      "varname": "clipkind",
-     "annotation": "What + NEW CLIP makes. Beat: a four-bar starter beat for the whole kit in the genre's groove. A loop kind: a loop of only those pads with the genre's groove. Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim.",
+     "annotation": "What + NEW CLIP makes. Beat: a four-bar beat for the whole kit in the genre's groove. A loop kind: a four-bar loop of only those pads with the genre's groove. Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: cymbal and shaker. Claps: clap, snare, rim.",
      "annotation_name": "Clip",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2490,7 +2492,7 @@
        ]
       }
      },
-     "annotation": "Makes a new MIDI clip of what the menu above says, in the next empty clip slot on this track. It plays and is selected, so > WAV right after makes audio of the same clip.",
+     "annotation": "Makes a new MIDI clip of what the menu above says, with SWING as set, in the next empty clip slot on this track. It plays and is selected, so > WAV right after makes audio of the same clip. Each press makes a different one.",
      "annotation_name": "+ NEW CLIP",
      "id": "obj-84"
     }
@@ -2643,7 +2645,7 @@
       15.0
      ],
      "varname": "swing",
-     "annotation": "Swing in new beats and loops. Auto: as often as the genre usually swings (house and tech house often, techno and trance almost never). Off: always straight. On: always with the genre's swing.",
+     "annotation": "Swing for NEW clips: every second 16th note is moved a little later, in the notes themselves (the genre says how much). Clips that are already there do not change. Auto: some new clips swing, as often as the genre usually does (house often, techno almost never). Off: always straight. On: always. A clip that swings has \"swing\" in its name. Swing on a clip that already plays: use Live's own Groove (Groove in the clip view, Global Amount at the top of Live), with SWING here on Off.",
      "annotation_name": "Swing",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2742,7 +2744,7 @@
      "num_lines_presentation": 1,
      "num_lines_patching": 1,
      "fontsize": 8.0,
-     "annotation": "Live's own Choke of the closed and open hat in the Drum Rack (in the pad list under I-O), on every kit. ON: the closed hat stops the open hat, as a real hi-hat (also when they play at the same moment). OFF: they play together and the open hat rings out. > WAV follows the Choke that is set in the Drum Rack.",
+     "annotation": "Sets Live's own Choke of the closed and open hat in the Drum Rack of every kit (you see it in the Drum Rack's pad list under I-O). ON: the closed hat stops the open hat, as on a real hi-hat, also when they play at the same moment. OFF: they play together and the open hat rings out. Works with MIX READY. > WAV follows the Choke that is set in the Drum Rack.",
      "annotation_name": "Hat Choke",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2887,7 +2889,7 @@
        ]
       }
      },
-     "annotation": "Splits the beat clip you clicked into loops: one MIDI clip each for top, hats, perc, ride and claps (only the parts the beat has), with the same notes, in the next empty clip slots. Click one and > WAV for audio of it.",
+     "annotation": "Splits the beat clip you clicked (one with a kick) into loops: one MIDI clip each for top, hats, perc, ride and claps (only the parts the beat has), with the same notes, in the next empty clip slots. Click one and > WAV for audio of it. Grey when no beat on this track is clicked.",
      "annotation_name": "SPLIT BEAT",
      "id": "obj-98"
     }
@@ -3046,7 +3048,7 @@
        ]
       }
      },
-     "annotation": "Makes a WAV file of the clip you clicked, as it is: KISTJE mixes the pads itself, the way they play with MIX READY. The file goes to User Library > Samples and onto an audio track per genre (\"KISTJE house loops\"). The KIT SOUND devices are not in the file.",
+     "annotation": "Makes a WAV file of the clip you clicked on this track, as it is: KISTJE mixes the pads itself, the way they play now (MIX READY or AS IS, HAT CHOKE, muted pads left out). The file goes to User Library > Samples (a new name each time) and onto an audio track per genre (\"KISTJE house loops\"). The KIT SOUND devices are not in the file. Grey when no clip of this track is clicked.",
      "annotation_name": "> WAV",
      "id": "obj-105"
     }

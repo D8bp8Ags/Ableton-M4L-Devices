@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.25.1"
+VERSION = "v1.25.2"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -135,10 +135,14 @@ def on_press(btn, target, message):
     return s
 
 
-def view(role, rect):
-    return add({"maxclass": "jsui", "filename": "kj_view.js", "jsarguments": [role], "numinlets": 1,
-                "numoutlets": 1, "outlettype": [""], "parameter_enable": 0, "patching_rect": prect(rect[2], rect[3]),
-                "presentation": 1, "presentation_rect": rect, "varname": "view_" + role})
+def view(role, rect, info=None):
+    b = {"maxclass": "jsui", "filename": "kj_view.js", "jsarguments": [role], "numinlets": 1,
+         "numoutlets": 1, "outlettype": [""], "parameter_enable": 0, "patching_rect": prect(rect[2], rect[3]),
+         "presentation": 1, "presentation_rect": rect, "varname": "view_" + role}
+    if info:
+        b["annotation"] = info
+        b["annotation_name"] = "Pads"
+    return add(b)
 
 
 
@@ -242,7 +246,11 @@ connect(tdev, 1, bn, 0)
 # twelve pads in two rows of six; everything right of the pads moves PADX to the right
 PADX = 220.0
 panel([98.0, 1.0, 480.0 + PADX, 165.0], "panel_pads")
-pads = view("pads", [102.0, 5.0, 472.0 + PADX, 140.0])
+pads = view("pads", [102.0, 5.0, 472.0 + PADX, 140.0],
+             "The twelve pads of the kit, each with its sample, the folder it came from and its note. Click a pad to "
+             "hear it. RND: another sample on this pad (RND GIVES says which kind). LOCK: MAKE KIT and RND leave this "
+             "pad alone. MUTE: the pad is silent (Live's mute of that pad in the Drum Rack). Heart: a favourite, for "
+             "SAMPLES FROM HEARTS. Hearts are kept for all Sets.")
 connect(core, 0, pads, 0)
 connect(pads, 0, core, 0)
 stat = comment("", [102.0, 148.0, 472.0 + PADX, 14.0], var="status", size=8.5, bold=False, color=DIM)
@@ -250,8 +258,10 @@ connect(core, 1, stat, 0)
 
 # ------------------------------------------------------------------ right column: actions
 make_b = button("2. MAKE KIT", [582.0, 5.0, 76.0, 60.0], "btn_make",
-                info="Gives every pad that is not locked a random sample from your folder that fits it. The first time, a "
-                     "kit rack (KISTJE KITS, a Drum Rack per kit) is added right after KISTJE. Press again for a new kit; locked pads stay.")
+                info="Gives every pad that is not locked a random sample from your folder that fits it and suits the "
+                     "GENRE. The first time, a kit rack (KISTJE KITS, a Drum Rack per kit) is added right after KISTJE "
+                     "and a starter beat is made. Press again for a new kit; locked pads stay. Grey while KISTJE "
+                     "listens to new samples.")
 # MAKE KIT looks like the main button (orange) and lights up white when pressed; the work starts a moment
 # later, so you see the button light up before Live gets busy
 for bx in boxes:
@@ -272,7 +282,8 @@ mk_act = obj("prepend active", 1, 1)
 connect(core, 9, mk_act, 0)
 connect(mk_act, 0, make_b, 0)
 back_b = button("BACK", [582.0, 70.0, 76.0, 17.0], "btn_back",
-                info="Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the kit rack again.")
+                info="Undoes the last MAKE KIT or RND (up to 20 steps), so the pads get their old samples back. After "
+                     "the very first MAKE KIT it removes the kit rack again.")
 on_press(back_b, core, "goback")
 for n_, line_ in enumerate(["3. Click a pad to", "hear it. RND = an-", "other sample. LOCK", "= keep it. MUTE =", "silent. Heart =", "favourite."]):
     comment(line_, [582.0, 96.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
@@ -301,10 +312,12 @@ def tab(key, label, items, rect, initial, info, target):
 comment("KIT", [666.0, 4.0, 30.0, 12.0], var="kit_head", size=8.5, color=DIM)
 # when a change happens: NOW, or on the next BEAT while Live plays
 tab("kit_when", "When", ["NOW", "BEAT"], [728.0, 3.0, 80.0, 13.0], 0,
-    "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.", "kitwhen")
+    "When a change is heard (MAKE KIT, RND, BACK, a kit switch). NOW: right away. BEAT: while Live plays, on the next "
+    "beat, so the groove keeps going. When Live is stopped it is always right away.", "kitwhen")
 tab("kit_abc", "Kit", ["A", "B", "C"], [666.0, 17.0, 142.0, 18.0], 0,
-    "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. "
-    "Each kit has its own Drum Rack, so switching loads nothing: it only turns the other kit on.", "kit")
+    "Three kits to switch between. A kit you open for the first time is a copy of the kit you came from and loads "
+    "nothing; the moment you change it (MAKE KIT, RND ...) it gets its own Drum Rack in KISTJE KITS. Switching plays "
+    "that kit's Drum Rack and mutes the others. Delete a kit's chain by hand and that kit starts over as a copy.", "kit")
 comment("RND GIVES", [666.0, 44.0, 100.0, 12.0], var="rnd_head", size=8.5, color=DIM)
 tab("rnd_mode", "Rnd Gives", ["ANY", "SIMILAR", "OTHER"], [666.0, 57.0, 142.0, 18.0], 0,
     "What RND (and MAKE KIT) gives a pad. ANY: a random sample that fits. SIMILAR: one that sounds close to the "
@@ -315,9 +328,9 @@ tab("from_src", "Samples From", ["FOLDER", "HEARTS"], [666.0, 97.0, 142.0, 18.0]
     "from all folders and packs together.", "source")
 comment("SOUND", [666.0, 124.0, 100.0, 12.0], var="sound_head", size=8.5, color=DIM)
 tab("sound_mode", "Sound", ["AS IS", "MIX READY"], [666.0, 137.0, 142.0, 18.0], 1,
-    "MIX READY: mixed like a drum kit: kick and snare loudest, the rest balanced below; low end cut on all but the kick; "
-    "tails cut to the GENRE's length in beats at your tempo; the kick tuned to the key of your Set; the open hat stops "
-    "when the closed hat plays. AS IS: the samples as they are.", "sound")
+    "MIX READY: mixed like a drum kit: kick loudest, the rest balanced below it; low end cut on all but the kick; "
+    "tails cut to the GENRE's length in beats at your tempo; the kick tuned to the key of your Set; closed and open "
+    "hat choke each other (HAT CHOKE). AS IS: the samples as they are, no choke.", "sound")
 
 # ------------------------------------------------------------------ style panel: genre and the finish on the kit
 panel([816.0, 1.0, 128.0, 165.0], "panel_style")
@@ -345,7 +358,8 @@ menu("genre", "Genre", ["Any", "Techno", "House", "Hip hop", "Trap", "Dub techno
      [820.0, 16.0, 120.0, 15.0], 0,
      "What the kit is for. MAKE KIT and RND listen to the samples and pick the ones that suit it (the kind of kick, "
      "bright or dark hats). With MIX READY each pad rings for a set number of beats at your tempo and loses the low "
-     "end it does not need. The starter beat plays the genre, with its swing. Choosing a genre also picks a KIT SOUND.",
+     "end it does not need. New clips get the genre's groove and swing (see SWING). Choosing a genre also picks a KIT "
+     "SOUND.",
      "genre_in")
 comment("KIT SOUND", [820.0, 35.0, 100.0, 12.0], var="ks_head", size=8.5, color=DIM)
 ksm = menu("kitsound", "Kit Sound", ["Off", "Clean", "Punchy", "Dusty", "Wide"], [820.0, 48.0, 120.0, 15.0], 1,
@@ -358,7 +372,8 @@ comment("KIT SOUND AMOUNT", [820.0, 72.0, 120.0, 12.0], var="amount_head", size=
 am = add({"maxclass": "live.dial", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "float"],
           "parameter_enable": 1, "patching_rect": prect(44, 48), "presentation": 1, "showname": 0,
           "presentation_rect": [820.0, 86.0, 44.0, 36.0], "varname": "amount",
-          "annotation": "How strong the KIT SOUND is. Low = just a touch, high = clearly heard.",
+          "annotation": "How strong the KIT SOUND is. Low = just a touch, high = clearly heard: the compressors take about 1 "
+                        "to 4 dB off (and give it back), the clippers cut about 1 to 5 dB of the loudest peaks.",
           "annotation_name": "Amount",
           "saved_attribute_attributes": {"valueof": {
               "parameter_longname": "Amount", "parameter_shortname": "Amount", "parameter_type": 0,
@@ -374,39 +389,45 @@ connect(tdev, 1, am, 0)
 panel([948.0, 1.0, 128.0, 165.0], "panel_clip")
 comment("NEW", [952.0, 3.0, 100.0, 12.0], var="clip_head", size=8.5, color=DIM)
 menu("clipkind", "Clip", ["Beat", "Top", "Hats", "Perc", "Ride", "Claps"], [952.0, 16.0, 120.0, 15.0], 0,
-     "What + NEW CLIP makes. Beat: a four-bar starter beat for the whole kit in the genre's groove. A loop kind: a loop "
-     "of only those pads with the genre's groove. Top: closed hat, shaker, percussion, top hat. Hats: closed, top and "
-     "open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim.",
+     "What + NEW CLIP makes. Beat: a four-bar beat for the whole kit in the genre's groove. A loop kind: a four-bar "
+     "loop of only those pads with the genre's groove. Top: closed hat, shaker, percussion, top hat. Hats: closed, top "
+     "and open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: cymbal and shaker. Claps: clap, snare, rim.",
      "clipkind_in")
 clip_b = button("+ NEW CLIP", [952.0, 34.0, 120.0, 18.0], "btn_newclip",
-                info="Makes a new MIDI clip of what the menu above says, in the next empty clip slot on this track. It "
-                     "plays and is selected, so > WAV right after makes audio of the same clip.")
+                info="Makes a new MIDI clip of what the menu above says, with SWING as set, in the next empty clip slot "
+                     "on this track. It plays and is selected, so > WAV right after makes audio of the same clip. Each "
+                     "press makes a different one.")
 on_press(clip_b, core, "newclip")
 comment("SWING", [952.0, 58.0, 40.0, 12.0], var="swing_head", size=8.5, color=DIM)
 menu("swing", "Swing", ["Auto", "Off", "On"], [1012.0, 56.0, 60.0, 15.0], 0,
-     "Swing in new beats and loops. Auto: as often as the genre usually swings (house and tech house often, "
-     "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
+     "Swing for NEW clips: every second 16th note is moved a little later, in the notes themselves (the genre says "
+     "how much). Clips that are already there do not change. Auto: some new clips swing, as often as the genre "
+     "usually does (house often, techno almost never). Off: always straight. On: always. A clip that swings has "
+     "\"swing\" in its name. Swing on a clip that already plays: use Live's own Groove (Groove in the clip view, "
+     "Global Amount at the top of Live), with SWING here on Off.", "swing_in")
 comment("HAT CHOKE", [952.0, 77.0, 60.0, 12.0], var="choke_head", size=8.5, color=DIM)
 tab("hat_choke", "Hat Choke", ["ON", "OFF"], [1012.0, 76.0, 60.0, 14.0], 0,
-    "Live's own Choke of the closed and open hat in the Drum Rack (in the pad list under I-O), on every kit. ON: the "
-    "closed hat stops the open hat, as a real hi-hat (also when they play at the same moment). OFF: they play "
-    "together and the open hat rings out. > WAV follows the Choke that is set in the Drum Rack.", "openhat")
+    "Sets Live's own Choke of the closed and open hat in the Drum Rack of every kit (you see it in the Drum Rack's "
+    "pad list under I-O). ON: the closed hat stops the open hat, as on a real hi-hat, also when they play at the same "
+    "moment. OFF: they play together and the open hat rings out. Works with MIX READY. > WAV follows the Choke that "
+    "is set in the Drum Rack.", "openhat")
 comment("CLICKED CLIP", [952.0, 96.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
 src_c = comment("click a clip", [952.0, 108.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
 connect(core, 12, src_c, 0)
 split_b = button("SPLIT BEAT", [952.0, 125.0, 120.0, 17.0], "btn_split",
-                 info="Splits the beat clip you clicked into loops: one MIDI clip each for top, hats, perc, ride and "
-                      "claps (only the parts the beat has), with the same notes, in the next empty clip slots. Click one "
-                      "and > WAV for audio of it.")
+                 info="Splits the beat clip you clicked (one with a kick) into loops: one MIDI clip each for top, "
+                      "hats, perc, ride and claps (only the parts the beat has), with the same notes, in the next empty "
+                      "clip slots. Click one and > WAV for audio of it. Grey when no beat on this track is clicked.")
 on_press(split_b, core, "split")
 # grey with no usable clip clicked (core outlet 14: 0 = grey, 1 = on)
 sp_act = obj("prepend active", 1, 1)
 connect(core, 14, sp_act, 0)
 connect(sp_act, 0, split_b, 0)
 wav_b = button("> WAV", [952.0, 145.0, 120.0, 17.0], "btn_wav",
-               info="Makes a WAV file of the clip you clicked, as it is: KISTJE mixes the pads itself, the way they play "
-                    "with MIX READY. The file goes to User Library > Samples and onto an audio track per genre "
-                    "(\"KISTJE house loops\"). The KIT SOUND devices are not in the file.")
+               info="Makes a WAV file of the clip you clicked on this track, as it is: KISTJE mixes the pads itself, "
+                    "the way they play now (MIX READY or AS IS, HAT CHOKE, muted pads left out). The file goes to User "
+                    "Library > Samples (a new name each time) and onto an audio track per genre (\"KISTJE house "
+                    "loops\"). The KIT SOUND devices are not in the file. Grey when no clip of this track is clicked.")
 on_press(wav_b, core, "wav")
 # grey with no usable clip clicked (core outlet 15)
 wv_act = obj("prepend active", 1, 1)

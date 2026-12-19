@@ -2170,10 +2170,10 @@ function wavDo() {
     len = Math.max(1, Math.min(64, sel.len));
     for (i = 0; i < sel.notes.length; i++) {
         var p = padOfNote(sel.notes[i].pitch), q = sel.notes[i];
-        if (p >= 0 && pads[p].mp && q.start_time < len && !q.mute) notes.push({ p: p, t: q.start_time, db: dbOf(q.velocity) });
+        if (p >= 0 && pads[p].mp && !pads[p].m && q.start_time < len && !q.mute) notes.push({ p: p, t: q.start_time, db: dbOf(q.velocity) });
     }
     name = sel.name;
-    if (!notes.length) { status("WAV: the selected clip plays none of KISTJE's pads."); return; }
+    if (!notes.length) { status("WAV: the selected clip plays none of KISTJE's pads (or only muted ones)."); return; }
     var need = [];
     for (i = 0; i < notes.length; i++) if (need.indexOf(notes[i].p) < 0) need.push(notes[i].p);
     wavJob = { notes: notes, len: len, name: name, need: need, i: -1, snd: {}, bpm: tempo(), hid: 0, choke: rackChoke(h) };
