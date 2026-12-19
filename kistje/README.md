@@ -30,13 +30,13 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
   | Genre | Usual tempo | Starter beat |
   |---|---|---|
   | Techno | 130-140 | kick on every beat, clap on 2 and 4, open hat and ride on every offbeat, a 16th hat layer, percussion off the beat, almost never swing |
-  | House | 122-128 | kick on every beat, clap on 2 and 4, open hat on every offbeat, a few soft hats, shaker or congas; swings more than half of the time (61 %) |
+  | House | 122-128 | kick on every beat, clap on 2 and 4, open hat on every offbeat, a few soft hats, shaker or congas; swings more than half of the time (57 %) |
   | Hip hop | 85-95 | boom bap: kick on 1 and the "and" of 3, snare on 2 and 4, swung 8th hats, a ghost snare |
   | Trap | 130-160 | half time: clap on 3, a bouncing kick (for an 808), 8th hats with fast rolls before the clap and at the end of the bar |
   | Dub techno | 118-124 | soft kick on every beat, soft offbeat hat, rimshots off the beat, little or no snare |
   | Drum & bass | 165-178 | two-step: kick on 1 and the "and" of 3, snare on 2 and 4, 8th hats or ride, ghost snares |
   | Lo-fi | 70-90 | lazy boom bap with heavy swing, soft hats and shaker, played a little loose |
-  | Tech house | 125-128 | kick on every beat with an extra one now and then, clap on 2 and 4, offbeat open hat, busy 16th hats, short percussion hits; swings half of the time (60 %) |
+  | Tech house | 125-128 | kick on every beat with an extra one now and then, clap on 2 and 4, offbeat open hat, busy 16th hats, short percussion hits; swings half of the time (56 %) |
   | Melodic techno | 123-126 | kick on every beat, clap on 2 and 4 (sometimes only 4), offbeat open hat, 16th hats with the offbeat loudest, ride, rimshots off the beat |
   | Melodic house | 121-124 | kick on every beat, clap on 2 and 4, offbeat hats and ride, rimshot on 2 and 4, sparse percussion |
   | Deep house | 122-125 | kick on every beat, clap on 2 and 4, soft-loud 16th hats, offbeat open hat, rimshot on 2 and 4, almost never swing |
@@ -48,7 +48,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
   The 4/4 dance genres (techno, house and the genres below lo-fi) are based on the drums of about 1,150 professionally made Live projects: their grooves, tempos, swing, low cuts, sound lengths and the compressor on the drums. In those projects every hit has about the same velocity, so the starter beats of these genres do too. Choosing a genre also picks the KIT SOUND that suits it; you can change that after.
 - **KIT SOUND**: a finish on the whole kit, made of Live's own devices right after the Drum Rack (named "KISTJE Glue", "KISTJE Buss" ...). **Clean**: a Glue Compressor, so the kit sounds like one kit. With a genre it is set the way the projects of that genre set it on their drums (4:1; attack 1 ms for melodic techno, tech house and afro house, 3 ms for techno and house, 30 ms for trance, indie dance and breaks; threshold around -12 to -20 dB). **Punchy**: Drum Buss (more attack and body; its low boom is tuned to the key of your Set) and that glue. **Dusty**: Drum Buss with more drive and a darker top, a Saturator, and a light glue. **Wide**: glue, and Utility for a wider stereo image with the low end kept in the middle (bass mono). **Off** takes them away. Devices of your own after the Drum Rack are never touched.
 - **AMOUNT**: how strong the KIT SOUND is.
-- **SWING**: swing in the starter beat. **Auto** (normal): as often as the genre usually swings; in the projects most beats are straight, house and tech house swing about half of the time, with no genre about 1 in 5. **Off**: always straight. **On**: always, with the genre's swing. The clip name ends in "swing" when it swings.
+- **SWING**: swing in the starter beat. **Auto** (normal): as often as the genre usually swings; in the projects most beats are straight, house and tech house swing about half of the time, with no genre about 1 in 5. **Off**: always straight. **On**: always, with the genre's swing. How strong the swing is comes from measuring the timing of thousands of real drum loops, which swing softer than the usual groove presets (house about 57 %, tech house 56 %, most other genres 53-55 %). The clip name ends in "swing" when it swings.
 ![Before the first kit](images/kistje-start.png)
 
 ## The pads
@@ -92,6 +92,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.8.0**: the numbers now come from listening, not only from reading: about 11,000 drum loops and 5,800 drum samples of professional projects were measured. MIX READY balances the pads like those projects (everything but the kick much softer than before: snare 12 dB, closed hat 17 dB below the kick). Swing is softer, as measured in the loops. The kick a genre likes (pitch and length) and how bright each pad usually is are measured values now.
 - **v1.7.0**: fuller kits and beats, from a closer look at the notes of the projects. Twelve pads: SHAKER, PERC 2, TOP HAT and TOM join the eight (the device is wider; saved kits still load). Starter beats are four bars: extra layers per genre, the touch of the projects on hats and percussion (melodic techno hats loud on the offbeat and soft between, tech house percussion loud on the 8ths), a cymbal on the first beat, a changing fourth bar with a fill, classic house percussion a little late. PERC prefers the genre's kinds of percussion. A sample is never on two pads at once.
 - **v1.6.1**: checked against the projects again: with no genre, SWING on Auto now swings about 1 in 5 beats (as in all projects together), deep house almost never swings, and every techno groove has the clap on 2 and 4.
 - **v1.6.0**: the genres now follow a careful second reading of about 1,150 professional projects (copies counted once). Low cut and sound length are set per genre and per pad (hats from 600 Hz to 3.6 kHz, the kick keeps 30 Hz). The KIT SOUND glue takes the genre's attack, release and threshold. New SWING menu: Auto (as often as the genre swings; most are straight), Off, On. Starter beats: flat velocity for the 4/4 genres, clap on 2 and 4 in techno and melodic techno, new afro house and breaks grooves, tighter tempo tips. Loops, fills, effects, kick layers and open bongos no longer land on the pads when a real hit is there; a ride goes before a crash.
