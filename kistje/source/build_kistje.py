@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.11.0"
+VERSION = "v1.11.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -345,7 +345,8 @@ ksm = menu("kitsound", "Kit Sound", ["Off", "Clean", "Punchy", "Dusty", "Wide"],
            "A finish on the whole kit, with Live's own devices right after the Drum Rack (named KISTJE ...), set the way the drum "
            "groups of professional projects are. Clean: Glue Compressor. Punchy: Compressor and a Saturator as a clipper "
            "(the most common chain). Dusty: Drum Buss (soft drive, half wet), Glue and a warm Saturator. Wide: Glue and "
-           "Utility (wider, bass in the middle). Each keeps the volume of the kit. Off: takes them away.", "kitsound")
+           "Utility (wider, bass in the middle). Each keeps the volume of the kit. The devices stay on the kit; a KIT SOUND "
+           "only switches them on or off. Off: all off.", "kitsound")
 connect(core, 7, ksm, 0)
 am = add({"maxclass": "live.dial", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "float"],
           "parameter_enable": 1, "patching_rect": prect(44, 48), "presentation": 1,

@@ -163,7 +163,7 @@ const DEVS = {
         P("Boom Decay", 0, 1, 0.5, pct(100)), items("Boom Audition", ["Off", "On"], 0), P("Trim", 0, 1, 0, db), P("Output", 0, 1, 0, db),
         P("Dry/Wet", 0, 1, 1, pct(100))] }),
     "Saturator": () => ({ name: "Saturator", class_name: "Saturator", type: 2, parameters: [
-        items("Type", ["Analog Clip", "Soft Sine", "Medium Curve", "Hard Curve", "Sinoid Fold", "Digital Clip", "Waveshaper"], 0), P("Drive", -36, 36, 0, db),
+        items("Device On", ["Off", "On"], 1), items("Type", ["Analog Clip", "Soft Sine", "Medium Curve", "Hard Curve", "Sinoid Fold", "Digital Clip", "Waveshaper"], 0), P("Drive", -36, 36, 0, db),
         items("Color", ["Off", "On"], 0), P("Output", -36, 0, 0, db), items("Soft Clip", ["Off", "On"], 0), P("Dry/Wet", 0, 1, 1, pct(100))] }),
     "Compressor": () => ({ name: "Compressor", class_name: "Compressor2", type: 2, parameters: [
         items("Device On", ["Off", "On"], 1), P("Threshold", -70, 6, 0, db), P("Ratio", 1, 100, 4, (v) => v.toFixed(2) + " : 1"),
@@ -171,7 +171,7 @@ const DEVS = {
         items("Auto Release On/Off", ["Off", "On"], 0), P("Output Gain", -36, 36, 0, db), items("Makeup", ["Off", "On"], 0), P("Knee", 0, 18, 6, db),
         items("Model", ["Peak", "RMS", "Expand"], 0), P("Dry/Wet", 0, 1, 1, pct(100))] }),
     "Utility": () => ({ name: "Utility", class_name: "StereoGain", type: 2, parameters: [
-        P("Stereo Width", 0, 4, 1, pct(100)), items("Bass Mono", ["off", "on"], 0), P("Bass Freq", 0, 1, 0.3, hz(50, 500))] }),
+        items("Device On", ["Off", "On"], 1), P("Stereo Width", 0, 4, 1, pct(100)), items("Bass Mono", ["off", "on"], 0), P("Bass Freq", 0, 1, 0.3, hz(50, 500))] }),
 };
 const set = {
     is_playing: 0, root_note: 2, tempo: 124, view: { highlighted_clip_slot: null },
@@ -293,8 +293,12 @@ if (process.argv.includes("--test")) {
     assert.deepStrictEqual(m.slice(0, 11), ["Dub Drums", "· FX", "· Hats", "· Kicks", "· Perc", "· Snares", "<separator>", "Big Pack 2025", "· Drums", "· Loops", "<separator>"]);
     assert.ok(!m.includes("Dub & Drums"), "a Place you also added is listed once");
     assert.deepStrictEqual(files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_folders.txt"], ["Samples:/Dub Drums"]);
-    assert.strictEqual(kitDevs().length, 3, "a Drum Rack after KISTJE, then KIT SOUND Clean");
-    assert.strictEqual(kitDevs()[2].name, "KISTJE Glue");
+    // the KIT SOUND devices go on once, all five; CLEAN switches on only the Glue
+    const KS = ["KISTJE Buss", "KISTJE Comp", "KISTJE Glue", "KISTJE Saturator", "KISTJE Wide"];
+    const onNames = () => kitDevs().slice(2).filter((d) => KS.includes(d.name) && d.parameters[0].value === 1).map((d) => d.name);
+    const kdev = (n) => kitDevs().find((d) => d.name === n);
+    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), KS, "a Drum Rack after KISTJE, then the KIT SOUND devices");
+    assert.deepStrictEqual(onNames(), ["KISTJE Glue"]);
     assert.strictEqual(rack().class_name, "DrumGroupDevice");
     assert.deepStrictEqual(rack().chains.map((c) => c.in_note).sort((a, b) => a - b), [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 49]);
     for (const c of rack().chains) {
@@ -337,7 +341,7 @@ if (process.argv.includes("--test")) {
     assert.ok(stored.startsWith("kj2"));
     // BACK all the way: the Drum Rack KISTJE made is removed again
     for (let i = 0; i < 30; i++) core("goback");
-    assert.strictEqual(kitDevs().length, 1, "first MAKE KIT undone = Drum Rack removed");
+    assert.strictEqual(kitDevs().length, 1, "first MAKE KIT undone = Drum Rack and KIT SOUND devices removed");
     // a track with another instrument: no Drum Rack is forced on it
     set.tracks[0].devices.push({ name: "Operator", class_name: "Operator", type: 1, can_have_drum_pads: 0 });
     core("make");
@@ -384,8 +388,9 @@ if (process.argv.includes("--test")) {
     assert.deepStrictEqual(outs.filter((o) => o[0] === 7).pop(), [7, "set", 2]);
     assert.ok(/GENRE TECHNO/.test(lastOf(1)[2]), lastOf(1)[2]);
     // PUNCHY = Compressor > Saturator as a clipper, as on the drum groups of the projects; both keep the volume
-    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Comp", "KISTJE Clip"]);
-    const cp = kitDevs()[2], cl = kitDevs()[3];
+    assert.deepStrictEqual(onNames(), ["KISTJE Comp", "KISTJE Saturator"]);
+    const cp = kdev("KISTJE Comp"), cl = kdev("KISTJE Saturator");
+    const devCalls = calls.filter((c) => /insert_device|delete_device/.test(c)).length;
     assert.strictEqual(shownAs(cp, "Model"), "Peak"); assert.ok(Math.abs(parseFloat(shownAs(cp, "Ratio")) - 4) < 0.05, shownAs(cp, "Ratio"));
     assert.ok(Math.abs(parseFloat(shownAs(cp, "Attack")) - 0.01) < 0.02, shownAs(cp, "Attack"));
     assert.ok(Math.abs(parseFloat(shownAs(cp, "Release")) - 30) < 1, shownAs(cp, "Release"));
@@ -400,13 +405,15 @@ if (process.argv.includes("--test")) {
     // CLEAN = the glue with the timing of techno projects (4:1, 3 ms, 0.4 s); it keeps the volume: the threshold follows
     // the kit (-26, plus 1.8 dB for 2.5 dB off at AMOUNT 50) and Output gives the 2.5 dB back
     core("kitsound", [1]);
-    assert.strictEqual(shownAs(kitDevs()[2], "Ratio"), "4"); assert.strictEqual(shownAs(kitDevs()[2], "Release"), "0.4");
-    assert.ok(Math.abs(parseFloat(shownAs(kitDevs()[2], "Output")) - 2.5) < 0.15, "glue makeup on Output: " + shownAs(kitDevs()[2], "Output"));
-    assert.strictEqual(shownAs(kitDevs()[2], "Attack"), "3");
-    assert.ok(Math.abs(parseFloat(shownAs(kitDevs()[2], "Threshold")) + 24.2) < 0.3, shownAs(kitDevs()[2], "Threshold"));
+    assert.deepStrictEqual(onNames(), ["KISTJE Glue"]);
+    assert.strictEqual(calls.filter((c) => /insert_device|delete_device/.test(c)).length, devCalls, "switching adds or removes no devices"); assert.ok(devCalls >= 5);
+    assert.strictEqual(shownAs(kdev("KISTJE Glue"), "Ratio"), "4"); assert.strictEqual(shownAs(kdev("KISTJE Glue"), "Release"), "0.4");
+    assert.ok(Math.abs(parseFloat(shownAs(kdev("KISTJE Glue"), "Output")) - 2.5) < 0.15, "glue makeup on Output: " + shownAs(kdev("KISTJE Glue"), "Output"));
+    assert.strictEqual(shownAs(kdev("KISTJE Glue"), "Attack"), "3");
+    assert.ok(Math.abs(parseFloat(shownAs(kdev("KISTJE Glue"), "Threshold")) + 24.2) < 0.3, shownAs(kdev("KISTJE Glue"), "Threshold"));
     // louder Simpler on the kick = higher threshold (same pressing, same volume)
     const kv = prm(chainOf(36).devices[0], "Volume"); kv.value = -6; core("amount_in", [51]); pump(true);
-    assert.ok(Math.abs(parseFloat(shownAs(kitDevs()[2], "Threshold")) + 18.3) < 0.4, "follows the kit: " + shownAs(kitDevs()[2], "Threshold"));
+    assert.ok(Math.abs(parseFloat(shownAs(kdev("KISTJE Glue"), "Threshold")) + 18.3) < 0.4, "follows the kit: " + shownAs(kdev("KISTJE Glue"), "Threshold"));
     kv.value = -12; core("amount_in", [50]); pump(true);
     // techno: hats cut from about 960 Hz
     assert.ok(Math.abs(parseFloat(shownAs(chainOf(42).devices[0], "Filter Freq")) - 958) <= 15, "techno hat " + shownAs(chainOf(42).devices[0], "Filter Freq"));
@@ -417,25 +424,26 @@ if (process.argv.includes("--test")) {
     assert.ok(set.tracks[0].clip_slots.some((x) => x.clip && /KISTJE techno beat/.test(x.clip.name)));
     // KIT SOUND by hand: WIDE = Glue + Utility (bass in the middle); AMOUNT changes it; OFF takes it away
     core("kitsound", [4]);
-    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.class_name), ["GlueCompressor", "StereoGain"]);
-    const ut = kitDevs()[3];
+    assert.deepStrictEqual(onNames(), ["KISTJE Glue", "KISTJE Wide"]);
+    const ut = kdev("KISTJE Wide");
     assert.strictEqual(prm(ut, "Bass Mono").value, 1);
     assert.ok(Math.abs(parseFloat(shownAs(ut, "Stereo Width")) - 130) < 1, shownAs(ut, "Stereo Width"));
     core("amount_in", [100]); pump(true);
     assert.ok(Math.abs(parseFloat(shownAs(ut, "Stereo Width")) - 160) < 1, shownAs(ut, "Stereo Width"));
     core("kitsound", [3]);
-    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Buss", "KISTJE Glue", "KISTJE Dust"]);
-    const bu = kitDevs()[2];
+    assert.deepStrictEqual(onNames(), ["KISTJE Buss", "KISTJE Glue", "KISTJE Saturator"]);
+    const bu = kdev("KISTJE Buss");
     assert.strictEqual(shownAs(bu, "Drive Type"), "Soft"); assert.strictEqual(prm(bu, "Compressor On").value, 0);
     assert.strictEqual(prm(bu, "Boom Amt").value, 0);
-    assert.strictEqual(shownAs(kitDevs()[4], "Type"), "Analog Clip"); assert.strictEqual(prm(kitDevs()[4], "Color").value, 1);
+    assert.strictEqual(shownAs(kdev("KISTJE Saturator"), "Type"), "Analog Clip"); assert.strictEqual(prm(kdev("KISTJE Saturator"), "Color").value, 1);
     core("kitsound", [0]);
-    assert.strictEqual(kitDevs().length, 2, "OFF: only KISTJE and the Drum Rack");
-    // a device of your own after the rack is never touched
+    assert.deepStrictEqual(onNames(), [], "OFF: all KIT SOUND devices switched off");
+    assert.strictEqual(kitDevs().length, 7);
+    // a device of your own after them is never touched
     kitDevs().push({ name: "My EQ", class_name: "Eq8", type: 2, parameters: [] });
     core("kitsound", [1]);
-    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Glue", "My EQ"]);
-    core("kitsound", [0]); kitDevs().pop(); core("kitsound", [1]);
+    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), KS.concat(["My EQ"]));
+    kitDevs().pop();
     // every genre: a four-bar beat in its own groove
     const lastClip = () => set.tracks[0].clip_slots.filter((x) => x.clip).pop().clip;
     const at = (c, pitch) => c.notes.filter((n) => n.pitch === pitch).map((n) => Math.round(n.start_time * 8) / 8);   // lo-fi plays a little loose
