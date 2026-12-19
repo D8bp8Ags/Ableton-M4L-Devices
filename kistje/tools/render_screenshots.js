@@ -704,15 +704,17 @@ if (process.argv.includes("--test")) {
     const btSlot = T0.clip_slots.find((x) => x.clip === bt);
     assert.ok(/KISTJE techno beat/.test(bt.name), "Beat: " + bt.name);
     assert.strictEqual(set.view.highlighted_clip_slot, btSlot, "the new clip is selected");
-    // OPEN HAT: CUT, a closed hat at the same moment stops the open hat; RING, the next one does; in the WAV as in Live
+    // OPEN HAT: in a choke group a closed hat at the same moment stops the open hat, in the WAV as in Live
     { const ns = "[{p: 6, t: 0.5}, {p: 4, t: 0.5}, {p: 4, t: 0.75}, {p: 10, t: 0.5}]";
-      assert.strictEqual(core("(function () { return hatStop(" + ns + ", 0, 0); })"), 1, "CUT");
-      assert.strictEqual(core("(function () { return hatStop(" + ns + ", 0, 1); })"), 2, "RING");
-      assert.strictEqual(core("(function () { return hatStop(" + ns + ", 3, 0); })"), -1, "TOP HAT is not stopped");
-      // BOTH: no choke group, closed and open hat play together; CUT: back in one group
-      const ck = (n) => rack().chains.find((c) => c.in_note === n).choke_group;
-      core("openhat", [2]); assert.strictEqual(ck(46), 0); assert.strictEqual(ck(42), 0);
-      core("openhat", [0]); assert.strictEqual(ck(46), 1); assert.strictEqual(ck(42), 1);
+      assert.strictEqual(core("(function () { return hatStop(" + ns + ", 0); })"), 1, "CUT");
+      assert.strictEqual(core("(function () { return hatStop(" + ns + ", 3); })"), -1, "TOP HAT is not stopped");
+      // BOTH: Live's Choke off for both hats, and > WAV follows it; CUT: back in one group. A Choke changed by hand in
+      // the Drum Rack is what > WAV follows too.
+      const ck = (n) => rack().chains.find((c) => c.in_note === n);
+      const rc = () => core("(function () { return rackChoke(home()); })");
+      core("openhat", [1]); assert.strictEqual(ck(46).choke_group, 0); assert.strictEqual(ck(42).choke_group, 0); assert.strictEqual(rc(), 0);
+      core("openhat", [0]); assert.strictEqual(ck(46).choke_group, 1); assert.strictEqual(ck(42).choke_group, 1); assert.strictEqual(rc(), 1);
+      ck(46).choke_group = 0; assert.strictEqual(rc(), 0, "Choke set by hand"); ck(46).choke_group = 1;
       new LiveAPI("live_set view").set("highlighted_clip_slot", "id", idOf(btSlot)); pump(true); }
     pump(true);
     assert.strictEqual(srcNow(), bt.name.length > 24 ? srcNow() : bt.name, "CLICKED CLIP line: the new beat");

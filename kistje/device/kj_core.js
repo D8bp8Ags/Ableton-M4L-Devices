@@ -2017,29 +2017,28 @@ function loopNotes() {
     return { notes: out, swung: swung };
 }
 loopNotes.local = 1;
-// OPEN HAT, how closed and open hat go together (in Live and in > WAV). With MIX READY they are one choke group (as a
-// real hi-hat: one stops the other). CUT (0): a closed hat at the same moment cuts the open hat off at once (in Live
-// the hat that comes last plays). RING (1): the patcher plays the open hat 1 ms later, so it rings on over a closed
-// hat at the same moment, until the next one. BOTH (2): no choke group, closed and open hat play together.
+// OPEN HAT sets Live's own Choke of the closed and open hat in the Drum Rack. CUT (0): one choke group, they stop
+// each other (with MIX READY). BOTH (1): no choke group, they play together.
 var openMode = 0;
 function openhat(v) {
-    openMode = Math.max(0, Math.min(2, Number(v) || 0));
+    openMode = Number(v) ? 1 : 0;
     if (!ready) return;
     var h = home(), rack = h ? findRack(h) : "", p, ch;
-    var seen = [];
-    if (rack) for (p = 4; p <= 6; p += 2) {
-        ch = padChain(rack, p, 0);
-        if (ch) setIf(ch, "choke_group", hatsChoke() ? 1 : 0);
-        seen.push(PADS[p].n + " " + (ch ? "choke group " + get1(ch, "choke_group") : "no pad"));
-    }
-    dlog("OPEN HAT " + ["CUT", "RING", "BOTH"][openMode] + " (MIX READY " + (mixReady ? "on" : "off") + "): " + (rack ? seen.join(", ") : "no Drum Rack found"));
+    if (rack) for (p = 4; p <= 6; p += 2) { ch = padChain(rack, p, 0); if (ch) setIf(ch, "choke_group", hatsChoke() ? 1 : 0); }
     if (kitSig[playKit]) kitSig[playKit] = sigNow();
-    status("OPEN HAT " + ["CUT: a closed hat at the same moment cuts the open hat off.", "RING: the open hat rings on until the next closed hat.",
-           "BOTH: closed and open hat play together; the open hat rings out."][openMode]);
+    status("OPEN HAT " + ["CUT: closed and open hat stop each other.", "BOTH: closed and open hat play together."][openMode]);
 }
-// closed and open hat stop each other (MIX READY, not OPEN HAT BOTH)
-function hatsChoke() { return mixReady && openMode !== 2 ? 1 : 0; }
+// closed and open hat stop each other (MIX READY, OPEN HAT CUT)
+function hatsChoke() { return mixReady && !openMode ? 1 : 0; }
 hatsChoke.local = 1;
+// whether the closed and open hat are in one choke group in the playing Drum Rack now (> WAV follows the rack)
+function rackChoke(h) {
+    var rack = h ? findRack(h) : "", a = rack ? padChain(rack, 4, 0) : "", b = rack ? padChain(rack, 6, 0) : "", ga, gb;
+    if (!a || !b) return hatsChoke();
+    ga = Number(get1(a, "choke_group")); gb = Number(get1(b, "choke_group"));
+    return ga > 0 && ga === gb ? 1 : 0;
+}
+rackChoke.local = 1;
 function velOf(db) { return Math.max(20, Math.min(127, Math.round(118 + 3.2 * db))); }
 velOf.local = 1;
 function dbOf(v) { return Math.max(-30, Math.min(3, (v - 118) / 3.2)); }
@@ -2173,7 +2172,7 @@ function wavDo() {
     if (!notes.length) { status("WAV: the selected clip plays none of KISTJE's pads."); return; }
     var need = [];
     for (i = 0; i < notes.length; i++) if (need.indexOf(notes[i].p) < 0) need.push(notes[i].p);
-    wavJob = { notes: notes, len: len, name: name, need: need, i: -1, snd: {}, bpm: tempo(), hid: 0, choke: hatsChoke(), ring: openMode === 1 ? 1 : 0 };
+    wavJob = { notes: notes, len: len, name: name, need: need, i: -1, snd: {}, bpm: tempo(), hid: 0, choke: rackChoke(h) };
     status("WAV: mixing \"" + name + "\" ...");
     if (helper && wavHelper(wavJob)) return;
     wavNext();
@@ -2192,7 +2191,7 @@ function wavHelper(J) {
     if (!J.file.np || J.file.np === J.file.mp) return 0;          // no native path: KISTJE writes it itself
     J.hid = ++hId;
     hMark();
-    outlet(10, "wav", J.hid, hEnc(JSON.stringify({ sr: WAVSR, bpm: J.bpm, len: J.len, notes: J.notes, pads: pp, out: J.file.np, choke: J.choke, ring: J.ring })));
+    outlet(10, "wav", J.hid, hEnc(JSON.stringify({ sr: WAVSR, bpm: J.bpm, len: J.len, notes: J.notes, pads: pp, out: J.file.np, choke: J.choke })));
     return 1;
 }
 wavHelper.local = 1;
@@ -2293,11 +2292,11 @@ function highpass(x, hz) {
 }
 highpass.local = 1;
 // the note (index in ns, sorted by time) that stops hat note i, or -1: the next closed or open hat; with CUT a closed
-// hat at the same moment stops an open hat too, with RING not (kj_helper.js does the same)
-function hatStop(ns, i, ring) {
+// hat at the same moment stops an open hat too (kj_helper.js does the same)
+function hatStop(ns, i) {
     var nt = ns[i], k;
     if (nt.p !== 6 && nt.p !== 4) return -1;
-    for (k = 0; k < ns.length; k++) if (k !== i && (ns[k].p === 4 || ns[k].p === 6) && (ns[k].t > nt.t || (ns[k].t === nt.t && nt.p === 6 && ns[k].p === 4 && !ring))) return k;
+    for (k = 0; k < ns.length; k++) if (k !== i && (ns[k].p === 4 || ns[k].p === 6) && (ns[k].t > nt.t || (ns[k].t === nt.t && nt.p === 6 && ns[k].p === 4))) return k;
     return -1;
 }
 hatStop.local = 1;
@@ -2309,9 +2308,9 @@ function wavMix() {
         var nt = ns[i], snd = J.snd[nt.p];
         if (!snd) continue;
         var start = Math.round(nt.t * 60 / J.bpm * WAVSR), end = snd.L.length, g = Math.pow(10, nt.db / 20);
-        // as the hats play in Live (MIX READY, not OPEN HAT BOTH): the open hat stops when the closed hat (or the next
-        // open hat) plays; with CUT a closed hat at the same moment cuts it off at once, with RING it does not
-        if (J.choke && (k = hatStop(ns, i, J.ring)) >= 0) end = Math.min(end, Math.round((ns[k].t - nt.t) * 60 / J.bpm * WAVSR));
+        // as the hats play in Live with a choke group: the open hat stops when the closed hat (or the next open hat)
+        // plays, also a closed hat at the same moment
+        if (J.choke && (k = hatStop(ns, i)) >= 0) end = Math.min(end, Math.round((ns[k].t - nt.t) * 60 / J.bpm * WAVSR));
         for (e = 0; e < end; e++) {
             var w = end - e < 88 && end < snd.L.length ? (end - e) / 88 : 1, at2 = (start + e) % N;
             L[at2] += snd.L[e] * g * w; R[at2] += snd.R[e] * g * w;
