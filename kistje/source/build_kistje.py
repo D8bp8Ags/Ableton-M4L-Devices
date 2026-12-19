@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.25.3"
+VERSION = "v1.25.4"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -192,8 +192,9 @@ connect(mf, 0, mo, 0)
 
 # ------------------------------------------------------------------ left column: the samples
 comment("KISTJE", [4.0, 1.0, 90.0, 15.0], size=11.0, color=ORANGE)
-comment(VERSION, [4.0, 16.0, 60.0, 10.0], size=8.0, bold=False, color=DIM)
-# a click on the version opens the KISTJE page on GitHub
+# the version is a link: a click opens the KISTJE page on GitHub (in the blue of Live's theme)
+LINK = [0.345, 0.753, 0.824, 1.0]
+comment(VERSION + " \u00b7 GitHub", [4.0, 16.0, 90.0, 10.0], var="version", size=8.0, bold=False, color=LINK)
 about = add({"maxclass": "ubutton", "numinlets": 1, "numoutlets": 4, "outlettype": ["bang", "bang", "", "int"],
              "patching_rect": prect(60, 10), "presentation": 1, "presentation_rect": [4.0, 15.0, 60.0, 12.0],
              "varname": "about", "annotation_name": "KISTJE " + VERSION,

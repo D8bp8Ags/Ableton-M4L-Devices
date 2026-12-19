@@ -354,7 +354,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.25.3",
+     "text": "v1.25.4 \u00b7 GitHub",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -367,17 +367,18 @@
      "presentation_rect": [
       4.0,
       16.0,
-      60.0,
+      90.0,
       10.0
      ],
      "fontsize": 8.0,
      "fontface": 0,
      "textcolor": [
-      0.557,
-      0.557,
-      0.557,
+      0.345,
+      0.753,
+      0.824,
       1.0
      ],
+     "varname": "version",
      "id": "obj-15"
     }
    },
@@ -406,8 +407,8 @@
       12.0
      ],
      "varname": "about",
-     "annotation_name": "KISTJE v1.25.3",
-     "annotation": "KISTJE v1.25.3. Click for the KISTJE page on GitHub: how it works, what is new and new versions (github.com/D8bp8Ags/Ableton-M4L-Devices).",
+     "annotation_name": "KISTJE v1.25.4",
+     "annotation": "KISTJE v1.25.4. Click for the KISTJE page on GitHub: how it works, what is new and new versions (github.com/D8bp8Ags/Ableton-M4L-Devices).",
      "id": "obj-16"
     }
    },
