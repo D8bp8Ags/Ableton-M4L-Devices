@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.12.3"
+VERSION = "v1.13.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -251,7 +251,7 @@ connect(core, 1, stat, 0)
 # ------------------------------------------------------------------ right column: actions
 make_b = button("2. MAKE KIT", [582.0, 5.0, 76.0, 60.0], "btn_make",
                 info="Gives every pad that is not locked a random sample from your folder that fits it. The first time, a "
-                     "Drum Rack is added right after KISTJE. Press again for a new kit; locked pads stay.")
+                     "kit rack (KISTJE KITS, a Drum Rack per kit) is added right after KISTJE. Press again for a new kit; locked pads stay.")
 # MAKE KIT looks like the main button (orange) and lights up white when pressed; the work starts a moment
 # later, so you see the button light up before Live gets busy
 for bx in boxes:
@@ -272,7 +272,7 @@ mk_act = obj("prepend active", 1, 1)
 connect(core, 9, mk_act, 0)
 connect(mk_act, 0, make_b, 0)
 back_b = button("BACK", [582.0, 70.0, 76.0, 17.0], "btn_back",
-                info="Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the Drum Rack again.")
+                info="Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the kit rack again.")
 on_press(back_b, core, "goback")
 for n_, line_ in enumerate(["3. Click a pad to", "hear it. RND = an-", "other sample. LOCK", "= keep it. Heart =", "favourite."]):
     comment(line_, [582.0, 96.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
@@ -301,7 +301,7 @@ def tab(key, label, items, rect, initial, info, target):
 comment("KIT", [666.0, 4.0, 60.0, 12.0], var="kit_head", size=8.5, color=DIM)
 tab("kit_abc", "Kit", ["A", "B", "C"], [666.0, 17.0, 142.0, 18.0], 0,
     "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. "
-    "Switching loads the other kit, on the next beat while Live plays.", "kit")
+    "Each kit has its own Drum Rack, so switching loads nothing: it only turns the other kit on (on the next beat while Live plays).", "kit")
 comment("RND GIVES", [666.0, 44.0, 100.0, 12.0], var="rnd_head", size=8.5, color=DIM)
 tab("rnd_mode", "Rnd Gives", ["ANY", "SIMILAR", "OTHER"], [666.0, 57.0, 142.0, 18.0], 0,
     "What RND (and MAKE KIT) gives a pad. ANY: a random sample that fits. SIMILAR: one that sounds close to the "

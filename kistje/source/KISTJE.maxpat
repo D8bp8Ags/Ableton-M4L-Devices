@@ -348,7 +348,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.12.3",
+     "text": "v1.13.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -960,7 +960,7 @@
        ]
       }
      },
-     "annotation": "Gives every pad that is not locked a random sample from your folder that fits it. The first time, a Drum Rack is added right after KISTJE. Press again for a new kit; locked pads stay.",
+     "annotation": "Gives every pad that is not locked a random sample from your folder that fits it. The first time, a kit rack (KISTJE KITS, a Drum Rack per kit) is added right after KISTJE. Press again for a new kit; locked pads stay.",
      "annotation_name": "2. MAKE KIT",
      "id": "obj-35",
      "fontsize": 11.0,
@@ -1186,7 +1186,7 @@
        ]
       }
      },
-     "annotation": "Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the Drum Rack again.",
+     "annotation": "Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the kit rack again.",
      "annotation_name": "BACK",
      "id": "obj-43"
     }
@@ -1534,7 +1534,7 @@
      "num_lines_presentation": 1,
      "num_lines_patching": 1,
      "fontsize": 8.0,
-     "annotation": "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. Switching loads the other kit, on the next beat while Live plays.",
+     "annotation": "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. Each kit has its own Drum Rack, so switching loads nothing: it only turns the other kit on (on the next beat while Live plays).",
      "annotation_name": "Kit",
      "saved_attribute_attributes": {
       "valueof": {

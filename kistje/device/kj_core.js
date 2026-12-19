@@ -15,7 +15,7 @@
 //   GENRE          what the kit is for (Techno, House, Hip hop ...): which samples fit (KISTJE listens), how long
 //                  each pad rings (in beats, from the tempo), the low end cut per pad, the starter beat and its swing
 //   KIT SOUND      a finish on the whole kit, right after the Drum Rack: CLEAN, PUNCHY, DUSTY or WIDE (AMOUNT = how much)
-//   KIT A / B / C  three kits; switching loads the other kit (on the next beat while Live plays)
+//   KIT A / B / C  three kits, each its own Drum Rack in the Instrument Rack KISTJE KITS; switching turns the kit on
 //   CLIP, + CLIP   a new starter beat or a loop (top, hats, perc, ride, claps) in the next empty clip slot; a loop kind
 //                  with a beat clip selected takes those pads out of that beat
 //   WAV            the selected clip of this track mixed into an audio file, on an audio track per genre
@@ -81,7 +81,8 @@ for (var i0 = 0; i0 < NPADS; i0++) pads.push({ f: "", d: "", np: "", mp: "", l: 
 var byName = 1, rndMode = 0, fromHearts = 0, mixReady = 1, curKit = 0;
 var kits = [null, null, null];                 // the three kits: per pad {f, d, np, mp}
 var pool = [];                                 // samples found: {rel, sc: [score per pad]}
-var undo = [];                                 // BACK steps, newest last
+var undo = [];                                 // BACK steps, newest last (of the kit in use)
+var undoK = [[], [], []];                      // BACK steps per kit
 var ready = 0, lastOut = "", lastView = "";
 var RNDTXT = ["ANY", "SIMILAR", "OTHER"];
 
@@ -359,18 +360,51 @@ function home() {
     return { t: m[1], i: Number(m[2]) };
 }
 home.local = 1;
-// the Drum Rack on KISTJE's track (the first one after KISTJE, else any), or null
-function findRack(h) {
-    var n = at(h.t).getcount("devices"), d, best = null;
+// KITS: the three kits are three Drum Racks in one Instrument Rack "KISTJE KITS" (a chain per kit, only the chain
+// of the kit in use is on), so switching kits loads nothing. A Set from before v1.13 has one Drum Rack on the track.
+var KITSRACK = "KISTJE KITS";
+// the kit device on KISTJE's track: {p: path, i: index, kits: 1 for KISTJE KITS, 0 for a Drum Rack}, or null
+function topRack(h) {
+    var n = at(h.t).getcount("devices"), d, best = null, path;
     for (d = 0; d < n; d++) {
-        if (Number(get1(h.t + " devices " + d, "can_have_drum_pads")) === 1) {
-            if (d > h.i) return h.t + " devices " + d;
-            if (best === null) best = h.t + " devices " + d;
-        }
+        path = h.t + " devices " + d;
+        var hit = Number(get1(path, "can_have_drum_pads")) === 1 ? 0 :
+                  (clean(get1(path, "class_name") || "") === "InstrumentGroupDevice" && nameOf(path) === KITSRACK) ? 1 : -1;
+        if (hit < 0) continue;
+        if (d > h.i) return { p: path, i: d, kits: hit };
+        if (best === null) best = { p: path, i: d, kits: hit };
     }
     return best;
 }
+topRack.local = 1;
+// the Drum Rack of the kit in use, or null
+function findRack(h) {
+    var T = topRack(h);
+    if (!T) return null;
+    if (!T.kits) return T.p;
+    var dr = T.p + " chains " + curKit + " devices 0";
+    return curKit < at(T.p).getcount("chains") && Number(get1(dr, "can_have_drum_pads")) === 1 ? dr : null;
+}
 findRack.local = 1;
+// only the chain of kit k plays
+function kitChains(T, k) {
+    for (var c = 0; c < at(T.p).getcount("chains"); c++) setIf(T.p + " chains " + c, "mute", c === k ? 0 : 1);
+}
+kitChains.local = 1;
+// the Drum Rack of kit k in KISTJE KITS (made when it is not there yet)
+function kitDrumRack(T, k) {
+    var c;
+    while (at(T.p).getcount("chains") <= k) {
+        at(T.p).call("insert_chain");
+        c = at(T.p).getcount("chains") - 1;
+        at(T.p + " chains " + c).set("name", "Kit " + "ABC".charAt(c));
+    }
+    var ch = T.p + " chains " + k, dr = ch + " devices 0";
+    if (at(ch).getcount("devices") && Number(get1(dr, "can_have_drum_pads")) === 1) return dr;
+    at(ch).call("insert_device", "Drum Rack", 0);
+    return Number(get1(dr, "can_have_drum_pads")) === 1 ? dr : "";
+}
+kitDrumRack.local = 1;
 function hasInstrument(h) {
     var n = at(h.t).getcount("devices"), d;
     for (d = 0; d < n; d++) if (Number(get1(h.t + " devices " + d, "type")) === 1) return 1;
@@ -423,13 +457,18 @@ load.local = 1;
 function rackFor(step) {
     var h = home();
     if (!h) { status("Put KISTJE straight on a MIDI track (not inside a rack)."); return ""; }
-    var rack = findRack(h);
-    if (rack) return rack;
+    var T = topRack(h), rack;
+    if (T && !T.kits) return T.p;                                     // a Drum Rack from before v1.13
+    if (T) { rack = kitDrumRack(T, curKit); kitChains(T, curKit); return rack; }
     if (hasInstrument(h)) { status("This track already has an instrument. Put KISTJE on an empty MIDI track or on a track with a Drum Rack."); return ""; }
-    var r = at(h.t).call("insert_device", "Drum Rack", h.i + 1);
-    rack = findRack(h);
-    if (!rack) { status("Could not add a Drum Rack (KISTJE needs Live 12.4 or newer). Live said: " + r); return ""; }
-    if (step) step.rack = rack;
+    var r = at(h.t).call("insert_device", "Instrument Rack", h.i + 1);
+    T = { p: h.t + " devices " + (h.i + 1), i: h.i + 1, kits: 1 };
+    if (clean(get1(T.p, "class_name") || "") !== "InstrumentGroupDevice") { status("Could not add the kit rack (KISTJE needs Live 12.4 or newer). Live said: " + r); return ""; }
+    at(T.p).set("name", KITSRACK);
+    rack = kitDrumRack(T, curKit);
+    kitChains(T, curKit);
+    if (!rack) { status("Could not add a Drum Rack (KISTJE needs Live 12.4 or newer)."); return ""; }
+    if (step) step.rack = T.p;
     return rack;
 }
 rackFor.local = 1;
@@ -1043,10 +1082,10 @@ var BUSSET = [{ cls: "DrumBuss", ins: "Drum Buss", label: "Buss" }, { cls: "Comp
               { cls: "StereoGain", ins: "Utility", label: "Wide" }];
 var BUSRACK = "KISTJE KIT SOUND";
 function applyBus(remove) {
-    var h = home(), rack = h ? findRack(h) : "", m = /devices (\d+)$/.exec(rack || ""), i, d, k;
-    if (!m) return 0;
+    var h = home(), T = h ? topRack(h) : null, i, d, k;
+    if (!T) return 0;
     busLv = kitLevel();
-    var ri = Number(m[1]), n = at(h.t).getcount("devices"), box = "", old = [];
+    var ri = T.i, n = at(h.t).getcount("devices"), box = "", old = [];
     for (d = ri + 1; d < n; d++) {
         var path = h.t + " devices " + d, nm = nameOf(path), cls = clean(get1(path, "class_name") || "");
         var mine = /^KISTJE /.test(nm) || busIds.indexOf(Number(at(path).id)) >= 0;
@@ -1106,6 +1145,7 @@ var amountTask = new Task(function () { applyBus(); });
 function prepareAll() {
     var h = home(), rack = h ? findRack(h) : "", p, ch, sm;
     if (!rack) return;
+    kitSig[curKit] = sigNow();
     for (p = 0; p < NPADS; p++) {
         ch = padChain(rack, p, 0);
         if (!ch) continue;
@@ -2360,48 +2400,85 @@ function beatclip() {
     if (b) status("New starter beat: \"" + b + "\". It plays the kit; change the notes as you like.");
 }
 // KIT A / B / C
+// the settings a kit's pads were last made MIX READY with (this session): switching to a kit sets them again only
+// when something changed since (the genre, MIX READY / AS IS, the tempo, the key)
+var kitSig = [null, null, null];
+function sigNow() { return [mixReady, genre, Math.round(tempo() * 10), keyRoot()].join("|"); }
+sigNow.local = 1;
+// KIT A / B / C: each kit has its own Drum Rack in KISTJE KITS; switching turns its chain on and the others off.
+// A kit used for the first time starts as a copy of the one you were on (its samples are loaded once).
 function kit(i) {
     i = Math.max(0, Math.min(2, Number(i) || 0));
     if (!ready) { curKit = i; return; }
     if (i === curKit) return;
     kits[curKit] = snap();
-    var from = curKit;
-    if (!kits[i]) {
-        kits[i] = snap();
-        curKit = i;
+    undoK[curKit] = undo;
+    var from = curKit, first = !kits[i], h = home();
+    if (first) kits[i] = snap();
+    var target = kits[i], src = kits[from];
+    curKit = i;
+    undo = undoK[i] || [];
+    if (!h || !topRack(h)) {                       // no kit on the track yet: only remember it
         store();
-        status("Kit " + "ABC".charAt(i) + " starts as a copy of kit " + "ABC".charAt(from) + ". Change it with RND or MAKE KIT; switch back any time.");
+        status("Kit " + "ABC".charAt(i) + (first ? " starts as a copy of kit " + "ABC".charAt(from) + "." : "."));
         show();
         return;
     }
-    var target = kits[i];
-    curKit = i;
     later(function () {
-        var step = { pads: [], rack: "" }, rack = rackFor(null), p, s, done = 0;
+        var T = topRack(h), p, s, ch, sm, done = 0;
+        if (!T) return;
+        if (!T.kits) T = toKits(h, T, from, src);  // a Drum Rack from before v1.13: made into KISTJE KITS once
+        if (!T) return;
+        var rack = kitDrumRack(T, i);
         if (!rack) return;
         for (p = 0; p < NPADS; p++) {
-            s = target[p];
-            if (!s || !s.np || s.np === pads[p].np) continue;
-            if (putOn(rack, p, s, step)) done++;
+            s = target[p] || {};
+            pads[p].f = s.f || ""; pads[p].d = s.d || ""; pads[p].np = s.np || ""; pads[p].mp = s.mp || "";
         }
-        if (done) { undo.push(step); if (undo.length > 20) undo.shift(); }
+        // load only what the kit's Drum Rack does not have yet (a kit used for the first time)
+        for (p = 0; p < NPADS; p++) {
+            s = target[p];
+            if (!s || !s.np) continue;
+            ch = padChain(rack, p, 0); sm = ch ? padSimpler(ch, 0) : null;
+            if (sm && sm.p && samplePath(sm.p) === s.np) continue;
+            if (putOn(rack, p, s, null)) done++;
+        }
+        kitChains(T, i);
+        if (mixReady && kitSig[i] !== sigNow()) prepareAll();
+        busTask.cancel();
+        busTask.schedule(300);
         store();
-        status("Kit " + "ABC".charAt(i) + (done ? " (" + done + " pads changed)." : "."));
+        status("Kit " + "ABC".charAt(i) + (first ? ": a copy of kit " + "ABC".charAt(from) + " (" + done + " pads loaded once). Change it with RND or MAKE KIT." : "."));
         show();
     }, "Kit " + "ABC".charAt(i));
 }
+// a Drum Rack from before v1.13 becomes KISTJE KITS: a new kit rack right after it, the kit that was playing loaded
+// into its chain, the old Drum Rack removed
+function toKits(h, T, k, src) {
+    at(h.t).call("insert_device", "Instrument Rack", T.i + 1);
+    var K = { p: h.t + " devices " + (T.i + 1), i: T.i + 1, kits: 1 }, p;
+    if (clean(get1(K.p, "class_name") || "") !== "InstrumentGroupDevice") return null;
+    at(K.p).set("name", KITSRACK);
+    var dr = kitDrumRack(K, k);
+    if (!dr) return null;
+    for (p = 0; p < NPADS; p++) if (src && src[p] && src[p].np) putOn(dr, p, src[p], null);
+    at(h.t).call("delete_device", T.i);
+    undo = []; undoK = [[], [], []];
+    return { p: h.t + " devices " + T.i, i: T.i, kits: 1 };
+}
+toKits.local = 1;
 function goback() {
     if (!undo.length) { status("Nothing to undo."); return; }
     var step = undo.pop(), h = home(), k, e, sm;
     if (step.rack) {
         // the first MAKE KIT made the Drum Rack: take it away again
-        var rp = h ? findRack(h) : "", m = /devices (\d+)$/.exec(rp || "");
-        if (h && m) { removeBus(); at(h.t).call("delete_device", Number(m[1])); }
+        var T = h ? topRack(h) : null;
+        if (T) { removeBus(); at(h.t).call("delete_device", T.i); }
         for (k = 0; k < step.pads.length; k++) {
             e = step.pads[k];
             pads[e.p].f = e.f; pads[e.p].d = e.d; pads[e.p].np = e.np; pads[e.p].mp = e.mp;
         }
-        status("BACK: the Drum Rack KISTJE made is gone again.");
+        status("BACK: the kit rack KISTJE made is gone again.");
     } else {
         for (k = step.pads.length - 1; k >= 0; k--) {
             e = step.pads[k];

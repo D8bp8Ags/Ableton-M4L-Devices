@@ -233,12 +233,13 @@ LiveAPI.prototype.call = function (f, ...a) {
         case "get_minor_version": return o.minor;
         case "insert_device": {
             const d = a[0] === "Drum Rack" ? { name: "Drum Rack", class_name: "DrumGroupDevice", type: 1, can_have_drum_pads: 1, chains: [] }
+                : a[0] === "Instrument Rack" ? { name: "Instrument Rack", class_name: "InstrumentGroupDevice", type: 1, can_have_drum_pads: 0, can_have_chains: 1, chains: [], parameters: [P("Device On", 0, 1, 1, String)] }
                 : a[0] === "Audio Effect Rack" ? { name: "Audio Effect Rack", class_name: "AudioEffectGroupDevice", type: 2, can_have_drum_pads: 0, can_have_chains: 1, chains: [], parameters: [P("Device On", 0, 1, 1, String)] }
                 : DEVS[a[0]]();
             o.devices.splice(a[1] === undefined ? o.devices.length : a[1], 0, d);
             return ["id", idOf(d)];
         }
-        case "insert_chain": { const c = { name: "", in_note: -1, devices: [] }; o.chains.push(c); return ["id", idOf(c)]; }
+        case "insert_chain": { const c = { name: "", in_note: -1, mute: 0, devices: [] }; o.chains.push(c); return ["id", idOf(c)]; }
         case "replace_sample": { const n = soundOf(a[0]).length; o.sample = { file_path: a[0], gain: 0.4, length: n, start_marker: 0, end_marker: n }; return; }
         case "create_scene": for (const t of set.tracks) t.clip_slots.splice(a[0] < 0 ? t.clip_slots.length : a[0], 0, { clip: null }); return;
         case "create_clip": o.clip = { name: "", length: a[0], notes: [], is_midi_clip: 1 }; return;
@@ -280,7 +281,8 @@ conform();
 const folderView = lastOf(0)[2], folderStatus = lastOf(1)[2], folderName = outs.filter((o) => o[0] === 3 && o[1] === "name").pop()[3], folderCount = outs.filter((o) => o[0] === 3 && o[1] === "count").pop()[3];
 core("make");
 const kitDevs = () => set.tracks[0].devices;
-const rack = () => kitDevs()[1];
+// the Drum Rack of the kit in use: inside KISTJE KITS, the chain that is on
+const rack = () => { const t = kitDevs()[1]; if (t && t.class_name === "InstrumentGroupDevice") { const c = t.chains.find((x) => !x.mute); return c && c.devices[0]; } return t; };
 const padFile = (note) => { const c = rack().chains.find((x) => x.in_note === note); return c && c.devices[0] && c.devices[0].sample.file_path; };
 core("lock", [0]);       // keep the kick
 core("make");
@@ -544,12 +546,31 @@ if (process.argv.includes("--test")) {
     // kits: B starts as a copy, changes on its own, A comes back
     core("ready_in");
     const kitA = rack().chains.map((c) => c.devices[0].sample.file_path).join("|");
-    core("kit", [1]); core("make");
+    const KR = kitDevs()[1];
+    assert.strictEqual(KR.name, "KISTJE KITS"); assert.strictEqual(KR.class_name, "InstrumentGroupDevice");
+    core("kit", [1]);
+    assert.strictEqual(KR.chains.length, 2, "kit B gets its own Drum Rack"); assert.deepStrictEqual(KR.chains.map((c) => c.mute), [1, 0]);
+    assert.strictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA, "B starts as a copy");
+    core("make");
     assert.notStrictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA);
+    const loads0 = calls.filter((c) => /^replace_sample/.test(c)).length;
     { const g0 = gets, s0 = sets, c0 = calls.length; core("kit", [0]); pump(true);
       // a kit switch only changes what is different: no knob set to the value it already has, no text lookups again
       assert.ok(sets - s0 <= 30 && calls.slice(c0).filter((c) => /^str_for_value/.test(c)).length <= 2, "light kit switch: sets " + (sets - s0)); }
     assert.strictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA, "kit A back");
+    assert.deepStrictEqual(KR.chains.map((c) => c.mute), [0, 1]);
+    assert.strictEqual(calls.filter((c) => /^replace_sample/.test(c)).length, loads0, "switching kits loads no samples");
+    core("kit", [1]); core("kit", [0]);
+    assert.strictEqual(calls.filter((c) => /^replace_sample/.test(c)).length, loads0, "switching back and forth loads nothing");
+    // a Set from before v1.13 (one Drum Rack on the track): the first kit switch makes it KISTJE KITS
+    const plain = rack(); kitDevs()[1] = plain;
+    core("kit", [1]);
+    const K2 = kitDevs()[1];
+    assert.strictEqual(K2.name, "KISTJE KITS"); assert.ok(!kitDevs().some((d) => d === plain), "old Drum Rack gone");
+    assert.strictEqual(K2.chains[0].devices[0].chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA, "kit A moved into its chain");
+    assert.deepStrictEqual(K2.chains.map((c) => c.mute), [1, 0]);
+    core("kit", [0]);
+    assert.strictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA);
     // picking a line in the list uses that folder; the line shows as chosen
     const fc = () => outs.filter((o) => o[0] === 3).slice(-2).map((o) => o[3]).join(" ");
     core("place", [m.indexOf("· Kicks")]); conform();
