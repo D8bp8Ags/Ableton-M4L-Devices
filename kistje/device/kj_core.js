@@ -517,9 +517,13 @@ putOn.local = 1;
 
 // ------------------------------------------------------------------ changes wait for the next beat while Live plays
 var pending = [];
-var late = new Task(function () { beat(); });
+var late = new Task(function () { dlog("no beat came in 1.5 s: going on"); beat(); });
+var waitT0 = 0;
+// NOW (the default): every change right away; BEAT: while Live plays, a change waits for the next beat
 function later(fn, what) {
-    if (Number(get1("live_set", "is_playing")) === 1) {
+    if (kitOnBeat && Number(get1("live_set", "is_playing")) === 1) {
+        if (!pending.length) waitT0 = Date.now();
+        dlog(what + ": waits for the beat");
         pending.push(fn);
         outlet(8, 1);                  // the beat tick runs only while something waits for it
         status(what + " on the next beat ...");
@@ -530,12 +534,11 @@ function later(fn, what) {
     fn();
 }
 later.local = 1;
-function now(fn) { fn(); }
-now.local = 1;
 function beat() {
     if (!pending.length) { outlet(8, 0); return; }
     var list = pending;
     pending = [];
+    dlog("the beat came after " + (Date.now() - waitT0) + " ms");
     late.cancel();
     outlet(8, 0);
     for (var i = 0; i < list.length; i++) list[i]();
@@ -707,8 +710,9 @@ function helperBusy() {
 }
 helperBusy.local = 1;
 // before each message to the helper: start the clock when it had nothing to do
+var hT0 = 0;
 function hMark() {
-    if (!helperBusy()) hLast = Date.now();
+    if (!helperBusy()) { hLast = Date.now(); hT0 = hLast; }
     hWatch.cancel();
     hWatch.schedule(1000);
 }
@@ -721,6 +725,7 @@ function helperWatch() {
 helperWatch.local = 1;
 // no answer for 8 s: KISTJE takes over what was still open
 function helperDown() {
+    dlog("helper: no answer for 8 s, KISTJE listens itself");
     helper = 0;
     var k, i, j;
     for (k in hJobs) if (hJobs.hasOwnProperty(k)) { j = hJobs[k]; for (i = 0; i < j.cbs.length; i++) anaQ.push({ mp: j.mp, cb: j.cbs[i] }); }
@@ -749,6 +754,7 @@ function h_feat(id, loud, zcr, dec, len, f0) {
     measuredNew++;
     saveTask.cancel();
     saveTask.schedule(3000);
+    if (!helperBusy()) dlog("helper: all answers in after " + (Date.now() - hT0) + " ms");
     for (i = 0; i < j.cbs.length; i++) j.cbs[i](f);
 }
 // the helper cannot read this file: listen to it the old way
@@ -2634,7 +2640,7 @@ function kit(i) {
     if (i === wantKit) return;
     wantKit = i;
     if (i === curKit) { status("Kit " + "ABC".charAt(i) + "."); return; }          // back before the beat: nothing to do
-    (kitOnBeat ? later : now)(function () { if (wantKit === i && curKit !== i) switchKit(i); }, "Kit " + "ABC".charAt(i));
+    later(function () { if (wantKit === i && curKit !== i) switchKit(i); }, "Kit " + "ABC".charAt(i));
 }
 function switchKit(i) {
     kits[curKit] = snap();

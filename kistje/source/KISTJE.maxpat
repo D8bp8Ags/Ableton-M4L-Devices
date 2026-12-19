@@ -350,7 +350,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.14.5",
+     "text": "v1.15.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1536,12 +1536,12 @@
      "num_lines_presentation": 1,
      "num_lines_patching": 1,
      "fontsize": 7.0,
-     "annotation": "When a kit switch happens. NOW: right away. BEAT: on the next beat while Live plays.",
-     "annotation_name": "Kit Switch",
+     "annotation": "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.",
+     "annotation_name": "When",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_longname": "Kit Switch",
-       "parameter_shortname": "Kit Switch",
+       "parameter_longname": "When",
+       "parameter_shortname": "When",
        "parameter_type": 2,
        "parameter_enum": [
         "NOW",
@@ -1603,7 +1603,7 @@
      "num_lines_presentation": 1,
      "num_lines_patching": 1,
      "fontsize": 8.0,
-     "annotation": "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. Each kit has its own Drum Rack, so switching loads nothing: it only turns the other kit on, right away (NOW) or on the next beat while Live plays (BEAT).",
+     "annotation": "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. Each kit has its own Drum Rack, so switching loads nothing: it only turns the other kit on.",
      "annotation_name": "Kit",
      "saved_attribute_attributes": {
       "valueof": {

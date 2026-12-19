@@ -525,14 +525,18 @@ if (process.argv.includes("--test")) {
     core("rndmode", [2]); core("rnd", [2]);
     assert.ok(/OTHER SNARE: 1 pad new/.test(lastOf(1)[2]), lastOf(1)[2]);
     core("rndmode", [0]);
-    // while Live plays, a change waits for the next beat
+    // NOW (the default): right away, also while Live plays
     set.is_playing = 1;
+    { const s1 = chainOf(38).devices[0].sample.file_path; core("rnd", [2]); assert.notStrictEqual(chainOf(38).devices[0].sample.file_path, s1, "NOW: at once"); }
+    // BEAT: while Live plays, a change waits for the next beat
+    core("kitwhen", [1]);
     const s0 = chainOf(38).devices[0].sample.file_path;
     core("rnd", [2]);
     assert.strictEqual(chainOf(38).devices[0].sample.file_path, s0, "waits");
     assert.ok(/next beat/.test(lastOf(1)[2]));
     core("beat");
     assert.notStrictEqual(chainOf(38).devices[0].sample.file_path, s0, "changed on the beat");
+    core("kitwhen", [0]);
     // a kit switch happens right away (NOW), or on the beat with BEAT
     core("kit", [1]); assert.ok(!/next beat/.test(lastOf(1)[2]), "kit NOW: " + lastOf(1)[2]);
     core("kitwhen", [1]); core("kit", [0]); assert.ok(/Kit A on the next beat/.test(lastOf(1)[2]), lastOf(1)[2]);
