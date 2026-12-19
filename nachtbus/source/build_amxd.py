@@ -175,7 +175,7 @@ connect(thisdev, 0, tdev, 0)
 # live.thisdevice bangs once the device is loaded and Live has restored its parameters (incl. the pattern):
 # everything that must wait for the stored state hangs off the trigger's left outlet (fires last)
 loaded = tdev
-poll = obj("metro 5", 2, 1, ["bang"])
+poll = obj("metro 10", 2, 1, ["bang"])   # only Play/Stop and tempo; plugsync~ outputs go through [change]
 connect(tdev, 1, poll, 0)
 sync = obj("plugsync~", 1, 9, ["int", "int", "int", "float", "list", "float", "float", "int", "int"])
 connect(poll, 0, sync, 0)
@@ -305,10 +305,12 @@ for t, title in enumerate(INSTR_TABS):
         comment(offtxt, [XB + 186, 4.0, 420.0, 15.0], var=pg + "offnote", size=9.0,
                 color=[0.8, 0.8, 0.8, 1.0], hidden=1)
     comment("SYNTH", [XS, 19.0, 60.0, 13.0], var=pg + "tsynth", size=8.0, color=DIM, hidden=1)
+    vbang = obj("t b", 1, 1, ["bang"])     # any knob on this page moved: redraw the display once
     for j, v in enumerate(TAB_BASIC[t]):
         p = PBYVAR[v]
         r, c = divmod(j, 5)
         di = dial(p, [XB + c * 47, 32.0 + r * 66, 44.0, 48.0], pg + v, hidden=1)
+        connect(di, 0, vbang, 0)
         pp = obj("prepend " + p[12], 1, 1)
         connect(di, 0, pp, 0); connect(pp, 0, GENID, 0)
         if v == "root":
@@ -331,6 +333,7 @@ for t, title in enumerate(INSTR_TABS):
     for j, p in enumerate(ps):
         r, c = divmod(j, 4)
         di = dial(p, [XS + c * 39, 32.0 + r * 66, 38.0, 48.0], pg + p[0], hidden=1)
+        connect(di, 0, vbang, 0)
         pp = obj("prepend " + p[12], 1, 1)
         connect(di, 0, pp, 0); connect(pp, 0, GENID, 0)
     # display: curve from the knobs + live trace of this voice (stem outlets kick/sub/chord/hats/fx)
@@ -339,9 +342,12 @@ for t, title in enumerate(INSTR_TABS):
                 "presentation_rect": [XV, 20.0, 320.0, 142.0], "varname": pg + "view", "hidden": 1})
     pa = obj("peakamp~ 30", 2, 1, ["float"])
     connect(GENID, [14, 16, 18, 22, 20][t], pa, 0)
-    voice_peaks.append(pa)
+    connect(vbang, 0, view, 0)
+    # the live trace only flows while Live plays AND this page is shown (see "display feeds" below)
+    vg = obj("gate 1 0", 2, 1, [""])
+    voice_peaks.append((pa, vg, t + 1))
     pl = obj("prepend lvl", 1, 1)
-    connect(pa, 0, pl, 0); connect(pl, 0, view, 0)
+    connect(pa, 0, vg, 1); connect(vg, 0, pl, 0); connect(pl, 0, view, 0)
 
 # ------------------------------------------------------------------ MASTER page
 panel([73.0, 1.0, 234.0, 165.0], "pg6_panelmix", hidden=1)
@@ -381,12 +387,13 @@ connect(GENID, 2, scope, 0); connect(GENID, 3, scope, 1)
 meters = add({"maxclass": "jsui", "filename": "nb_meters.js", "numinlets": 1, "numoutlets": 0,
               "parameter_enable": 0, "patching_rect": prect(306, 78), "presentation": 1,
               "presentation_rect": [504.0, 84.0, 306.0, 78.0], "varname": "pg6_meters", "hidden": 1})
+meter_snaps = []
 for k in range(4):
-    sn = obj("snapshot~ 40", 2, 1, ["float"])
+    sn = obj("snapshot~ 40", 2, 1, ["float"]); meter_snaps.append(sn)
     pb = obj("prepend band %d" % k, 1, 1)
     connect(GENID, 5 + k, sn, 0); connect(sn, 0, pb, 0); connect(pb, 0, meters, 0)
-for outl, name, ms in ((9, "grval", 50), (10, "lufsval", 100), (11, "peakval", 50)):
-    sn = obj("snapshot~ %d" % ms, 2, 1, ["float"])
+for outl, name, ms in ((9, "grval", 80), (10, "lufsval", 100), (11, "peakval", 80)):
+    sn = obj("snapshot~ %d" % ms, 2, 1, ["float"]); meter_snaps.append(sn)
     pv = obj("prepend " + name, 1, 1)
     connect(GENID, outl, sn, 0); connect(sn, 0, pv, 0); connect(pv, 0, meters, 0)
 
@@ -403,15 +410,48 @@ snk = obj("snapshot~ 20", 2, 1, ["float"])
 pk = obj("prepend kickenv", 1, 1)
 connect(GENID, 13, snk, 0); connect(snk, 0, pk, 0); connect(pk, 0, dancer, 0)
 # dancer reacts to each voice, pattern switches, ROLL and dub throw
-for m, pa in enumerate(voice_peaks):
+dgates = []
+for m, (pa, vg, pgn) in enumerate(voice_peaks):
+    dg = obj("gate 1 0", 2, 1, [""]); dgates.append(dg)
     pv = obj("prepend v %d" % m, 1, 1)
-    connect(pa, 0, pv, 0); connect(pv, 0, dancer, 0)
+    connect(pa, 0, dg, 1); connect(dg, 0, pv, 0); connect(pv, 0, dancer, 0)
 connect(seq, 3, dancer, 0)
 on_press(roll_b, dancer, "shuffle")
 pthr = obj("prepend throwon", 1, 1)
 connect(throw, 0, pthr, 0); connect(pthr, 0, dancer, 0)
 pps1 = obj("prepend playstate", 1, 1)
 connect(playchg, 0, pps1, 0); connect(pps1, 0, seq, 0); connect(pps1, 0, dancer, 0)
+
+# ------------------------------------------------------------------ display feeds: only while they show something
+# Every message into a jsui runs on Max's main thread, which all Max for Live devices share (and which sends their
+# commands to Live). So the playhead, the dancer's levels, the meters and the sound displays only get values while
+# Live plays (and 2 s after Stop, so they come to rest), the meters only on MASTER and each display only on its page.
+pstore = obj("i", 2, 1, ["int"]); connect(playchg, 0, pstore, 1); connect(loaded, 0, pstore, 0)
+lsel = obj("sel 1", 2, 2, ["bang", ""]); connect(playchg, 0, lsel, 0); connect(pstore, 0, lsel, 0)
+lon = obj("t 1 b", 1, 2, ["int", "bang"]); connect(lsel, 0, lon, 0)
+dstop = msg("stop"); ldly = obj("delay 2000", 2, 1, ["bang"])
+connect(lon, 1, dstop, 0); connect(dstop, 0, ldly, 0)
+loffb = obj("t b", 1, 1, ["bang"]); connect(lsel, 1, loffb, 0); connect(loffb, 0, ldly, 0)
+loff = msg("0"); connect(ldly, 0, loff, 0)
+live = obj("t i i i", 1, 3, ["int", "int", "int"]); connect(lon, 0, live, 0); connect(loff, 0, live, 0)
+# playhead + kick envelope (snapshot~ start / stop)
+ssel = obj("sel 0 1", 3, 3, ["bang", "bang", ""]); connect(live, 2, ssel, 0)
+mstp = msg("stop"); mstt = msg("start")
+connect(ssel, 0, mstp, 0); connect(ssel, 1, mstt, 0)
+for sn_ in (snpos, snk):
+    connect(mstp, 0, sn_, 0); connect(mstt, 0, sn_, 0)
+# dancer levels
+for dg in dgates: connect(live, 1, dg, 0)
+# meters (MASTER page) and the five sound displays (their own page)
+pk2 = obj("pak 0 0", 2, 1, [""]); connect(live, 0, pk2, 0); connect(tab, 0, pk2, 1)
+mex = obj("expr $i1 && ($i2 == 6)", 2, 1, [""]); connect(pk2, 0, mex, 0)
+msel = obj("sel 0 1", 3, 3, ["bang", "bang", ""]); connect(mex, 0, msel, 0)
+mstp2 = msg("stop"); mstt2 = msg("start")
+connect(msel, 0, mstp2, 0); connect(msel, 1, mstt2, 0)
+for sn_ in meter_snaps:
+    connect(mstp2, 0, sn_, 0); connect(mstt2, 0, sn_, 0)
+for (pa, vg, pgn) in voice_peaks:
+    vex = obj("expr $i1 && ($i2 == %d)" % pgn, 2, 1, [""]); connect(pk2, 0, vex, 0); connect(vex, 0, vg, 0)
 
 # ------------------------------------------------------------------ Push banks
 banks = [

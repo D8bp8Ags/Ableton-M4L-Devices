@@ -33,23 +33,29 @@ var DECAY = [0.80, 0.90, 0.90, 0.70, 0.95];   // per-frame fall-off for "hit" in
 
 // 20 frames per second (was 30): lighter for Live's screen. All smoothing below is scaled with FR so she
 // moves at the same speed as before. When Live is stopped and she has settled, nothing is redrawn.
-var FRAME_MS = 50, FR = FRAME_MS / 33;
+var FRAME_MS = 50, FR = FRAME_MS / 33, idle = 0;
 function per(a) { return 1 - Math.pow(1 - a, FR); }      // a smoothing step made for 33 ms frames
 function dec(a) { return Math.pow(a, FR); }               // a per-frame decay made for 33 ms frames
 per.local = 1; dec.local = 1;
+// The frame clock only runs while she moves: it stops once Live is stopped and she has come to rest,
+// and starts again on Play, a new move, or a sound (wake()).
 var tsk = new Task(frame, this);
 tsk.interval = FRAME_MS;
-tsk.repeat();
+var running = 0;
+function wake() { if (!running) { running = 1; idle = 0; tsk.repeat(); } }
+wake.local = 1;
+wake();
 
 function msg_float(v) { tickpos(v); }
 function tickpos(v) { if (v >= 0) pos = v; }
 function kickenv(v) { kick = Math.max(0, Math.min(1, v)); }
-function playstate(v) { playing = v ? 1 : 0; }
+function playstate(v) { playing = v ? 1 : 0; wake(); }
 
 // audio level of one voice (main device, peak over ~30 ms)
 function v(i, x) {
     i = Math.round(i); if (i < 0 || i > 4) return;
     x = Math.abs(Number(x)) || 0;
+    if (x > 0.001) wake();
     raw[i] = x;
     norm[i] = Math.max(norm[i] * 0.9995, x, 0.02);
     env[i] = Math.max(env[i] * DECAY[i], x / norm[i]);
@@ -57,16 +63,17 @@ function v(i, x) {
 // trigger of one voice (MIDI device has no audio)
 function hit(i) {
     i = Math.round(i); if (i < 0 || i > 4) return;
+    wake();
     env[i] = 1; raw[i] = Math.max(raw[i], 0.5);
 }
 // pattern slot changed ("set n" from the sequencer), ROLL pressed, or dub throw
-function set(n) { shuffle(); }
+function set(n) { shuffle(); wake(); }
 function shuffle() {
     var n = move;
     while (n == move) n = Math.floor(Math.random() * MOVES.length);
     move = n; barsInMove = 0;
 }
-function throwon(x) { throwing = x ? 1 : 0; if (throwing) shuffle(); }
+function throwon(x) { throwing = x ? 1 : 0; if (throwing) shuffle(); wake(); }
 
 function notifydeleted() { tsk.cancel(); tsk.freepeer(); }
 
@@ -184,8 +191,8 @@ function frame() {
     for (i = 0; i < 5; i++) if (env[i] > 0.01 || Math.abs(wMove[i] - (i == move ? 1 : 0)) > 0.01) busy = true;
     if (busy) { idle = 0; mgraphics.redraw(); }
     else if (idle++ < 2) mgraphics.redraw();     // a last frame or two to land exactly on the rest pose
+    else { tsk.cancel(); running = 0; }          // at rest: stop the clock until something happens
 }
-var idle = 0;
 
 function paint() {
     var g = mgraphics, sz = g.size, w = sz[0], h = sz[1], i;
