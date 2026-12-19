@@ -132,7 +132,7 @@ function store() {
     var p = [], i;
     for (i = 0; i < NPADS; i++) p.push({ f: pads[i].f, d: pads[i].d, np: pads[i].np, mp: pads[i].mp, l: pads[i].l });
     kits[curKit] = snap();
-    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig, kb: kitOnBeat, pk: playKit, bk: built }));
+    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig, kb: kitOnBeat, pk: playKit, bk: built, oh: openRing }));
     lastOut = s;
     outlet(2, s);
 }
@@ -163,6 +163,8 @@ function restore(sym) {
     if (st.bk) built = [st.bk[0] ? 1 : 0, st.bk[1] ? 1 : 0, st.bk[2] ? 1 : 0];
     kitOnBeat = Number(st.kb) ? 1 : 0;
     outlet(11, "set", kitOnBeat);
+    openRing = Number(st.oh) ? 1 : 0;
+    outlet(13, "set", openRing);
     if (st.ks) kitSig = [st.ks[0] || null, st.ks[1] || null, st.ks[2] || null];
     folderText();
     if (ready) buildList();
@@ -2021,9 +2023,13 @@ function loopNotes() {
 }
 loopNotes.local = 1;
 // the closed hat and the open hat stop each other (one choke group, as a real hi-hat): a closed hat at the same
-// moment as an open hat would cut it off at once, so it is left out there and the open hat rings until the next hat
+// moment as an open hat cuts it off at once. OPEN HAT CUT (0): left like that, the open hat is heard now and then
+// (where bar 4 leaves a closed hat out); RING (1): no closed hat there, the open hat rings until the next hat
+var openRing = 0;
+function openhat(v) { openRing = Number(v) ? 1 : 0; if (ready) store(); }
 function openHatRoom(notes, padOf, timeOf) {
     var opens = [], out = [], i, k, hit;
+    if (!openRing) return notes;
     for (i = 0; i < notes.length; i++) if (padOf(notes[i]) === 6) opens.push(timeOf(notes[i]));
     if (!opens.length) return notes;
     for (i = 0; i < notes.length; i++) {
@@ -2704,6 +2710,7 @@ function ready_in() {
     readMutes(hm ? findRack(hm) : "");
     // a Max tab shows no choice until it is told one
     outlet(11, "set", kitOnBeat);
+    outlet(13, "set", openRing);
     srcWatch();
     buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;

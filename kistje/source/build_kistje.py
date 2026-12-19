@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.20.4"
+VERSION = "v1.21.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -395,13 +395,28 @@ clip_b = button("+ NEW CLIP", [952.0, 34.0, 120.0, 20.0], "btn_newclip",
                      "plays and is selected, so > WAV right after makes audio of the same clip.")
 on_press(clip_b, core, "newclip")
 comment("SWING", [952.0, 60.0, 40.0, 12.0], var="swing_head", size=8.5, color=DIM)
-menu("swing", "Swing", ["Auto", "Off", "On"], [994.0, 58.0, 78.0, 15.0], 0,
+menu("swing", "Swing", ["Auto", "Off", "On"], [1006.0, 58.0, 66.0, 15.0], 0,
      "Swing in new beats and loops. Auto: as often as the genre usually swings (house and tech house often, "
      "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
-comment("CLICKED CLIP", [952.0, 82.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
-src_c = comment("click a clip", [952.0, 95.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
+comment("OPEN HAT", [952.0, 79.0, 54.0, 12.0], var="openhat_head", size=8.5, color=DIM)
+oh = add({"maxclass": "tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["int", "", ""],
+          "parameter_enable": 0, "patching_rect": prect(70, 15), "presentation": 1,
+          "presentation_rect": [1006.0, 77.0, 66.0, 15.0], "varname": "open_hat", "tabs": ["CUT", "RING"],
+          "fontsize": 8.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
+          "bgcolor": [0.0, 0.0, 0.0, 0.0], "tabcolor": [0.3, 0.3, 0.3, 1.0], "htabcolor": ORANGE,
+          "textcolor": [0.86, 0.86, 0.86, 1.0], "colorselectedtext": [0.07, 0.07, 0.07, 1.0], "contrastactivetab": 0,
+          "annotation": "The open hat in new beats and loops. CUT: a closed hat often plays at the same moment and cuts it "
+                        "off (they stop each other, as a real hi-hat), so you hear it now and then. RING: no closed hat "
+                        "where the open hat plays, so it rings every time until the next closed hat.",
+          "annotation_name": "Open Hat"})
+poh = obj("prepend openhat", 1, 1)
+connect(oh, 0, poh, 0)
+connect(poh, 0, core, 0)
+connect(core, 13, oh, 0)
+comment("CLICKED CLIP", [952.0, 97.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
+src_c = comment("click a clip", [952.0, 109.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
 connect(core, 12, src_c, 0)
-split_b = button("SPLIT BEAT", [952.0, 110.0, 120.0, 22.0], "btn_split",
+split_b = button("SPLIT BEAT", [952.0, 123.0, 120.0, 18.0], "btn_split",
                  info="Splits the beat clip you clicked into loops: one MIDI clip each for top, hats, perc, ride and "
                       "claps (only the parts the beat has), with the same notes, in the next empty clip slots. Click one "
                       "and > WAV for audio of it.")
@@ -410,7 +425,7 @@ on_press(split_b, core, "split")
 sp_act = obj("prepend active", 1, 1)
 connect(core, 14, sp_act, 0)
 connect(sp_act, 0, split_b, 0)
-wav_b = button("> WAV", [952.0, 138.0, 120.0, 22.0], "btn_wav",
+wav_b = button("> WAV", [952.0, 144.0, 120.0, 18.0], "btn_wav",
                info="Makes a WAV file of the clip you clicked, as it is: KISTJE mixes the pads itself, the way they play "
                     "with MIX READY. The file goes to User Library > Samples and onto an audio track per genre "
                     "(\"KISTJE house loops\"). The KIT SOUND devices are not in the file.")

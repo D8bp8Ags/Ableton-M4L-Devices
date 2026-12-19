@@ -704,11 +704,19 @@ if (process.argv.includes("--test")) {
     const btSlot = T0.clip_slots.find((x) => x.clip === bt);
     assert.ok(/KISTJE techno beat/.test(bt.name), "Beat: " + bt.name);
     assert.strictEqual(set.view.highlighted_clip_slot, btSlot, "the new clip is selected");
-    // no closed hat at the moment of an open hat (they choke each other: the open hat would be cut off at once)
-    { const oh = bt.notes.filter((n) => n.pitch === 46).map((n) => n.start_time);
-      assert.ok(!bt.notes.some((n) => n.pitch === 42 && oh.some((t) => Math.abs(t - n.start_time) < 0.07)), "open hat has room");
+    // OPEN HAT RING: no closed hat at the moment of an open hat (they choke each other: it would be cut off at once)
+    { core("openhat", [1]);
+      assert.strictEqual(core("(function () { return JSON.parse(dec(lastOut.slice(3))).oh; })"), 1, "kept with the Set");
+      core("newclip");
+      const bt2 = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop();
+      const oh = bt2.notes.filter((n) => n.pitch === 46).map((n) => n.start_time);
+      assert.ok(!bt2.notes.some((n) => n.pitch === 42 && oh.some((t) => Math.abs(t - n.start_time) < 0.07)), "open hat has room");
       const r = core("(function () { return openHatRoom([{p: 6, t: 0.5}, {p: 4, t: 0.5}, {p: 4, t: 0.75}, {p: 10, t: 0.5}], function (n) { return n.p; }, function (n) { return n.t; }).length; })");
-      assert.strictEqual(r, 3); }
+      assert.strictEqual(r, 3);
+      core("openhat", [0]);
+      const r0 = core("(function () { return openHatRoom([{p: 6, t: 0.5}, {p: 4, t: 0.5}], function (n) { return n.p; }, function (n) { return n.t; }).length; })");
+      assert.strictEqual(r0, 2, "CUT: as it is");
+      new LiveAPI("live_set view").set("highlighted_clip_slot", "id", idOf(btSlot)); pump(true); }
     pump(true);
     assert.strictEqual(srcNow(), bt.name.length > 24 ? srcNow() : bt.name, "CLICKED CLIP line: the new beat");
     assert.strictEqual(spOn(), 1); assert.strictEqual(wvOn(), 1);
