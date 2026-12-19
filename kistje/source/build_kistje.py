@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.9.2"
+VERSION = "v1.10.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -294,27 +294,23 @@ def tab(key, label, items, rect, initial, info, target):
     return t_
 
 
-comment("KIT", [666.0, 3.0, 60.0, 12.0], var="kit_head", size=8.5, color=DIM)
-tab("kit_abc", "Kit", ["A", "B", "C"], [666.0, 16.0, 142.0, 16.0], 0,
+comment("KIT", [666.0, 4.0, 60.0, 12.0], var="kit_head", size=8.5, color=DIM)
+tab("kit_abc", "Kit", ["A", "B", "C"], [666.0, 17.0, 142.0, 18.0], 0,
     "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. "
     "Switching loads the other kit, on the next beat while Live plays.", "kit")
-comment("RND GIVES", [666.0, 35.0, 100.0, 12.0], var="rnd_head", size=8.5, color=DIM)
-tab("rnd_mode", "Rnd Gives", ["ANY", "SIMILAR", "OTHER"], [666.0, 48.0, 142.0, 16.0], 0,
+comment("RND GIVES", [666.0, 44.0, 100.0, 12.0], var="rnd_head", size=8.5, color=DIM)
+tab("rnd_mode", "Rnd Gives", ["ANY", "SIMILAR", "OTHER"], [666.0, 57.0, 142.0, 18.0], 0,
     "What RND (and MAKE KIT) gives a pad. ANY: a random sample that fits. SIMILAR: one that sounds close to the "
     "sample on the pad now. OTHER: one that sounds clearly different. KISTJE listens to the samples to know.", "rndmode")
-comment("SAMPLES FROM", [666.0, 67.0, 100.0, 12.0], var="from_head", size=8.5, color=DIM)
-tab("from_src", "Samples From", ["FOLDER", "HEARTS"], [666.0, 80.0, 142.0, 16.0], 0,
+comment("SAMPLES FROM", [666.0, 84.0, 100.0, 12.0], var="from_head", size=8.5, color=DIM)
+tab("from_src", "Samples From", ["FOLDER", "HEARTS"], [666.0, 97.0, 142.0, 18.0], 0,
     "FOLDER: the samples in the folder you picked in the list. HEARTS: only your favourites (the heart on a pad), "
     "from all folders and packs together.", "source")
-comment("SOUND", [666.0, 99.0, 100.0, 12.0], var="sound_head", size=8.5, color=DIM)
-tab("sound_mode", "Sound", ["AS IS", "MIX READY"], [666.0, 112.0, 142.0, 16.0], 1,
+comment("SOUND", [666.0, 124.0, 100.0, 12.0], var="sound_head", size=8.5, color=DIM)
+tab("sound_mode", "Sound", ["AS IS", "MIX READY"], [666.0, 137.0, 142.0, 18.0], 1,
     "MIX READY: mixed like a drum kit: kick and snare loudest, the rest balanced below; low end cut on all but the kick; "
     "tails cut to the GENRE's length in beats at your tempo; the kick tuned to the key of your Set; the open hat stops "
     "when the closed hat plays. AS IS: the samples as they are.", "sound")
-beat_b = button("+ BEAT", [666.0, 134.0, 142.0, 17.0], "btn_beat",
-                info="Makes a new one-bar starter beat for this kit in the next empty clip slot on this track and plays it. "
-                     "The first MAKE KIT makes one by itself.")
-on_press(beat_b, core, "beatclip")
 
 # ------------------------------------------------------------------ style panel: genre and the finish on the kit
 panel([816.0, 1.0, 128.0, 165.0], "panel_style")
@@ -367,22 +363,25 @@ connect(pam, 0, core, 0)
 connect(tdev, 1, am, 0)
 comment("SWING", [868.0, 72.0, 72.0, 12.0], var="swing_head", size=8.5, color=DIM)
 menu("swing", "Swing", ["Auto", "Off", "On"], [868.0, 85.0, 72.0, 15.0], 0,
-     "Swing in the starter beat (+ BEAT). Auto: as often as the genre usually swings (house and tech house often, "
+     "Swing in new beats and loops (+ CLIP). Auto: as often as the genre usually swings (house and tech house often, "
      "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
-# LOOPS: a top / hat / perc / ride / clap loop as a clip, and any clip of this track as a WAV
-comment("LOOP", [820.0, 125.0, 30.0, 12.0], var="loop_head", size=8.5, color=DIM)
-menu("loopkind", "Loop", ["Top", "Hats", "Perc", "Ride", "Claps"], [852.0, 123.0, 88.0, 15.0], 0,
-     "The kind of loop + CLIP makes, with the groove, swing and loud and soft hits measured in thousands of real drum "
-     "loops of the genre. Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, shaker. "
-     "Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim.", "loop_in")
-clip_b = button("+ CLIP", [820.0, 143.0, 58.0, 17.0], "btn_loopclip",
-                info="Makes a new four-bar loop of the kind chosen in LOOP, in the next empty clip slot on this track, "
-                     "and plays it. Only the loop's pads play.")
-on_press(clip_b, core, "loopclip")
+# CLIPS: a starter beat or a top / hat / perc / ride / clap loop as a clip, and any clip of this track as a WAV
+comment("CLIP", [820.0, 125.0, 30.0, 12.0], var="clip_head", size=8.5, color=DIM)
+menu("clipkind", "Clip", ["Beat", "Top", "Hats", "Perc", "Ride", "Claps"], [852.0, 123.0, 88.0, 15.0], 0,
+     "What + CLIP makes. Beat: a four-bar starter beat for the whole kit in the genre's groove. Top, Hats, Perc, Ride, "
+     "Claps: a loop of only those pads (Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, "
+     "shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim). With a beat "
+     "clip of this track selected, + CLIP takes those pads out of it; with nothing selected it makes a new loop, with "
+     "the groove measured in thousands of real drum loops of the genre.", "clipkind_in")
+clip_b = button("+ CLIP", [820.0, 143.0, 58.0, 17.0], "btn_newclip",
+                info="Makes a new clip of the kind chosen in CLIP in the next empty clip slot on this track and plays it. "
+                     "A loop kind with a beat clip selected: only those pads of that beat, same notes. The first MAKE KIT "
+                     "makes a beat by itself.")
+on_press(clip_b, core, "newclip")
 wav_b = button("WAV", [882.0, 143.0, 58.0, 17.0], "btn_wav",
                info="Turns the selected clip of this track (a loop, a beat or your own) into a WAV file: KISTJE mixes the "
                     "pads itself, the way they play with MIX READY. The file goes to User Library > Samples and onto an "
-                    "audio track per genre (\"KISTJE house loops\"). With no clip of this track selected it makes a new loop first. "
+                    "audio track per genre (\"KISTJE house loops\"). With no clip of this track selected it first makes a new one of the kind chosen in CLIP. "
                     "The KIT SOUND devices are not in the file.")
 on_press(wav_b, core, "wav")
 
@@ -409,7 +408,7 @@ for bx in boxes:
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Beat"]}, "1": {"index": 1, "name": "Style", "parameters": ["Genre", "Kit Sound", "Amount", "Swing", "Loop"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Clip"]}, "1": {"index": 1, "name": "Style", "parameters": ["Genre", "Kit Sound", "Amount", "Swing", "Clip"]}}
 params["inherited_shortname"] = 1
 
 WIDTH = 948.0 + PADX

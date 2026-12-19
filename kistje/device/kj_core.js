@@ -16,7 +16,9 @@
 //                  each pad rings (in beats, from the tempo), the low end cut per pad, the starter beat and its swing
 //   KIT SOUND      a finish on the whole kit, right after the Drum Rack: CLEAN, PUNCHY, DUSTY or WIDE (AMOUNT = how much)
 //   KIT A / B / C  three kits; switching loads the other kit (on the next beat while Live plays)
-//   + BEAT         a new starter beat clip for the kit, in the next empty clip slot
+//   CLIP, + CLIP   a new starter beat or a loop (top, hats, perc, ride, claps) in the next empty clip slot; a loop kind
+//                  with a beat clip selected takes those pads out of that beat
+//   WAV            the selected clip of this track mixed into an audio file, on an audio track per genre
 //   BACK           undoes the last change of samples (the first MAKE KIT: the Drum Rack it made goes again)
 // While Live plays, every change of samples waits for the next beat, so the groove keeps going.
 //
@@ -1424,7 +1426,7 @@ function makeBeat(quiet) {
         if (tomOn && r() < 0.5) { add(11, when(58), VG); add(11, when(60), VO); add(11, when(62), VX); }
         else { add(back, when(61), VG); add(back, when(62), Math.round((VG + VO) / 2)); add(back, when(63), VO); }
     }
-    if (!notes.length) { if (!quiet) status("Make a kit first (MAKE KIT), then + BEAT."); return ""; }
+    if (!notes.length) { if (!quiet) status("Make a kit first (MAKE KIT), then + CLIP."); return ""; }
     at(slot).call("create_clip", 16);
     var name = "KISTJE " + (genre ? GENRES[genre].toLowerCase() + " " : "") + "beat " + (++beatN) + (swung && sw > 0.5 ? " swing" : "");
     at(slot + " clip").set("name", name);
@@ -1536,6 +1538,10 @@ var LOOPLANES = [
     [{ p: 7, k: 3, d: 1, use: 1 }, { p: 8, k: 1, d: 0.6, use: 0.6 }],
     [{ p: 3, k: 4, d: 1, use: 1 }, { p: 2, k: 4, d: 0.5, use: 0.6 }, { p: 1, k: 4, d: 0.3, use: 0.4 }]];
 function loop_in(v) { loopKind = Math.max(0, Math.min(LOOPKINDS.length - 1, Number(v) || 0)); }
+// the CLIP menu: 0 = a starter beat, 1 ... 5 = a loop (top, hats, perc, ride, claps)
+var clipKind = 0;
+var CLIPWORDS = ["beat", "top", "hats", "perc", "ride", "claps"];
+function clipkind_in(v) { clipKind = Math.max(0, Math.min(LOOPKINDS.length, Number(v) || 0)); if (clipKind) loopKind = clipKind - 1; }
 // the notes of a new four-bar loop: [{p, t (beats), db}]; one bar is drawn from the measured chances, bars 2 and 3
 // repeat it, bar 4 changes a little
 function loopNotes() {
@@ -1594,11 +1600,46 @@ function loopPads() {
     return out.join(", ");
 }
 loopPads.local = 1;
-// + CLIP
-function loopclip() {
+function loopclip(pre) {
     var c = loopClip(loopNotes(), 0);
-    if (c) status("New " + LOOPNAMES[loopKind] + ": \"" + c.name + "\". Only " + loopPads() + " play. WAV turns it into audio.");
+    if (c) status((pre || "") + "New " + LOOPNAMES[loopKind] + ": \"" + c.name + "\". Only " + loopPads() + " play. WAV turns it into audio.");
 }
+// + CLIP: Beat = a new starter beat. A loop kind: with a beat clip of this track selected (one with the kick in it),
+// a copy of that beat with only the loop's pads, same notes; else a new loop with the measured groove.
+function newclip() {
+    if (!clipKind) { beatclip(); return; }
+    var h = home(), sel = selectedClip(h), L = LOOPLANES[loopKind], want = [], keep = [], beat = 0, i, p;
+    for (i = 0; i < L.length; i++) want.push(L[i].p);
+    if (sel) for (i = 0; i < sel.notes.length; i++) {
+        p = padOfNote(sel.notes[i].pitch);
+        if (want.indexOf(p) >= 0) keep.push(sel.notes[i]);
+        if (p === 0) beat = 1;
+    }
+    if (beat && keep.length) {
+        var c = takeOut(h, sel, keep);
+        if (c) status("\"" + c + "\": only " + loopPads() + " of \"" + sel.name + "\", the same notes. WAV turns it into audio.");
+        return;
+    }
+    loopclip(beat ? "\"" + sel.name + "\" has no " + loopPads() + ". " : "");
+}
+// a copy of the selected clip with only some of its notes, in the next empty clip slot; returns its name
+function takeOut(h, sel, keep) {
+    var n = at(h.t).getcount("clip_slots"), s, slot = "", notes = [], i;
+    for (s = 0; s < n; s++) if (Number(get1(h.t + " clip_slots " + s, "has_clip")) !== 1) { slot = h.t + " clip_slots " + s; break; }
+    if (!slot) { at("live_set").call("create_scene", -1); slot = h.t + " clip_slots " + n; }
+    for (i = 0; i < keep.length; i++) {
+        var k = keep[i];
+        notes.push({ pitch: k.pitch, start_time: k.start_time, duration: k.duration || 0.2, velocity: k.velocity, mute: k.mute ? 1 : 0 });
+    }
+    var name = sel.name + " - " + CLIPWORDS[clipKind];
+    at(slot).call("create_clip", sel.len);
+    at(slot + " clip").set("name", name);
+    at(slot + " clip").call("add_new_notes", { notes: notes });
+    at(slot).call("fire");
+    try { new LiveAPI("live_set view").set("highlighted_clip_slot", "id", Number(at(slot).id)); } catch (e) { }
+    return name;
+}
+takeOut.local = 1;
 
 // ------------------------------------------------------------------ WAV: KISTJE mixes a clip into an audio file
 // Each sample is read the way the pad plays it (MIX READY: its gain, low cut, tail and fade; the kick tuned to the key),
@@ -1617,6 +1658,8 @@ function wav() {
         WAVSR = bms > 0 ? Math.round(44100 / (bms / 1000)) : 44100;
     } catch (e) { WAVSR = 44100; }
     var h = home(), sel = selectedClip(h), notes = [], len = 16, name, i;
+    // nothing selected and CLIP says Beat: a new starter beat first
+    if (!sel && !clipKind) { if (!makeBeat(0)) return; sel = selectedClip(h); if (!sel) return; }
     if (sel) {
         len = Math.max(1, Math.min(64, sel.len));
         for (i = 0; i < sel.notes.length; i++) {
@@ -2138,7 +2181,7 @@ function swing_in(v) {
     var m = Math.max(0, Math.min(2, Number(v) || 0)), changed = m !== swingMode;
     swingMode = m;
     if (!ready || !changed) return;
-    status("SWING " + SWINGS[m] + (m === 0 ? ": the next beat swings as often as " + (genre ? GENRES[genre].toLowerCase() : "the genre") + " usually does." : m === 1 ? ": the next beats are straight." : ": the next beats swing.") + " + BEAT makes one.");
+    status("SWING " + SWINGS[m] + (m === 0 ? ": the next beat swings as often as " + (genre ? GENRES[genre].toLowerCase() : "the genre") + " usually does." : m === 1 ? ": the next beats are straight." : ": the next beats swing.") + " + CLIP makes one.");
 }
 function kitsound(v) {
     var k = Math.max(0, Math.min(KITSOUNDS.length - 1, Number(v) || 0)), changed = ksSeen && k !== kitSound;

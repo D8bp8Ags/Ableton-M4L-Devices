@@ -348,7 +348,7 @@ if (process.argv.includes("--test")) {
     assert.ok(beats[0].clip.notes.filter((n) => n.pitch === 36).length >= 4, "kick on every beat");
     assert.ok(beats[0].fired);
     core("beatclip");
-    assert.strictEqual(slots.filter((x) => x.clip && /KISTJE beat/.test(x.clip.name)).length, beats.length + 1, "+ BEAT adds a clip");
+    assert.strictEqual(slots.filter((x) => x.clip && /KISTJE beat/.test(x.clip.name)).length, beats.length + 1, "a beat clip more");
     // MIX READY (on by default): hats choke each other, gain set from the loudness, kick tuned to the key (D)
     const chainOf = (note) => rack().chains.find((c) => c.in_note === note);
     assert.strictEqual(chainOf(42).choke_group, 1); assert.strictEqual(chainOf(46).choke_group, 1);
@@ -574,6 +574,25 @@ if (process.argv.includes("--test")) {
     core("genre_in", [1]); core("loop_in", [0]); core("loopclip"); core("wav"); pump(true);
     const TT = set.tracks.find((t) => t.name === "KISTJE techno loops");
     assert.ok(TT && set.tracks.indexOf(TT) === 2, "techno loops track after the house one: " + set.tracks.map((t) => t.name));
+    // CLIP menu: Beat + CLIP = a starter beat; Top with that beat selected = only the top pads of that beat, same notes
+    core("clipkind_in", [0]); core("newclip");
+    const bt = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop();
+    assert.ok(/KISTJE techno beat/.test(bt.name), "Beat: " + bt.name);
+    core("clipkind_in", [1]); core("newclip");
+    const tk = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop(), topNotes = [42, 43, 40, 44];
+    assert.strictEqual(tk.name, bt.name + " - top");
+    const fromBeat = bt.notes.filter((n) => topNotes.includes(n.pitch));
+    assert.ok(fromBeat.length > 0 && tk.notes.length === fromBeat.length, "same top notes: " + tk.notes.length + " of " + fromBeat.length);
+    assert.ok(tk.notes.every((n) => fromBeat.some((m) => m.pitch === n.pitch && m.start_time === n.start_time && m.velocity === n.velocity)));
+    assert.strictEqual(tk.length, bt.length);
+    // with that top clip selected (no kick): Hats makes a new hat loop, not a copy
+    core("clipkind_in", [2]); core("newclip");
+    assert.ok(/techno hat loop/.test(T0.clip_slots.map((x) => x.clip).filter(Boolean).pop().name));
+    // WAV with nothing selected and CLIP on Beat: a new beat first, then the file
+    set.view.highlighted_clip_slot = null; core("clipkind_in", [0]);
+    const nw = Object.keys(written).length; core("wav"); pump(true);
+    assert.strictEqual(Object.keys(written).length, nw + 1, "WAV of a new beat");
+    assert.ok(/KISTJE techno beat/.test(Object.keys(written).pop()), Object.keys(written).pop());
     // old Live: a clear message
     app.minor = 2; core("ready_in");
     assert.ok(/needs Live 12.4/.test(lastOf(1)[2]));
