@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.19.2"
+VERSION = "v1.19.3"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -149,7 +149,7 @@ mo = obj("midiout", 1, 0, [])
 connect(mi, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
-core = obj("js kj_core.js", 1, 15)
+core = obj("js kj_core.js", 1, 16)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
@@ -417,7 +417,7 @@ clip_b = button("+ MIDI", [952.0, 112.0, 120.0, 22.0], "btn_newclip", pname="+ C
                      "(CLIP). FROM BEAT: the part chosen in CLIP out of the beat you clicked; the beat stays selected for "
                      "the next part. Grey with FROM BEAT and Beat: that beat is already there.")
 on_press(clip_b, core, "newclip")
-# greyed with FROM BEAT and Beat: the beat is already there (core outlet 14: 0 = grey, 1 = on)
+# greyed with FROM BEAT and Beat (that beat is already there) or no usable clip clicked (core outlet 14: 0 = grey, 1 = on)
 nc_act = obj("prepend active", 1, 1)
 connect(core, 14, nc_act, 0)
 connect(nc_act, 0, clip_b, 0)
@@ -428,6 +428,10 @@ wav_b = button("+ WAV", [952.0, 139.0, 120.0, 22.0], "btn_wav", pname="WAV",
                     "Samples and onto an audio track per genre (\"KISTJE house loops\"). The KIT SOUND devices are not "
                     "in the file.")
 on_press(wav_b, core, "wav")
+# greyed with FROM BEAT and no usable clip clicked (core outlet 15)
+wv_act = obj("prepend active", 1, 1)
+connect(core, 15, wv_act, 0)
+connect(wv_act, 0, wav_b, 0)
 
 # where the beat is: a light tick on every beat, so changes while Live plays land on the next beat; the core turns it
 # on only while a change waits for the beat

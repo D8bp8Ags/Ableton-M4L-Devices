@@ -663,12 +663,12 @@ if (process.argv.includes("--test")) {
     // CLIP menu: Beat + CLIP = a starter beat; Top with that beat selected = only the top pads of that beat, same notes
     // FROM BEAT with Beat: + MIDI is grey and makes nothing (that beat is already there)
     core("clipkind_in", [0]);
-    assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[2], 0, "+ MIDI grey with FROM BEAT + Beat");
+    assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[1], 0, "+ MIDI grey with FROM BEAT + Beat");
     const nBefore = T0.clip_slots.filter((x) => x.clip).length;
     core("newclip"); assert.ok(/already there/.test(lastOf(1)[2]), lastOf(1)[2]);
     assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nBefore);
     // FROM NEW with Beat: a new starter beat; then FROM BEAT again for taking parts out of it
-    core("clipfrom", [1]); assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[2], 1);
+    core("clipfrom", [1]); assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[1], 1);
     core("newclip"); core("clipfrom", [0]);
     const bt = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop();
     assert.ok(/KISTJE techno beat/.test(bt.name), "Beat: " + bt.name);
@@ -710,6 +710,12 @@ if (process.argv.includes("--test")) {
       new LiveAPI("live_set view").set("highlighted_clip_slot", "id", idOf(osl)); pump(true);
       assert.strictEqual(srcNow(), "clip on another track");
       core("wav"); assert.ok(/on another track/.test(lastOf(1)[2]), lastOf(1)[2]); }
+    // FROM BEAT and nothing usable clicked: both buttons grey; FROM NEW: both on
+    set.view.highlighted_clip_slot = null; core("clipkind_in", [2]);
+    assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[1], 0); assert.strictEqual(outs.filter((o) => o[0] === 15).pop()[1], 0);
+    core("clipfrom", [1]);
+    assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[1], 1); assert.strictEqual(outs.filter((o) => o[0] === 15).pop()[1], 1);
+    core("clipfrom", [0]);
     // nothing selected, FROM BEAT: a message, no clip
     set.view.highlighted_clip_slot = null; core("clipkind_in", [2]);
     assert.strictEqual(srcNow(), "click a beat clip");
@@ -890,7 +896,8 @@ core("rnd", [2]);          // another snare, so the last message is about the pa
         await page.reload();
         const r = await page.evaluate((o) => render(o),
             { patcher, sources, page: 0, scale: 2, setup: { view_pads: ["json(" + JSON.stringify(v) + ")"] }, texts, values: vals || {},
-              inactive: outs.filter((o) => o[0] === 14).pop()[2] === 0 ? { btn_newclip: 1 } : {} });
+              inactive: Object.assign({}, outs.filter((o) => o[0] === 14).pop()[1] === 0 ? { btn_newclip: 1 } : {},
+                                  outs.filter((o) => o[0] === 15).pop()[1] === 0 ? { btn_wav: 1 } : {}) });
         await page.setViewportSize({ width: r.w, height: r.h });
         await page.locator("#c").screenshot({ path: path.join(OUT, file) });
         console.log(file, r.w + "x" + r.h);

@@ -32,7 +32,7 @@
 // process next to Live (Node for Max), several samples at once. Without it KISTJE does it all itself, as before.
 autowatch = 0;
 inlets = 1;
-outlets = 15;
+outlets = 16;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
@@ -1857,15 +1857,31 @@ function loop_in(v) { loopKind = Math.max(0, Math.min(LOOPKINDS.length - 1, Numb
 // the CLIP menu: 0 = a starter beat, 1 ... 5 = a loop (top, hats, perc, ride, claps)
 var clipKind = 0;
 var CLIPWORDS = ["beat", "top", "hats", "perc", "ride", "claps"];
-function clipkind_in(v) { clipKind = Math.max(0, Math.min(LOOPKINDS.length, Number(v) || 0)); if (clipKind) loopKind = clipKind - 1; srcShow(); midiActive(); }
+function clipkind_in(v) { clipKind = Math.max(0, Math.min(LOOPKINDS.length, Number(v) || 0)); if (clipKind) loopKind = clipKind - 1; srcShow(); }
 // FROM says where it comes from, CLIP which part. + MIDI is grey with FROM BEAT and Beat: that beat is already there
-function midiActive() { var v = clipFrom || clipKind ? 1 : 0; outlet(14, "active", v); dlog("+ MIDI " + (v ? "on" : "grey") + " (FROM " + (clipFrom ? "NEW" : "BEAT") + ", CLIP " + CLIPWORDS[clipKind] + ")"); }
-midiActive.local = 1;
+// + MIDI (outlet 14) and + WAV (outlet 15) are grey when they have nothing to work with: FROM BEAT with no usable clip
+// clicked (a loop kind needs a beat with the kick in it), and + MIDI also with FROM BEAT and Beat (that beat exists)
+var btnLast = "";
+function buttons(sel) {
+    var m = 1, w = 1;
+    if (!clipFrom) {
+        if (!sel) m = w = 0;
+        else if (clipKind && !kindNotes(sel).beat) m = w = 0;
+        if (!clipKind) m = 0;
+    }
+    var k = m + "" + w;
+    if (k === btnLast) return;
+    btnLast = k;
+    outlet(14, m);
+    outlet(15, w);
+    dlog("+ MIDI " + (m ? "on" : "grey") + ", + WAV " + (w ? "on" : "grey") + " (FROM " + (clipFrom ? "NEW" : "BEAT") + ", CLIP " + CLIPWORDS[clipKind] + ")");
+}
+buttons.local = 1;
 // FROM: 0 = BEAT (out of the clip you clicked), 1 = NEW (always a new clip with the genre's groove). Kept with the Set
 // (not a Live parameter, so older Sets keep their data)
 var clipFrom = 0, srcLast = "";
 var srcTask = new Task(function () { srcShow(); });
-function clipfrom(v) { clipFrom = Number(v) ? 1 : 0; if (ready) store(); srcShow(); midiActive(); }
+function clipfrom(v) { clipFrom = Number(v) ? 1 : 0; if (ready) store(); srcShow(); }
 // the line under FROM: which clip + MIDI and + WAV work from. It follows the clip you click: Live cannot report the
 // selected clip slot itself, so KISTJE listens to what changes with it (the clip shown below, the selected scene and
 // track); nothing is polled
@@ -1884,16 +1900,17 @@ function srcWatch() {
 srcWatch.local = 1;
 function srcShow() {
     if (!ready) return;
-    var t;
+    var t, sel = null;
     if (clipFrom) t = "a new " + (clipKind ? LOOPNAMES[loopKind] : "beat");
     else {
-        var sel = selectedClip(home());
+        sel = selectedClip(home());
         if (!sel) t = selWhy === "other" ? "clip on another track" : selWhy === "audio" ? "audio clip: click a MIDI one" : clipKind ? "click a beat clip" : "click a clip";
         else if (clipKind && !kindNotes(sel).beat) t = "no beat: click one";
         else t = sel.name;
     }
     t = String(t);
     if (t.length > 24) t = t.substr(0, 11).replace(/\s+$/, "") + "..." + t.substr(t.length - 10).replace(/^\s+/, "");
+    buttons(sel);
     if (t !== srcLast) { srcLast = t; outlet(12, "set", t); dlog("FROM line: " + t + " (Live told KISTJE " + srcSeen + "x)"); }
 }
 srcShow.local = 1;
@@ -2594,7 +2611,6 @@ function ready_in() {
     // a Max tab shows no choice until it is told one
     outlet(11, "set", kitOnBeat);
     outlet(13, "set", clipFrom);
-    midiActive();
     srcWatch();
     buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;
