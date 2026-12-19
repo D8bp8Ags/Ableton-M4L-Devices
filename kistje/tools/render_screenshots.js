@@ -222,7 +222,8 @@ LiveAPI.prototype.get = function (k) {
     if (v && typeof v === "object" && !Array.isArray(v)) return ["id", idOf(v)];
     return typeof v === "string" ? v.split(" ") : [v];
 };
-LiveAPI.prototype.set = function (k, v, ...w) { const o = resolve(this.path); if (k === "highlighted_clip_slot") o[k] = resolve("id " + w[0]); else o[k] = v; };
+let sets = 0, strs = 0;
+LiveAPI.prototype.set = function (k, v, ...w) { sets++; const o = resolve(this.path); if (k === "highlighted_clip_slot") o[k] = resolve("id " + w[0]); else o[k] = v; };
 LiveAPI.prototype.getcount = function (k) { const o = resolve(this.path); return o && o[k] ? o[k].length : 0; };
 LiveAPI.prototype.call = function (f, ...a) {
     const o = resolve(this.path);
@@ -545,7 +546,9 @@ if (process.argv.includes("--test")) {
     const kitA = rack().chains.map((c) => c.devices[0].sample.file_path).join("|");
     core("kit", [1]); core("make");
     assert.notStrictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA);
-    core("kit", [0]);
+    { const g0 = gets, s0 = sets, c0 = calls.length; core("kit", [0]); pump(true);
+      // a kit switch only changes what is different: no knob set to the value it already has, no text lookups again
+      assert.ok(sets - s0 <= 30 && calls.slice(c0).filter((c) => /^str_for_value/.test(c)).length <= 2, "light kit switch: sets " + (sets - s0)); }
     assert.strictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA, "kit A back");
     // picking a line in the list uses that folder; the line shows as chosen
     const fc = () => outs.filter((o) => o[0] === 3).slice(-2).map((o) => o[3]).join(" ");

@@ -93,6 +93,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.12.1**: lighter on Live when switching kits A / B / C (and with RND, MAKE KIT and KIT SOUND): knobs that already have the right value are left alone (every change is an undo step and a redraw in Live), choices in menus are looked up once, and the KIT SOUND is only set again when the kit's loudness changed. A switch now changes about 60 % fewer knobs. Fixed: two devices with a knob of the same name (Glue and Compressor Threshold) could share a worked-out value.
 - **v1.12.0**: the KIT SOUND devices sit together in one Audio Effect Rack, "KISTJE KIT SOUND", right after the Drum Rack. Kits from older versions get the rack the first time KIT SOUND is used.
 - **v1.11.1**: switching KIT SOUND is quick: its five devices stay on the kit and are only switched on or off.
 - **v1.11.0**: the KIT SOUNDs are now set the way the drum groups of professional projects are: Punchy is Compressor and a Saturator clipper (the most common chain there), Dusty uses Drum Buss as they do (soft, half wet, no boom, no compressor) with a warm Saturator, Clean is the Glue (2:1 for classic house, 30 ms attack for afro house). Genres pick the KIT SOUND their projects use most. Every KIT SOUND keeps the volume.

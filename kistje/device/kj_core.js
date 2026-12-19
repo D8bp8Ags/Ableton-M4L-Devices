@@ -413,7 +413,7 @@ function samplePath(simpler) {
 samplePath.local = 1;
 function load(simpler, chain, file, name) {
     at(simpler).call("replace_sample", file);
-    at(simpler).set("playback_mode", 1);          // one-shot: the whole hit plays, like a drum pad should
+    setIf(simpler, "playback_mode", 1);           // one-shot: the whole hit plays, like a drum pad should
     if (chain) at(chain).set("name", name);
 }
 load.local = 1;
@@ -813,8 +813,9 @@ nameOf.local = 1;
 // the parameter of device dev whose name matches re ("" when it has none)
 // where a knob sits is the same in every device of a kind, so it is looked up by name once (per kind) and remembered
 var knobAt = {}, knobRange = {};
-function findParam(dev, re) {
-    var cls = clean(get1(dev, "class_name") || ""), key = cls + "|" + re.source, i, n;
+function findParam(dev, re, cls) {
+    if (cls === undefined) cls = clean(get1(dev, "class_name") || "");
+    var key = cls + "|" + re.source, i, n;
     if (cls && knobAt[key] !== undefined) return knobAt[key] < 0 ? "" : dev + " parameters " + knobAt[key];
     n = at(dev).getcount("parameters");
     for (i = 0; i < n && !re.test(nameOf(dev + " parameters " + i)); i++) { }
@@ -822,23 +823,28 @@ function findParam(dev, re) {
     return i < n ? dev + " parameters " + i : "";
 }
 findParam.local = 1;
-var solved = {};
+var solved = {}, itemAt = {};
 // set: {show: number} = the value that shows it; {x: 0..1} = that far along; {item: re} = the choice whose text
-// matches; {raw: v} = that value
+// matches; {raw: v} = that value. A knob that already has the value is left alone (every change Live makes is a step
+// in its undo list and a redraw), and what a value shows is worked out once per kind of device.
 function setParam(dev, re, how) {
-    var par = findParam(dev, re);
+    var cls = clean(get1(dev, "class_name") || ""), par = findParam(dev, re, cls);
     if (!par) return 0;
-    var rk = clean(get1(dev, "class_name") || "") + "|" + re.source, rg = knobRange[rk];
+    var rk = cls + "|" + re.source, rg = knobRange[rk];
     if (!rg) knobRange[rk] = rg = [Number(at(par).get("min")), Number(at(par).get("max"))];
     var lo = rg[0], hi = rg[1], v;
     if (how.raw !== undefined) v = how.raw;
     else if (how.x !== undefined) v = lo + (hi - lo) * Math.max(0, Math.min(1, how.x));
     else if (how.item) {
-        v = null;
-        for (var k = Math.round(lo); k <= Math.round(hi) && k - lo < 40; k++) if (how.item.test(shown(par, k))) { v = k; break; }
-        if (v === null) return 0;
+        var ik = rk + "|" + how.item.source;
+        if (itemAt[ik] === undefined) {
+            itemAt[ik] = -1;
+            for (var k = Math.round(lo); k <= Math.round(hi) && k - lo < 40; k++) if (how.item.test(shown(par, k))) { itemAt[ik] = k; break; }
+        }
+        if (itemAt[ik] < 0) return 0;
+        v = itemAt[ik];
     } else {
-        var key = re.source + "|" + Math.round(how.show * 100);
+        var key = rk + "|" + Math.round(how.show * 100);
         if (solved[key] === undefined) {
             var a = lo, b = hi, up = shownNumber(shown(par, hi)) >= shownNumber(shown(par, lo)), it, mid;
             for (it = 0; it < 26; it++) {
@@ -849,7 +855,8 @@ function setParam(dev, re, how) {
         }
         v = solved[key];
     }
-    at(par).set("value", Math.max(lo, Math.min(hi, v)));
+    v = Math.max(lo, Math.min(hi, v));
+    if (Math.abs(Number(get1(par, "value")) - v) > Math.abs(hi - lo) * 1e-6) at(par).set("value", v);
     return 1;
 }
 setParam.local = 1;
@@ -857,9 +864,12 @@ setParam.local = 1;
 // ------------------------------------------------------------------ MIX READY (per pad)
 // gain to a set level per pad (kick loudest), the kick tuned to the key of the Set, low end cut, tail cut to the
 // genre's length in beats, hats choke each other. AS IS puts it all back.
+// set a property only when it is not already that (each change is an undo step and a redraw in Live)
+function setIf(path, prop, v) { if (Math.abs(Number(get1(path, prop)) - v) > 1e-9) at(path).set(prop, v); }
+setIf.local = 1;
 function prepare(p, simpler, chain) {
     var mp = pads[p].mp;
-    if (p === 4 || p === 6) at(chain).set("choke_group", mixReady ? 1 : 0);
+    if (p === 4 || p === 6) setIf(chain, "choke_group", mixReady ? 1 : 0);
     if (!mp) return;
     analyze(mp, function (f) {
         if (!f || pads[p].mp !== mp) return;
@@ -867,7 +877,7 @@ function prepare(p, simpler, chain) {
         var G = GEN[genre];
         var g = mixReady ? Math.max(-24, Math.min(24, TARGET + LEVEL[p] - f.loud)) : 0;
         // Simpler's own Gain knob (shows dB); the sample's gain when this Simpler has none
-        if (!setParam(simpler, /^gain$/i, { show: g }) && at(simpler + " sample").id) at(simpler + " sample").set("gain", gainValue(g));
+        if (!setParam(simpler, /^gain$/i, { show: g }) && at(simpler + " sample").id) setIf(simpler + " sample", "gain", gainValue(g));
         if (p === 0) {
             var tp = param(simpler, "Transpose"), st = 0;
             if (mixReady && f.f0 > 0) {
@@ -875,7 +885,7 @@ function prepare(p, simpler, chain) {
                 st = ((keyRoot() - Math.round(midi)) % 12 + 12) % 12;
                 if (st > 6) st -= 12;
             }
-            if (tp) at(tp).set("value", st);
+            if (tp) setIf(tp, "value", st);
         }
         // low end cut (Simpler's own filter, high pass)
         var hz = LOWCUT[genre] ? LOWCUT[genre][p] : HIPASS[p] * G.hp;
@@ -890,12 +900,12 @@ function prepare(p, simpler, chain) {
         var smp = at(simpler + " sample").id ? simpler + " sample" : "", frames = smp ? Number(get1(smp, "length")) || 0 : 0;
         if (mixReady && lenMs > ms * 1.15) {
             if (frames > 0) {
-                at(smp).set("start_marker", 0);
-                at(smp).set("end_marker", Math.max(64, Math.round(frames * Math.min(1, ms / lenMs))));
+                setIf(smp, "start_marker", 0);
+                setIf(smp, "end_marker", Math.max(64, Math.round(frames * Math.min(1, ms / lenMs))));
             }
             setParam(simpler, /^fade out$/i, { show: Math.max(5, ms * 0.35) });
         } else {
-            if (frames > 0) at(smp).set("end_marker", frames);
+            if (frames > 0) setIf(smp, "end_marker", frames);
             setParam(simpler, /^fade out$/i, { x: 0 });
         }
         // the KIT SOUND glue follows how loud the kit is
@@ -1033,6 +1043,7 @@ var BUSRACK = "KISTJE KIT SOUND";
 function applyBus(remove) {
     var h = home(), rack = h ? findRack(h) : "", m = /devices (\d+)$/.exec(rack || ""), i, d, k;
     if (!m) return 0;
+    busLv = kitLevel();
     var ri = Number(m[1]), n = at(h.t).getcount("devices"), box = "", old = [];
     for (d = ri + 1; d < n; d++) {
         var path = h.t + " devices " + d, nm = nameOf(path), cls = clean(get1(path, "class_name") || "");
@@ -1080,7 +1091,14 @@ applyBus.local = 1;
 // the KIT SOUND rack goes when the Drum Rack KISTJE made goes (BACK)
 function removeBus() { applyBus(1); }
 removeBus.local = 1;
-var busTask = new Task(function () { applyBus(); });
+var busTask = new Task(function () {
+    // after a pad changed: only when the kit's loudness (what the KIT SOUND is set from) changed
+    var lv = kitLevel();
+    if (Math.abs(lv - busLv) < 0.05) return;
+    applyBus();
+});
+var busLv = -999;
+var amountTask = new Task(function () { applyBus(); });
 
 // MIX READY switched on or off: apply to every pad (or undo it)
 function prepareAll() {
@@ -2242,8 +2260,8 @@ function amount_in(v) {
     amount = a;
     amSeen = 1;
     if (!ready || !changed || !kitSound) return;
-    busTask.cancel();
-    busTask.schedule(250);             // wait until the dial stops turning
+    amountTask.cancel();
+    amountTask.schedule(250);          // wait until the dial stops turning
 }
 function make() {
     var list = [], i;
