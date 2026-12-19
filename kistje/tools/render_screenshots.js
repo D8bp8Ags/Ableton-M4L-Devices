@@ -231,7 +231,9 @@ LiveAPI.prototype.call = function (f, ...a) {
         case "get_major_version": return o.major;
         case "get_minor_version": return o.minor;
         case "insert_device": {
-            const d = a[0] === "Drum Rack" ? { name: "Drum Rack", class_name: "DrumGroupDevice", type: 1, can_have_drum_pads: 1, chains: [] } : DEVS[a[0]]();
+            const d = a[0] === "Drum Rack" ? { name: "Drum Rack", class_name: "DrumGroupDevice", type: 1, can_have_drum_pads: 1, chains: [] }
+                : a[0] === "Audio Effect Rack" ? { name: "Audio Effect Rack", class_name: "AudioEffectGroupDevice", type: 2, can_have_drum_pads: 0, can_have_chains: 1, chains: [], parameters: [P("Device On", 0, 1, 1, String)] }
+                : DEVS[a[0]]();
             o.devices.splice(a[1] === undefined ? o.devices.length : a[1], 0, d);
             return ["id", idOf(d)];
         }
@@ -295,9 +297,11 @@ if (process.argv.includes("--test")) {
     assert.deepStrictEqual(files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_folders.txt"], ["Samples:/Dub Drums"]);
     // the KIT SOUND devices go on once, all five; CLEAN switches on only the Glue
     const KS = ["KISTJE Buss", "KISTJE Comp", "KISTJE Glue", "KISTJE Saturator", "KISTJE Wide"];
-    const onNames = () => kitDevs().slice(2).filter((d) => KS.includes(d.name) && d.parameters[0].value === 1).map((d) => d.name);
-    const kdev = (n) => kitDevs().find((d) => d.name === n);
-    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), KS, "a Drum Rack after KISTJE, then the KIT SOUND devices");
+    const ksDevs = () => (kitDevs()[2] && kitDevs()[2].chains ? kitDevs()[2].chains[0].devices : []);
+    const onNames = () => ksDevs().filter((d) => d.parameters[0].value === 1).map((d) => d.name);
+    const kdev = (n) => ksDevs().find((d) => d.name === n);
+    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE KIT SOUND"], "a Drum Rack after KISTJE, then the KIT SOUND rack");
+    assert.deepStrictEqual(ksDevs().map((d) => d.name), KS, "the five KIT SOUND devices in it");
     assert.deepStrictEqual(onNames(), ["KISTJE Glue"]);
     assert.strictEqual(rack().class_name, "DrumGroupDevice");
     assert.deepStrictEqual(rack().chains.map((c) => c.in_note).sort((a, b) => a - b), [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 49]);
@@ -438,11 +442,11 @@ if (process.argv.includes("--test")) {
     assert.strictEqual(shownAs(kdev("KISTJE Saturator"), "Type"), "Analog Clip"); assert.strictEqual(prm(kdev("KISTJE Saturator"), "Color").value, 1);
     core("kitsound", [0]);
     assert.deepStrictEqual(onNames(), [], "OFF: all KIT SOUND devices switched off");
-    assert.strictEqual(kitDevs().length, 7);
+    assert.strictEqual(kitDevs().length, 3); assert.strictEqual(ksDevs().length, 5);
     // a device of your own after them is never touched
     kitDevs().push({ name: "My EQ", class_name: "Eq8", type: 2, parameters: [] });
     core("kitsound", [1]);
-    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), KS.concat(["My EQ"]));
+    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE KIT SOUND", "My EQ"]); assert.deepStrictEqual(onNames(), ["KISTJE Glue"]);
     kitDevs().pop();
     // every genre: a four-bar beat in its own groove
     const lastClip = () => set.tracks[0].clip_slots.filter((x) => x.clip).pop().clip;
@@ -458,7 +462,7 @@ if (process.argv.includes("--test")) {
     }
     // melodic techno: a quick attack and a slower release
     core("genre_in", [9]); core("kitsound", [1]);
-    const mg = kitDevs().find((d) => d.class_name === "GlueCompressor");
+    const mg = kdev("KISTJE Glue");
     assert.strictEqual(shownAs(mg, "Attack"), "1"); assert.strictEqual(shownAs(mg, "Release"), "0.6");
     // velocity: kick, clap and snare flat as in the projects (100, accents 110, soft 80, 90 in a fill); the hats of
     // melodic techno have the touch of the projects (the offbeat loud, the rest soft)
@@ -620,6 +624,11 @@ if (process.argv.includes("--test")) {
     const nw = Object.keys(written).length; core("wav"); pump(true);
     assert.strictEqual(Object.keys(written).length, nw + 1, "WAV of a new beat");
     assert.ok(/KISTJE techno beat/.test(Object.keys(written).pop()), Object.keys(written).pop());
+    // a Set from before v1.12: loose KISTJE devices after the Drum Rack are swapped for the rack
+    core("kitsound", [0]); kitDevs().splice(2);
+    const og = DEVS["Glue Compressor"](); og.name = "KISTJE Glue"; const ob = DEVS["Drum Buss"](); ob.name = "KISTJE Buss"; kitDevs().push(ob, og);
+    core("kitsound", [2]);
+    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE KIT SOUND"]); assert.deepStrictEqual(onNames(), ["KISTJE Comp", "KISTJE Saturator"]);
     // old Live: a clear message
     app.minor = 2; core("ready_in");
     assert.ok(/needs Live 12.4/.test(lastOf(1)[2]));

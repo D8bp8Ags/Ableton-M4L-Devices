@@ -1023,35 +1023,51 @@ bus.local = 1;
 var BUSCLASSES = ["GlueCompressor", "Compressor2", "DrumBuss", "Saturator", "StereoGain"];
 var busIds = [];        // the ones KISTJE put in this session (in case Live does not take the name)
 // put the KIT SOUND devices right after the Drum Rack (or update them); returns how many there are
-// All five KIT SOUND devices are put on the kit once, in this order, and a KIT SOUND only switches them on or off and
-// sets their knobs (taking devices away and putting them back makes Live slow). Off devices cost no CPU.
+// All five KIT SOUND devices sit in one Audio Effect Rack "KISTJE KIT SOUND" right after the Drum Rack (one device in
+// the chain, easy to fold). They are put there once, in this order, and a KIT SOUND only switches them on or off and
+// sets their knobs (taking devices away and putting them back makes Live slow). Devices that are off cost no CPU.
 var BUSSET = [{ cls: "DrumBuss", ins: "Drum Buss", label: "Buss" }, { cls: "Compressor2", ins: "Compressor", label: "Comp" },
               { cls: "GlueCompressor", ins: "Glue Compressor", label: "Glue" }, { cls: "Saturator", ins: "Saturator", label: "Saturator" },
               { cls: "StereoGain", ins: "Utility", label: "Wide" }];
+var BUSRACK = "KISTJE KIT SOUND";
 function applyBus(remove) {
     var h = home(), rack = h ? findRack(h) : "", m = /devices (\d+)$/.exec(rack || ""), i, d, k;
     if (!m) return 0;
-    var ri = Number(m[1]), n = at(h.t).getcount("devices"), ours = [];
+    var ri = Number(m[1]), n = at(h.t).getcount("devices"), box = "", old = [];
     for (d = ri + 1; d < n; d++) {
         var path = h.t + " devices " + d, nm = nameOf(path), cls = clean(get1(path, "class_name") || "");
         var mine = /^KISTJE /.test(nm) || busIds.indexOf(Number(at(path).id)) >= 0;
-        if (mine && BUSCLASSES.indexOf(cls) >= 0) ours.push({ i: d, cls: cls }); else break;
+        if (mine && cls === "AudioEffectGroupDevice" && !box) box = path;
+        else if (mine && BUSCLASSES.indexOf(cls) >= 0) old.push(d);              // loose ones from before v1.12
+        else break;
     }
-    var want = kitSound && !remove ? bus(kitSound, amount) : [], same = ours.length === BUSSET.length;
-    for (i = 0; same && i < BUSSET.length; i++) if (ours[i].cls !== BUSSET[i].cls) same = false;
-    if (remove || (!same && (want.length || ours.length))) {
-        for (i = ours.length - 1; i >= 0; i--) at(h.t).call("delete_device", ours[i].i);
-        if (remove) return 0;
+    var want = kitSound && !remove ? bus(kitSound, amount) : [];
+    if (old.length && (want.length || remove)) {
+        for (i = old.length - 1; i >= 0; i--) at(h.t).call("delete_device", old[i]);
+        if (box) box = h.t + " devices " + (ri + 1);
+    }
+    if (remove) { if (box) at(h.t).call("delete_device", ri + 1); return 0; }
+    if (!box && !want.length) return 0;                   // OFF and nothing there yet
+    if (!box) {
+        at(h.t).call("insert_device", "Audio Effect Rack", ri + 1);
+        box = h.t + " devices " + (ri + 1);
+        at(box).set("name", BUSRACK);
+        busIds.push(Number(at(box).id));
+    }
+    // its chain with the five devices, in order (made again when something else is in it)
+    if (!at(box).getcount("chains")) at(box).call("insert_chain");
+    var ch = box + " chains 0", same = at(ch).getcount("devices") === BUSSET.length;
+    for (i = 0; same && i < BUSSET.length; i++) if (clean(get1(ch + " devices " + i, "class_name") || "") !== BUSSET[i].cls) same = false;
+    if (!same) {
+        for (i = at(ch).getcount("devices") - 1; i >= 0; i--) at(ch).call("delete_device", i);
+        at(ch).set("name", "KIT SOUND");
         for (i = 0; i < BUSSET.length; i++) {
-            at(h.t).call("insert_device", BUSSET[i].ins, ri + 1 + i);
-            at(h.t + " devices " + (ri + 1 + i)).set("name", "KISTJE " + BUSSET[i].label);
-            busIds.push(Number(at(h.t + " devices " + (ri + 1 + i)).id));
+            at(ch).call("insert_device", BUSSET[i].ins, i);
+            at(ch + " devices " + i).set("name", "KISTJE " + BUSSET[i].label);
         }
-        same = 1;
     }
-    if (!same) return 0;                                  // OFF and nothing there yet
     for (i = 0; i < BUSSET.length; i++) {
-        d = h.t + " devices " + (ri + 1 + i);
+        d = ch + " devices " + i;
         var w = null;
         for (k = 0; k < want.length; k++) if (want[k].cls === BUSSET[i].cls) w = want[k];
         var on = findParam(d, /^device on$/i);
@@ -1061,7 +1077,7 @@ function applyBus(remove) {
     return want.length;
 }
 applyBus.local = 1;
-// the KIT SOUND devices go when the Drum Rack KISTJE made goes (BACK)
+// the KIT SOUND rack goes when the Drum Rack KISTJE made goes (BACK)
 function removeBus() { applyBus(1); }
 removeBus.local = 1;
 var busTask = new Task(function () { applyBus(); });

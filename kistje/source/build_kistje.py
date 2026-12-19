@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.11.1"
+VERSION = "v1.12.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -342,7 +342,7 @@ menu("genre", "Genre", ["Any", "Techno", "House", "Hip hop", "Trap", "Dub techno
      "genre_in")
 comment("KIT SOUND", [820.0, 35.0, 100.0, 12.0], var="ks_head", size=8.5, color=DIM)
 ksm = menu("kitsound", "Kit Sound", ["Off", "Clean", "Punchy", "Dusty", "Wide"], [820.0, 48.0, 120.0, 15.0], 1,
-           "A finish on the whole kit, with Live's own devices right after the Drum Rack (named KISTJE ...), set the way the drum "
+           "A finish on the whole kit, with Live's own devices in a rack right after the Drum Rack (KISTJE KIT SOUND), set the way the drum "
            "groups of professional projects are. Clean: Glue Compressor. Punchy: Compressor and a Saturator as a clipper "
            "(the most common chain). Dusty: Drum Buss (soft drive, half wet), Glue and a warm Saturator. Wide: Glue and "
            "Utility (wider, bass in the middle). Each keeps the volume of the kit. The devices stay on the kit; a KIT SOUND "
