@@ -132,7 +132,7 @@ function store() {
     var p = [], i;
     for (i = 0; i < NPADS; i++) p.push({ f: pads[i].f, d: pads[i].d, np: pads[i].np, mp: pads[i].mp, l: pads[i].l });
     kits[curKit] = snap();
-    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig, kb: kitOnBeat, pk: playKit, bk: built, oh: openMode }));
+    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig, pk: playKit, bk: built }));
     lastOut = s;
     outlet(2, s);
 }
@@ -161,10 +161,6 @@ function restore(sym) {
     if (st.k !== undefined) curKit = wantKit = Number(st.k) || 0;
     playKit = Number(st.pk) || 0;
     if (st.bk) built = [st.bk[0] ? 1 : 0, st.bk[1] ? 1 : 0, st.bk[2] ? 1 : 0];
-    kitOnBeat = Number(st.kb) ? 1 : 0;
-    outlet(11, "set", kitOnBeat);
-    openMode = Math.max(0, Math.min(2, Number(st.oh) || 0));
-    outlet(13, "set", openMode);
     if (st.ks) kitSig = [st.ks[0] || null, st.ks[1] || null, st.ks[2] || null];
     folderText();
     if (ready) buildList();
@@ -2030,7 +2026,6 @@ var openMode = 0;
 function openhat(v) {
     openMode = Math.max(0, Math.min(2, Number(v) || 0));
     if (!ready) return;
-    store();
     var h = home(), rack = h ? findRack(h) : "", p, ch;
     if (rack) for (p = 4; p <= 6; p += 2) { ch = padChain(rack, p, 0); if (ch) setIf(ch, "choke_group", hatsChoke() ? 1 : 0); }
     if (kitSig[playKit]) kitSig[playKit] = sigNow();
@@ -2351,13 +2346,22 @@ function wavPath(name) {
         var ulib = dd.substr(0, k + "/User Library".length);
         if (subfolders(ulib).indexOf("Samples") >= 0) { dir = ulib + "/Samples"; where = "User Library > Samples"; }
     }
-    var fn = clean_label(name).replace(/[\/\\:*?"<>|]/g, " ") + " " + Math.round(tempo()) + " BPM.wav", mp = dir + "/" + fn, np = "";
+    // never over an older file: Live keeps a sample it has read, so an audio clip of a file written again could still
+    // play the old sound
+    var base = clean_label(name).replace(/[\/\\:*?"<>|]/g, " ") + " " + Math.round(tempo()) + " BPM", fn = base + ".wav", mp, np = "", n = 1;
+    while (fileThere(dir + "/" + fn) && n < 999) fn = base + " " + (++n) + ".wav";
+    mp = dir + "/" + fn;
     nativeWant = function (p) { np = p; };
     outlet(4, mp);
     nativeWant = null;
     return { mp: mp, np: np || mp, name: fn, where: where };
 }
 wavPath.local = 1;
+function fileThere(mp) {
+    try { var f = new File(mp, "read"); if (f.isopen) { f.close(); return 1; } } catch (e) { }
+    return 0;
+}
+fileThere.local = 1;
 // the WAV on the audio track of the genre ("KISTJE house loops"; "KISTJE loops" with no genre), made after the other
 // KISTJE loops tracks or right after KISTJE's track when it is not there; the next empty slot
 function putWav(np, name) {
@@ -2721,9 +2725,6 @@ function ready_in() {
     var TB = hm ? topRack(hm) : null;   // the kits that have a Drum Rack now
     if (TB) for (var kb = 0; kb < 3; kb++) if (kitBuilt(TB, kb)) built[kb] = 1;
     readMutes(hm ? findRack(hm) : "");
-    // a Max tab shows no choice until it is told one
-    outlet(11, "set", kitOnBeat);
-    outlet(13, "set", openMode);
     srcWatch();
     buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;
@@ -2876,9 +2877,9 @@ function beatclip() {
 // the settings a kit's pads were last made MIX READY with (this session): switching to a kit sets them again only
 // when something changed since (the genre, MIX READY / AS IS, the tempo, the key)
 var kitSig = [null, null, null];
-// switching kits: right away (0, NOW) or on the next beat while Live plays (1, BEAT); kept with the Set
+// a change (MAKE KIT, RND, a kit switch): right away (0, NOW) or on the next beat while Live plays (1, BEAT)
 var kitOnBeat = 0;
-function kitwhen(v) { kitOnBeat = Number(v) ? 1 : 0; if (ready) store(); }
+function kitwhen(v) { kitOnBeat = Number(v) ? 1 : 0; }
 function sigNow() { return [mixReady, genre, Math.round(tempo() * 10), keyRoot(), openMode].join("|"); }
 sigNow.local = 1;
 // KIT A / B / C: each kit has its own Drum Rack in KISTJE KITS; switching turns its chain on and the others off.

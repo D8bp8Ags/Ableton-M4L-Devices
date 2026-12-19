@@ -354,7 +354,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.22.0",
+     "text": "v1.22.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1545,20 +1545,20 @@
    },
    {
     "box": {
-     "maxclass": "tab",
+     "maxclass": "live.tab",
      "numinlets": 1,
      "numoutlets": 3,
      "outlettype": [
-      "int",
       "",
-      ""
+      "",
+      "float"
      ],
-     "parameter_enable": 0,
+     "parameter_enable": 1,
      "patching_rect": [
       20,
       300,
-      70,
-      13
+      80.0,
+      13.0
      ],
      "presentation": 1,
      "presentation_rect": [
@@ -1568,43 +1568,27 @@
       13.0
      ],
      "varname": "kit_when",
-     "tabs": [
-      "NOW",
-      "BEAT"
-     ],
-     "fontsize": 7.0,
-     "fontface": 1,
-     "rounded": 0.0,
-     "spacing_x": 1.0,
-     "spacing_y": 0.0,
-     "bgcolor": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "tabcolor": [
-      0.3,
-      0.3,
-      0.3,
-      1.0
-     ],
-     "htabcolor": [
-      0.953,
-      0.694,
-      0.4,
-      1.0
-     ],
-     "textcolor": [
-      0.86,
-      0.86,
-      0.86,
-      1.0
-     ],
-     "colorselectedtext": 0,
-     "contrastactivetab": 1,
+     "num_lines_presentation": 1,
+     "num_lines_patching": 1,
+     "fontsize": 8.0,
      "annotation": "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.",
      "annotation_name": "When",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "When",
+       "parameter_shortname": "When",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "NOW",
+        "BEAT"
+       ],
+       "parameter_mmax": 1.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
      "id": "obj-57"
     }
    },
@@ -2485,7 +2469,7 @@
       1172.0,
       34.0,
       120.0,
-      20.0
+      18.0
      ],
      "varname": "btn_newclip",
      "parameter_enable": 1,
@@ -2618,7 +2602,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      60.0,
+      58.0,
       40.0,
       12.0
      ],
@@ -2654,7 +2638,7 @@
      "presentation": 1,
      "presentation_rect": [
       1226.0,
-      58.0,
+      56.0,
       66.0,
       15.0
      ],
@@ -2714,8 +2698,8 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      79.0,
-      54.0,
+      75.0,
+      60.0,
       12.0
      ],
      "fontsize": 8.5,
@@ -2732,67 +2716,51 @@
    },
    {
     "box": {
-     "maxclass": "tab",
+     "maxclass": "live.tab",
      "numinlets": 1,
      "numoutlets": 3,
      "outlettype": [
-      "int",
       "",
-      ""
+      "",
+      "float"
      ],
-     "parameter_enable": 0,
+     "parameter_enable": 1,
      "patching_rect": [
       870,
       460,
-      70,
-      15
+      120.0,
+      14.0
      ],
      "presentation": 1,
      "presentation_rect": [
-      1226.0,
-      77.0,
-      66.0,
-      15.0
+      1172.0,
+      87.0,
+      120.0,
+      14.0
      ],
      "varname": "open_hat",
-     "tabs": [
-      "CUT",
-      "RING",
-      "BOTH"
-     ],
-     "fontsize": 7.0,
-     "fontface": 1,
-     "rounded": 0.0,
-     "spacing_x": 1.0,
-     "spacing_y": 0.0,
-     "bgcolor": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "tabcolor": [
-      0.3,
-      0.3,
-      0.3,
-      1.0
-     ],
-     "htabcolor": [
-      0.953,
-      0.694,
-      0.4,
-      1.0
-     ],
-     "textcolor": [
-      0.86,
-      0.86,
-      0.86,
-      1.0
-     ],
-     "colorselectedtext": 0,
-     "contrastactivetab": 1,
+     "num_lines_presentation": 1,
+     "num_lines_patching": 1,
+     "fontsize": 8.0,
      "annotation": "The open hat. CUT: closed and open hat stop each other (as a real hi-hat); a closed hat often plays at the same moment and cuts the open hat off, so you hear it now and then. RING: new beats and loops leave the closed hat out where the open hat plays, so it rings until the next closed hat. BOTH: they do not stop each other; closed and open hat play together and the open hat rings out.",
      "annotation_name": "Open Hat",
+     "saved_attribute_attributes": {
+      "valueof": {
+       "parameter_longname": "Open Hat",
+       "parameter_shortname": "Open Hat",
+       "parameter_type": 2,
+       "parameter_enum": [
+        "CUT",
+        "RING",
+        "BOTH"
+       ],
+       "parameter_mmax": 2.0,
+       "parameter_initial_enable": 1,
+       "parameter_initial": [
+        0.0
+       ]
+      }
+     },
      "id": "obj-94"
     }
    },
@@ -2829,7 +2797,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      97.0,
+      105.0,
       110.0,
       12.0
      ],
@@ -2860,7 +2828,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      109.0,
+      117.0,
       120.0,
       12.0
      ],
@@ -2897,9 +2865,9 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      123.0,
+      130.0,
       120.0,
-      18.0
+      16.0
      ],
      "varname": "btn_split",
      "parameter_enable": 1,
@@ -3056,9 +3024,9 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      144.0,
+      148.0,
       120.0,
-      18.0
+      16.0
      ],
      "varname": "btn_wav",
      "parameter_enable": 1,
@@ -4007,8 +3975,8 @@
    {
     "patchline": {
      "source": [
-      "obj-3",
-      11
+      "obj-5",
+      1
      ],
      "destination": [
       "obj-57",
@@ -4463,8 +4431,8 @@
    {
     "patchline": {
      "source": [
-      "obj-3",
-      13
+      "obj-5",
+      1
      ],
      "destination": [
       "obj-94",
@@ -4835,6 +4803,11 @@
     "BACK",
     0
    ],
+   "obj-57": [
+    "When",
+    "When",
+    0
+   ],
    "obj-59": [
     "Kit",
     "Kit",
@@ -4883,6 +4856,11 @@
    "obj-91": [
     "Swing",
     "Swing",
+    0
+   ],
+   "obj-94": [
+    "Open Hat",
+    "Open Hat",
     0
    ],
    "obj-98": [

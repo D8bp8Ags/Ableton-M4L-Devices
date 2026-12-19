@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.22.0"
+VERSION = "v1.22.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -299,21 +299,9 @@ def tab(key, label, items, rect, initial, info, target):
 
 
 comment("KIT", [666.0, 4.0, 30.0, 12.0], var="kit_head", size=8.5, color=DIM)
-# when a change happens: NOW, or on the next BEAT while Live plays. A plain Max tab, not a Live parameter (so Sets
-# made before keep their stored data); the core keeps it with the Set and sets it back. (A live.tab without a
-# parameter prints "Something bad happend" in the Max console, so this is a Max tab.)
-kw = add({"maxclass": "tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["int", "", ""],
-          "parameter_enable": 0, "patching_rect": prect(70, 13), "presentation": 1,
-          "presentation_rect": [728.0, 3.0, 80.0, 13.0], "varname": "kit_when", "tabs": ["NOW", "BEAT"],
-          "fontsize": 7.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
-          "bgcolor": [0.0, 0.0, 0.0, 0.0], "tabcolor": [0.3, 0.3, 0.3, 1.0], "htabcolor": ORANGE,
-          "textcolor": [0.86, 0.86, 0.86, 1.0], "colorselectedtext": 0, "contrastactivetab": 1,
-          "annotation": "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.",
-          "annotation_name": "When"})
-pkw = obj("prepend kitwhen", 1, 1)
-connect(kw, 0, pkw, 0)
-connect(pkw, 0, core, 0)
-connect(core, 11, kw, 0)
+# when a change happens: NOW, or on the next BEAT while Live plays
+tab("kit_when", "When", ["NOW", "BEAT"], [728.0, 3.0, 80.0, 13.0], 0,
+    "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.", "kitwhen")
 tab("kit_abc", "Kit", ["A", "B", "C"], [666.0, 17.0, 142.0, 18.0], 0,
     "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. "
     "Each kit has its own Drum Rack, so switching loads nothing: it only turns the other kit on.", "kit")
@@ -390,34 +378,24 @@ menu("clipkind", "Clip", ["Beat", "Top", "Hats", "Perc", "Ride", "Claps"], [952.
      "of only those pads with the genre's groove. Top: closed hat, shaker, percussion, top hat. Hats: closed, top and "
      "open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim.",
      "clipkind_in")
-clip_b = button("+ NEW CLIP", [952.0, 34.0, 120.0, 20.0], "btn_newclip",
+clip_b = button("+ NEW CLIP", [952.0, 34.0, 120.0, 18.0], "btn_newclip",
                 info="Makes a new MIDI clip of what the menu above says, in the next empty clip slot on this track. It "
                      "plays and is selected, so > WAV right after makes audio of the same clip.")
 on_press(clip_b, core, "newclip")
-comment("SWING", [952.0, 60.0, 40.0, 12.0], var="swing_head", size=8.5, color=DIM)
-menu("swing", "Swing", ["Auto", "Off", "On"], [1006.0, 58.0, 66.0, 15.0], 0,
+comment("SWING", [952.0, 58.0, 40.0, 12.0], var="swing_head", size=8.5, color=DIM)
+menu("swing", "Swing", ["Auto", "Off", "On"], [1006.0, 56.0, 66.0, 15.0], 0,
      "Swing in new beats and loops. Auto: as often as the genre usually swings (house and tech house often, "
      "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
-comment("OPEN HAT", [952.0, 79.0, 54.0, 12.0], var="openhat_head", size=8.5, color=DIM)
-oh = add({"maxclass": "tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["int", "", ""],
-          "parameter_enable": 0, "patching_rect": prect(70, 15), "presentation": 1,
-          "presentation_rect": [1006.0, 77.0, 66.0, 15.0], "varname": "open_hat", "tabs": ["CUT", "RING", "BOTH"],
-          "fontsize": 7.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
-          "bgcolor": [0.0, 0.0, 0.0, 0.0], "tabcolor": [0.3, 0.3, 0.3, 1.0], "htabcolor": ORANGE,
-          "textcolor": [0.86, 0.86, 0.86, 1.0], "colorselectedtext": 0, "contrastactivetab": 1,
-          "annotation": "The open hat. CUT: closed and open hat stop each other (as a real hi-hat); a closed hat often "
-                        "plays at the same moment and cuts the open hat off, so you hear it now and then. RING: new beats "
-                        "and loops leave the closed hat out where the open hat plays, so it rings until the next closed "
-                        "hat. BOTH: they do not stop each other; closed and open hat play together and the open hat rings out.",
-          "annotation_name": "Open Hat"})
-poh = obj("prepend openhat", 1, 1)
-connect(oh, 0, poh, 0)
-connect(poh, 0, core, 0)
-connect(core, 13, oh, 0)
-comment("CLICKED CLIP", [952.0, 97.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
-src_c = comment("click a clip", [952.0, 109.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
+comment("OPEN HAT", [952.0, 75.0, 60.0, 12.0], var="openhat_head", size=8.5, color=DIM)
+tab("open_hat", "Open Hat", ["CUT", "RING", "BOTH"], [952.0, 87.0, 120.0, 14.0], 0,
+    "The open hat. CUT: closed and open hat stop each other (as a real hi-hat); a closed hat often plays at the same "
+    "moment and cuts the open hat off, so you hear it now and then. RING: new beats and loops leave the closed hat out "
+    "where the open hat plays, so it rings until the next closed hat. BOTH: they do not stop each other; closed and "
+    "open hat play together and the open hat rings out.", "openhat")
+comment("CLICKED CLIP", [952.0, 105.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
+src_c = comment("click a clip", [952.0, 117.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
 connect(core, 12, src_c, 0)
-split_b = button("SPLIT BEAT", [952.0, 123.0, 120.0, 18.0], "btn_split",
+split_b = button("SPLIT BEAT", [952.0, 130.0, 120.0, 16.0], "btn_split",
                  info="Splits the beat clip you clicked into loops: one MIDI clip each for top, hats, perc, ride and "
                       "claps (only the parts the beat has), with the same notes, in the next empty clip slots. Click one "
                       "and > WAV for audio of it.")
@@ -426,7 +404,7 @@ on_press(split_b, core, "split")
 sp_act = obj("prepend active", 1, 1)
 connect(core, 14, sp_act, 0)
 connect(sp_act, 0, split_b, 0)
-wav_b = button("> WAV", [952.0, 144.0, 120.0, 18.0], "btn_wav",
+wav_b = button("> WAV", [952.0, 148.0, 120.0, 16.0], "btn_wav",
                info="Makes a WAV file of the clip you clicked, as it is: KISTJE mixes the pads itself, the way they play "
                     "with MIX READY. The file goes to User Library > Samples and onto an audio track per genre "
                     "(\"KISTJE house loops\"). The KIT SOUND devices are not in the file.")

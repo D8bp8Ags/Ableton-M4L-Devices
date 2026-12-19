@@ -129,6 +129,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.22.1**: > WAV never writes over an older file (a second export gets " 2" in its name): Live keeps the sound of a file it has read, so an export over an old file could still play the old sound. NOW | BEAT and OPEN HAT are now Live tabs like the others (readable text, kept with the Set by Live); OPEN HAT has a row of its own.
 - **v1.22.0**: OPEN HAT has a third choice, BOTH: closed and open hat no longer stop each other, so they play together (in Live and in the WAV).
 - **v1.21.1**: the chosen tab of NOW | BEAT and OPEN HAT has dark text on orange, so it is easy to read.
 - **v1.21.0**: OPEN HAT CUT | RING in the CLIP section. CUT (normal) keeps the closed hat on the open hat, so the open hat is heard now and then; RING leaves it out there, so the open hat rings every time.

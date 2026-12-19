@@ -69,7 +69,7 @@ files["Disk:/Library/Preferences/Ableton/Live 12.4.17/Library.cfg"] = [
     '</Ableton>'];
 function File(p, mode) {
     this.p = p; this.isopen = 1;
-    if (mode === "read") { if (!(p in files)) { this.isopen = 0; return; } this.lines = files[p].slice(); this.position = 0; this.eof = this.lines.length; }
+    if (mode === "read") { if (!(p in files)) { this.isopen = 0; if (p in written) this.isopen = 1, this.lines = [], this.position = 0, this.eof = 0; return; } this.lines = files[p].slice(); this.position = 0; this.eof = this.lines.length; }
     else { files[p] = []; this.position = 0; this.eof = 0; }
 }
 File.prototype.readline = function () { return this.lines[this.position++]; };
@@ -706,7 +706,6 @@ if (process.argv.includes("--test")) {
     assert.strictEqual(set.view.highlighted_clip_slot, btSlot, "the new clip is selected");
     // OPEN HAT RING: no closed hat at the moment of an open hat (they choke each other: it would be cut off at once)
     { core("openhat", [1]);
-      assert.strictEqual(core("(function () { return JSON.parse(dec(lastOut.slice(3))).oh; })"), 1, "kept with the Set");
       core("newclip");
       const bt2 = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop();
       const oh = bt2.notes.filter((n) => n.pitch === 46).map((n) => n.start_time);
@@ -719,7 +718,6 @@ if (process.argv.includes("--test")) {
       // BOTH: no choke group, closed and open hat play together; CUT: back in one group
       const ck = (n) => rack().chains.find((c) => c.in_note === n).choke_group;
       core("openhat", [2]); assert.strictEqual(ck(46), 0); assert.strictEqual(ck(42), 0);
-      assert.strictEqual(core("(function () { return JSON.parse(dec(lastOut.slice(3))).oh; })"), 2);
       core("openhat", [0]); assert.strictEqual(ck(46), 1); assert.strictEqual(ck(42), 1);
       new LiveAPI("live_set view").set("highlighted_clip_slot", "id", idOf(btSlot)); pump(true); }
     pump(true);
@@ -729,7 +727,11 @@ if (process.argv.includes("--test")) {
     { const nw0 = Object.keys(written).length, n0 = nClip(); core("wav"); pump(true);
       assert.strictEqual(Object.keys(written).length, nw0 + 1, "WAV of the new beat");
       assert.ok(Object.keys(written).pop().indexOf(bt.name + " ") >= 0, Object.keys(written).pop());
-      assert.strictEqual(nClip(), n0, "> WAV makes no MIDI clip"); }
+      assert.strictEqual(nClip(), n0, "> WAV makes no MIDI clip");
+      // again: a new file next to it, never over the old one (Live keeps the sound of a file it has read)
+      const first = Object.keys(written).pop(); core("wav"); pump(true);
+      const second = Object.keys(written).pop();
+      assert.ok(second !== first && / 2\.wav$/.test(second), second); }
     // SPLIT BEAT: one clip per part the beat has, same notes, the beat stays selected
     { const n0 = nClip(); core("split");
       const made = T0.clip_slots.map((x) => x.clip).filter(Boolean).slice(n0);
