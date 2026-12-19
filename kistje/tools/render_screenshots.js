@@ -537,6 +537,16 @@ if (process.argv.includes("--test")) {
     core("kit", [1]); assert.ok(!/next beat/.test(lastOf(1)[2]), "kit NOW: " + lastOf(1)[2]);
     core("kitwhen", [1]); core("kit", [0]); assert.ok(/Kit A on the next beat/.test(lastOf(1)[2]), lastOf(1)[2]);
     core("beat"); core("kitwhen", [0]);
+    // BEAT: two switches before the beat (A -> B -> C) and a save in between keep every kit's own samples
+    { const ks = () => core("(function () { return JSON.stringify(kits); })");
+      core("kit", [1]); const k0 = ks(); const rB = rack().chains.map((c) => c.devices[0] && c.devices[0].sample.file_path).join("|");
+      core("kitwhen", [1]); core("kit", [2]); core("kit", [0]); core("store"); core("beat");
+      assert.strictEqual(ks(), k0, "kits unchanged by switches waiting for the beat");
+      assert.ok(/Kit A/.test(lastOf(1)[2]), lastOf(1)[2]);
+      core("kit", [1]); core("kit", [0]); core("kit", [1]); core("beat");
+      assert.strictEqual(rack().chains.map((c) => c.devices[0] && c.devices[0].sample.file_path).join("|"), rB, "kit B as it was");
+      assert.strictEqual(ks(), k0);
+      core("kitwhen", [0]); }
     set.is_playing = 0;
     // hearts: a favourite is remembered in a file; SAMPLES FROM HEARTS uses only favourites
     core("heart", [0]);
@@ -566,10 +576,7 @@ if (process.argv.includes("--test")) {
     assert.strictEqual(calls.filter((c) => /^replace_sample/.test(c)).length, loads0, "switching kits loads no samples");
     core("kit", [1]); core("kit", [0]);
     assert.strictEqual(calls.filter((c) => /^replace_sample/.test(c)).length, loads0, "switching back and forth loads nothing");
-    // a saved Set: Live plays copies of the samples from the project folder (Samples/Imported); still nothing to load
-    for (const c of KR.chains[1].devices[0].chains) { const sm = c.devices[0]; if (sm.sample.file_path) sm.sample.file_path = "/Music/My Set Project/Samples/Imported/" + sm.sample.file_path.split("/").pop(); }
     core("kit", [1]); core("kit", [0]);
-    assert.strictEqual(calls.filter((c) => /^replace_sample/.test(c)).length, loads0, "the project's copies count as the same samples");
     pump(true);
     const dbg = files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_debug.txt"] || [];
     assert.ok(dbg.some((l) => / kit A: loaded 0 pads \(\d+ ms, \d+ Live calls\)/.test(l)), "the debug log: " + dbg.slice(-3).join(" / "));

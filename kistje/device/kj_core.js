@@ -162,7 +162,7 @@ function restore(sym) {
         }
     }
     if (st.kits) kits = [st.kits[0] || null, st.kits[1] || null, st.kits[2] || null];
-    if (st.k !== undefined) curKit = Number(st.k) || 0;
+    if (st.k !== undefined) curKit = wantKit = Number(st.k) || 0;
     if (st.kb !== undefined) { kitOnBeat = Number(st.kb) ? 1 : 0; outlet(11, "set", kitOnBeat); }
     if (st.ks && st.ks.length === 3) kitSig = [st.ks[0] || null, st.ks[1] || null, st.ks[2] || null];
     folderText();
@@ -2605,25 +2605,38 @@ function sigNow() { return [mixReady, genre, Math.round(tempo() * 10), keyRoot()
 sigNow.local = 1;
 // KIT A / B / C: each kit has its own Drum Rack in KISTJE KITS; switching turns its chain on and the others off.
 // A kit used for the first time starts as a copy of the one you were on (its samples are loaded once).
+// The switch itself happens NOW or on the next BEAT; until then curKit (the kit whose samples are on the pads) stays
+// as it is, and only wantKit is the new one. (Before v1.14.4 curKit changed at once, so a second switch or a save
+// before the beat stored the old kit's samples as the new kit.)
+var wantKit = 0;
 function kit(i) {
     i = Math.max(0, Math.min(2, Number(i) || 0));
-    if (!ready) { curKit = i; return; }
-    if (i === curKit) return;
+    if (!ready) { curKit = wantKit = i; return; }
+    if (i === wantKit) return;
+    wantKit = i;
+    if (i === curKit) { status("Kit " + "ABC".charAt(i) + "."); return; }          // back before the beat: nothing to do
+    (kitOnBeat ? later : now)(function () { if (wantKit === i && curKit !== i) switchKit(i); }, "Kit " + "ABC".charAt(i));
+}
+function switchKit(i) {
     kits[curKit] = snap();
     undoK[curKit] = undo;
-    var from = curKit, first = !kits[i], h = home();
+    var from = curKit, first = !kits[i], h = home(), p, s;
     if (first) kits[i] = snap();
     var target = kits[i], src = kits[from];
     curKit = i;
     undo = undoK[i] || [];
     if (!h || !topRack(h)) {                       // no kit on the track yet: only remember it
+        for (p = 0; p < NPADS; p++) {
+            s = target[p] || {};
+            pads[p].f = s.f || ""; pads[p].d = s.d || ""; pads[p].np = s.np || ""; pads[p].mp = s.mp || "";
+        }
         store();
         status("Kit " + "ABC".charAt(i) + (first ? " starts as a copy of kit " + "ABC".charAt(from) + "." : "."));
         show();
         return;
     }
-    (kitOnBeat ? later : now)(function () {
-        var T = topRack(h), p, s, ch, sm, done = 0, t0 = Date.now(), n0 = apiN, why2 = [];
+    (function () {
+        var T = topRack(h), ch, sm, done = 0, t0 = Date.now(), n0 = apiN, why2 = [];
         if (!T) return;
         if (!T.kits) T = toKits(h, T, from, src);  // a Drum Rack from before v1.13: made into KISTJE KITS once
         if (!T) return;
@@ -2659,15 +2672,11 @@ function kit(i) {
         store();
         status("Kit " + "ABC".charAt(i) + (first ? ": a copy of kit " + "ABC".charAt(from) + " (" + done + " pads loaded once). Change it with RND or MAKE KIT." : "."));
         show();
-    }, "Kit " + "ABC".charAt(i));
+    })();
 }
-// the same sample: the same path, or the same file name. Live copies the samples of a saved Set into the project
-// (Samples/Imported or Samples/Collected), and then the Simpler plays the copy, which is the same sound.
-function samePath(a, b) {
-    if (a === b) return 1;
-    var name = function (x) { return String(x).replace(/\\/g, "/").split("/").pop().toLowerCase(); };
-    return a && b && name(a) === name(b) ? 1 : 0;
-}
+switchKit.local = 1;
+// the same sample file (the whole path: packs often use the same file names in different folders)
+function samePath(a, b) { return a && a === b ? 1 : 0; }
 samePath.local = 1;
 // a short log next to the device (kistje_debug.txt, the last 300 lines): what a kit switch did and how long it took
 var dlines = [], dTask = new Task(function () { dflush(); });
