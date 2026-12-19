@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.9.0"
+VERSION = "v1.9.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -382,7 +382,7 @@ on_press(clip_b, core, "loopclip")
 wav_b = button("WAV", [882.0, 143.0, 58.0, 17.0], "btn_wav",
                info="Turns the selected clip of this track (a loop, a beat or your own) into a WAV file: KISTJE mixes the "
                     "pads itself, the way they play with MIX READY. The file goes to User Library > Samples and onto an "
-                    "audio track \"KISTJE loops\". With no clip of this track selected it makes a new loop first. "
+                    "audio track per genre (\"KISTJE house loops\"). With no clip of this track selected it makes a new loop first. "
                     "The KIT SOUND devices are not in the file.")
 on_press(wav_b, core, "wav")
 

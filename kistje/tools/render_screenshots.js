@@ -554,7 +554,7 @@ if (process.argv.includes("--test")) {
     const W = written[wfiles[0]];
     assert.strictEqual(W.ch, 2); assert.ok(Math.abs(W.frames - Math.round(16 * 60 / 124 * 44100)) <= 1, "four bars: " + W.frames);
     assert.ok(Math.abs(W.peak - 0.891) < 0.01, "1 dB under full scale: " + W.peak);
-    const LT = set.tracks.find((t) => t.name === "KISTJE loops");
+    const LT = set.tracks.find((t) => t.name === "KISTJE house loops");
     assert.ok(LT && set.tracks.indexOf(LT) === 1, "audio track right after KISTJE's track");
     const ac = LT.clip_slots.map((x) => x.clip).filter(Boolean);
     assert.strictEqual(ac.length, 1); assert.strictEqual(ac[0].file_path, wfiles[0]); assert.strictEqual(ac[0].warping, 1); assert.strictEqual(ac[0].looping, 1);
@@ -563,7 +563,11 @@ if (process.argv.includes("--test")) {
     if (process.env.DBG) console.log(outs.filter((o) => o[0] === 1).slice(-2), set.tracks.map((t) => t.name + ":" + t.clip_slots.map((x) => x.clip ? 1 : 0).join("")));
     assert.strictEqual(Object.keys(written).length, 2, "second WAV");
     assert.strictEqual(LT.clip_slots.map((x) => x.clip).filter(Boolean).length, 2);
-    assert.strictEqual(set.tracks.filter((t) => t.name === "KISTJE loops").length, 1, "the same loops track");
+    assert.strictEqual(set.tracks.filter((t) => t.name === "KISTJE house loops").length, 1, "the same loops track");
+    // another genre: its own track, after the house one
+    core("genre_in", [1]); core("loop_in", [0]); core("loopclip"); core("wav"); pump(true);
+    const TT = set.tracks.find((t) => t.name === "KISTJE techno loops");
+    assert.ok(TT && set.tracks.indexOf(TT) === 2, "techno loops track after the house one: " + set.tracks.map((t) => t.name));
     // old Live: a clear message
     app.minor = 2; core("ready_in");
     assert.ok(/needs Live 12.4/.test(lastOf(1)[2]));

@@ -347,7 +347,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.9.0",
+     "text": "v1.9.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2675,7 +2675,7 @@
        ]
       }
      },
-     "annotation": "Turns the selected clip of this track (a loop, a beat or your own) into a WAV file: KISTJE mixes the pads itself, the way they play with MIX READY. The file goes to User Library > Samples and onto an audio track \"KISTJE loops\". With no clip of this track selected it makes a new loop first. The KIT SOUND devices are not in the file.",
+     "annotation": "Turns the selected clip of this track (a loop, a beat or your own) into a WAV file: KISTJE mixes the pads itself, the way they play with MIX READY. The file goes to User Library > Samples and onto an audio track per genre (\"KISTJE house loops\"). With no clip of this track selected it makes a new loop first. The KIT SOUND devices are not in the file.",
      "annotation_name": "WAV",
      "id": "obj-93"
     }

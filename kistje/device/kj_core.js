@@ -1392,7 +1392,7 @@ makeBeat.local = 1;
 // often each 16th of the bar has a hit, how loud it is (dB under the loudest hit) and how late it comes (ms). Genres
 // without loops of their own (hip hop, trap, drum & bass, lo-fi) use all genres together.
 // + CLIP makes a MIDI clip with only the loop's pads. WAV mixes the selected clip of this track (or a new loop) into a
-// WAV file itself and puts it on an audio track "KISTJE loops".
+// WAV file itself and puts it on an audio track per genre ("KISTJE house loops").
 var LOOPKINDS = ["TOP", "HATS", "PERC", "RIDE", "CLAPS"];
 var LOOPNAMES = ["top loop", "hat loop", "perc loop", "ride loop", "clap loop"];
 var loopKind = 0, loopN = 0;
@@ -1724,16 +1724,24 @@ function wavPath(name) {
     return { mp: mp, np: np || mp, name: fn, where: where };
 }
 wavPath.local = 1;
-// the WAV on the audio track "KISTJE loops" (made right after KISTJE's track when it is not there), next empty slot
+// the WAV on the audio track of the genre ("KISTJE house loops"; "KISTJE loops" with no genre), made after the other
+// KISTJE loops tracks or right after KISTJE's track when it is not there; the next empty slot
 function putWav(np, name) {
     try {
-        var h = home(), n = at("live_set").getcount("tracks"), t = "", i, s;
-        for (i = 0; i < n; i++) if (nameOf("live_set tracks " + i) === "KISTJE loops" && Number(get1("live_set tracks " + i, "has_audio_input")) === 1) { t = "live_set tracks " + i; break; }
+        var h = home(), n = at("live_set").getcount("tracks"), t = "", i, s, last = -1, nm;
+        var want = "KISTJE " + (genre ? GENRES[genre].toLowerCase() + " " : "") + "loops";
+        for (i = 0; i < n; i++) {
+            nm = nameOf("live_set tracks " + i);
+            if (!/^KISTJE .*loops$|^KISTJE loops$/.test(nm) || Number(get1("live_set tracks " + i, "has_audio_input")) !== 1) continue;
+            last = i;
+            if (nm === want) { t = "live_set tracks " + i; break; }
+        }
         if (!t) {
-            var ti = h ? Number(/tracks (\d+)/.exec(h.t)[1]) + 1 : -1;
+            // a new track for this genre, after the other KISTJE loops tracks (or right after KISTJE's track)
+            var ti = last >= 0 ? last + 1 : (h ? Number(/tracks (\d+)/.exec(h.t)[1]) + 1 : -1);
             at("live_set").call("create_audio_track", ti);
             t = "live_set tracks " + (ti < 0 ? at("live_set").getcount("tracks") - 1 : ti);
-            at(t).set("name", "KISTJE loops");
+            at(t).set("name", want);
         }
         var m = at(t).getcount("clip_slots"), slot = "";
         for (s = 0; s < m; s++) if (Number(get1(t + " clip_slots " + s, "has_clip")) !== 1) { slot = t + " clip_slots " + s; break; }
@@ -1744,7 +1752,7 @@ function putWav(np, name) {
             at(slot + " clip").set("warping", 1);
             at(slot + " clip").set("looping", 1);
         }
-        return "KISTJE loops";
+        return nameOf(t);
     } catch (e) { return ""; }
 }
 putWav.local = 1;
