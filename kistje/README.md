@@ -129,6 +129,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.25.3**: click the version number under KISTJE to open this page.
 - **v1.25.2**: clearer info texts for every control (hover over it and read Live's Info View), also for the pads. SWING explains that it changes new clips only and how to use Live's Groove on a playing clip. > WAV leaves out muted pads, as Live does.
 - **v1.25.1**: the pads are in a clearer order. Bottom: KICK, SNARE, CLAP, RIM, TOM, PERC. Top: CL HAT, OP HAT, TOP HAT, SHAKER, CYMBAL, PERC 2. Only the view changed; every pad keeps its note.
 - **v1.25.0**: OPEN HAT is now called HAT CHOKE, ON | OFF, on one row with its name (like SWING), so CLICKED CLIP and its buttons have more room.

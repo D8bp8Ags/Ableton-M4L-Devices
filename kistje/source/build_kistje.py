@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.25.2"
+VERSION = "v1.25.3"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -193,6 +193,13 @@ connect(mf, 0, mo, 0)
 # ------------------------------------------------------------------ left column: the samples
 comment("KISTJE", [4.0, 1.0, 90.0, 15.0], size=11.0, color=ORANGE)
 comment(VERSION, [4.0, 16.0, 60.0, 10.0], size=8.0, bold=False, color=DIM)
+# a click on the version opens the KISTJE page on GitHub
+about = add({"maxclass": "ubutton", "numinlets": 1, "numoutlets": 4, "outlettype": ["bang", "bang", "", "int"],
+             "patching_rect": prect(60, 10), "presentation": 1, "presentation_rect": [4.0, 15.0, 60.0, 12.0],
+             "varname": "about", "annotation_name": "KISTJE " + VERSION,
+             "annotation": "KISTJE " + VERSION + ". Click for the KISTJE page on GitHub: how it works, what is new and "
+                           "new versions (github.com/D8bp8Ags/Ableton-M4L-Devices)."})
+connect(about, 0, msg("; max launchbrowser https://github.com/D8bp8Ags/Ableton-M4L-Devices/tree/main/kistje"), 0)
 comment("1. SAMPLES", [4.0, 30.0, 90.0, 12.0], var="samples_head", size=8.5, color=DIM)
 pfold = obj("prepend folder_in", 1, 1)
 connect(pfold, 0, core, 0)
