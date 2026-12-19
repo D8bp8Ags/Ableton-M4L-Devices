@@ -140,8 +140,8 @@ store.local = 1;
 function restore(sym) {
     sym = String(sym);
     if (sym === lastOut) return;
-    var st, i, v1 = sym.substr(0, 3) === "kj1";
-    if (!v1 && sym.substr(0, 3) !== "kj2") return;
+    var st, i;
+    if (sym.substr(0, 3) !== "kj2") return;
     try { st = JSON.parse(dec(sym.substr(3))); } catch (e) { return; }
     lastOut = sym;
     if (!st) return;
@@ -154,23 +154,16 @@ function restore(sym) {
     if (st.pads) for (i = 0; i < NPADS && i < st.pads.length; i++) {
         var q = st.pads[i];
         pads[i].l = q.l ? 1 : 0;
-        if (v1) {           // saved by v1.0 / v1.1: only the place inside the folder
-            var rel = String(q.f || "");
-            pads[i].f = rel ? stem(rel) : "";
-            pads[i].d = rel.indexOf("/") > 0 ? lastPart(parentOf(rel)) : "";
-            pads[i].mp = rel ? folder.mp + "/" + rel : "";
-            pads[i].np = rel ? nativeOf(rel) : "";
-        } else {
-            pads[i].f = String(q.f || ""); pads[i].d = String(q.d || "");
-            pads[i].np = String(q.np || ""); pads[i].mp = String(q.mp || "");
-        }
+        pads[i].f = String(q.f || ""); pads[i].d = String(q.d || "");
+        pads[i].np = String(q.np || ""); pads[i].mp = String(q.mp || "");
     }
     if (st.kits) kits = [st.kits[0] || null, st.kits[1] || null, st.kits[2] || null];
     if (st.k !== undefined) curKit = wantKit = Number(st.k) || 0;
-    playKit = st.pk !== undefined ? Number(st.pk) || 0 : curKit;
-    if (st.bk) built = [st.bk[0] ? 1 : 0, st.bk[1] ? 1 : 0, st.bk[2] ? 1 : 0]; else built = null;
-    if (st.kb !== undefined) { kitOnBeat = Number(st.kb) ? 1 : 0; outlet(11, "set", kitOnBeat); }
-    if (st.ks && st.ks.length === 3) kitSig = [st.ks[0] || null, st.ks[1] || null, st.ks[2] || null];
+    playKit = Number(st.pk) || 0;
+    if (st.bk) built = [st.bk[0] ? 1 : 0, st.bk[1] ? 1 : 0, st.bk[2] ? 1 : 0];
+    kitOnBeat = Number(st.kb) ? 1 : 0;
+    outlet(11, "set", kitOnBeat);
+    if (st.ks) kitSig = [st.ks[0] || null, st.ks[1] || null, st.ks[2] || null];
     folderText();
     if (ready) buildList();
     show();
@@ -382,18 +375,16 @@ function home() {
 }
 home.local = 1;
 // KITS: the three kits are three Drum Racks in one Instrument Rack "KISTJE KITS" (a chain per kit, only the chain
-// of the kit in use is on), so switching kits loads nothing. A Set from before v1.13 has one Drum Rack on the track.
+// of the kit in use is on), so switching kits loads nothing.
 var KITSRACK = "KISTJE KITS";
-// the kit device on KISTJE's track: {p: path, i: index, kits: 1 for KISTJE KITS, 0 for a Drum Rack}, or null
+// KISTJE KITS on KISTJE's track: {p: path, i: index}, or null
 function topRack(h) {
     var n = at(h.t).getcount("devices"), d, best = null, path;
     for (d = 0; d < n; d++) {
         path = h.t + " devices " + d;
-        var hit = Number(get1(path, "can_have_drum_pads")) === 1 ? 0 :
-                  (clean(get1(path, "class_name") || "") === "InstrumentGroupDevice" && nameOf(path) === KITSRACK) ? 1 : -1;
-        if (hit < 0) continue;
-        if (d > h.i) return { p: path, i: d, kits: hit };
-        if (best === null) best = { p: path, i: d, kits: hit };
+        if (clean(get1(path, "class_name") || "") !== "InstrumentGroupDevice" || nameOf(path) !== KITSRACK) continue;
+        if (d > h.i) return { p: path, i: d };
+        if (best === null) best = { p: path, i: d };
     }
     return best;
 }
@@ -411,7 +402,6 @@ kitChain.local = 1;
 function findRack(h) {
     var T = topRack(h);
     if (!T) return null;
-    if (!T.kits) return T.p;
     var ch = kitChain(T, playKit), dr = ch + " devices 0";
     return ch && at(ch).getcount("devices") > 0 && Number(get1(dr, "can_have_drum_pads")) === 1 ? dr : null;
 }
@@ -434,7 +424,7 @@ function kitDrumRack(T, k) {
         at(ch).set("name", "Kit " + "ABC".charAt(k));
     }
     var dr = ch + " devices 0";
-    if (built) built[k] = 1;
+    built[k] = 1;
     if (at(ch).getcount("devices") && Number(get1(dr, "can_have_drum_pads")) === 1) return dr;
     at(ch).call("insert_device", "Drum Rack", 0);
     return Number(get1(dr, "can_have_drum_pads")) === 1 ? dr : "";
@@ -496,7 +486,7 @@ putMutes.local = 1;
 function ownRack(h) {
     var T = topRack(h);
     if (!T) return null;
-    if (!T.kits || curKit === playKit) return findRack(h);
+    if (curKit === playKit) return findRack(h);
     var t0 = Date.now(), rack = kitDrumRack(T, curKit);
     if (!rack) return null;
     var done = syncRack(rack, null, null);
@@ -569,11 +559,10 @@ function rackFor(step) {
     var h = home();
     if (!h) { status("Put KISTJE straight on a MIDI track (not inside a rack)."); return ""; }
     var T = topRack(h), rack;
-    if (T && !T.kits) return T.p;                                     // a Drum Rack from before v1.13
     if (T) { rack = kitDrumRack(T, curKit); if (curKit === playKit) kitChains(T, curKit); return rack; }
-    if (hasInstrument(h)) { status("This track already has an instrument. Put KISTJE on an empty MIDI track or on a track with a Drum Rack."); return ""; }
+    if (hasInstrument(h)) { status("This track already has an instrument. Put KISTJE on an empty MIDI track."); return ""; }
     var r = at(h.t).call("insert_device", "Instrument Rack", h.i + 1);
-    T = { p: h.t + " devices " + (h.i + 1), i: h.i + 1, kits: 1 };
+    T = { p: h.t + " devices " + (h.i + 1), i: h.i + 1 };
     if (clean(get1(T.p, "class_name") || "") !== "InstrumentGroupDevice") { status("Could not add the kit rack (KISTJE needs Live 12.4 or newer). Live said: " + r); return ""; }
     at(T.p).set("name", KITSRACK);
     rack = kitDrumRack(T, curKit);
@@ -655,7 +644,7 @@ function fill(list, what, choose) {
     later(function () {
         var t0 = Date.now(), n0 = apiN;
         prof = { load: 0, n: 0, max: 0, rest: 0, prep: 0 };
-        var h0 = home(), T0 = h0 ? topRack(h0) : null, copyOf = T0 && T0.kits && curKit !== playKit ? playKit : -1;
+        var h0 = home(), T0 = h0 ? topRack(h0) : null, copyOf = T0 && curKit !== playKit ? playKit : -1;
         var step = { pads: [], rack: "" }, rack = rackFor(step);
         if (!rack) return;
         why = "";
@@ -1378,7 +1367,6 @@ function bus(ks, a) {
     return [];
 }
 bus.local = 1;
-var BUSCLASSES = ["GlueCompressor", "Compressor2", "DrumBuss", "Saturator", "StereoGain"];
 var busIds = [];        // the ones KISTJE put in this session (in case Live does not take the name)
 // put the KIT SOUND devices right after the Drum Rack (or update them); returns how many there are
 // All five KIT SOUND devices sit in one Audio Effect Rack "KISTJE KIT SOUND" right after the Drum Rack (one device in
@@ -1392,19 +1380,12 @@ function applyBus(remove) {
     var h = home(), T = h ? topRack(h) : null, i, d, k;
     if (!T) return 0;
     busLv = kitLevel();
-    var ri = T.i, n = at(h.t).getcount("devices"), box = "", old = [];
-    for (d = ri + 1; d < n; d++) {
-        var path = h.t + " devices " + d, nm = nameOf(path), cls = clean(get1(path, "class_name") || "");
-        var mine = /^KISTJE /.test(nm) || busIds.indexOf(Number(at(path).id)) >= 0;
-        if (mine && cls === "AudioEffectGroupDevice" && !box) box = path;
-        else if (mine && BUSCLASSES.indexOf(cls) >= 0) old.push(d);              // loose ones from before v1.12
-        else break;
+    var ri = T.i, box = "";
+    if (ri + 1 < at(h.t).getcount("devices")) {
+        var path = h.t + " devices " + (ri + 1), nm = nameOf(path), cls = clean(get1(path, "class_name") || "");
+        if ((nm === BUSRACK || busIds.indexOf(Number(at(path).id)) >= 0) && cls === "AudioEffectGroupDevice") box = path;
     }
     var want = kitSound && !remove ? bus(kitSound, amount) : [];
-    if (old.length && (want.length || remove)) {
-        for (i = old.length - 1; i >= 0; i--) at(h.t).call("delete_device", old[i]);
-        if (box) box = h.t + " devices " + (ri + 1);
-    }
     if (remove) { if (box) at(h.t).call("delete_device", ri + 1); return 0; }
     if (!box && !want.length) return 0;                   // OFF and nothing there yet
     if (!box) {
@@ -2464,8 +2445,7 @@ function deviceDir() {
 }
 deviceDir.local = 1;
 function listFile() { var d = deviceDir(); return d ? d + "/kistje_folders.txt" : ""; }
-// the folder picked last, next to the device too: a KISTJE that has none of its own (a new one, or a Set saved by an
-// older version) starts with it
+// the folder picked last, next to the device too: a KISTJE that has none of its own (a new one) starts with it
 function lastFile() { var d = deviceDir(); return d ? d + "/kistje_last.txt" : ""; }
 function writeLast() {
     var fn = lastFile(), f;
@@ -2480,7 +2460,8 @@ function readLast() {
     return line;
 }
 readLast.local = 1;
-// pads that know nothing while the Drum Rack has samples (a Set saved by an older version): take them from the rack
+// pads that know nothing while the kit's Drum Rack has samples (a new KISTJE on a track with KISTJE KITS): take them
+// from the rack
 function adoptRack() {
     var h = home(), rack = h ? findRack(h) : "", p, n = 0;
     if (!rack) return 0;
@@ -2702,11 +2683,8 @@ function ready_in() {
     if (helper && folder.mp && !pool.length && !scanning) scanStart(0);
     adoptRack();
     var hm = home();
-    if (!built) {                       // a Set from before v1.20.2: the kits that have a Drum Rack now
-        var TB = hm ? topRack(hm) : null;
-        built = [0, 0, 0];
-        if (TB && TB.kits) for (var kb = 0; kb < 3; kb++) built[kb] = kitBuilt(TB, kb);
-    }
+    var TB = hm ? topRack(hm) : null;   // the kits that have a Drum Rack now
+    if (TB) for (var kb = 0; kb < 3; kb++) if (kitBuilt(TB, kb)) built[kb] = 1;
     readMutes(hm ? findRack(hm) : "");
     // a Max tab shows no choice until it is told one
     outlet(11, "set", kitOnBeat);
@@ -2862,17 +2840,15 @@ function beatclip() {
 // the settings a kit's pads were last made MIX READY with (this session): switching to a kit sets them again only
 // when something changed since (the genre, MIX READY / AS IS, the tempo, the key)
 var kitSig = [null, null, null];
-// switching kits: right away (0, NOW) or on the next beat while Live plays (1, BEAT); kept with the Set (not a Live
-// parameter, so older Sets keep their data)
+// switching kits: right away (0, NOW) or on the next beat while Live plays (1, BEAT); kept with the Set
 var kitOnBeat = 0;
 function kitwhen(v) { kitOnBeat = Number(v) ? 1 : 0; if (ready) store(); }
 function sigNow() { return [mixReady, genre, Math.round(tempo() * 10), keyRoot()].join("|"); }
 sigNow.local = 1;
 // KIT A / B / C: each kit has its own Drum Rack in KISTJE KITS; switching turns its chain on and the others off.
-// A kit used for the first time starts as a copy of the one you were on (its samples are loaded once).
+// A kit used for the first time is a copy of the one you were on: it gets its own Drum Rack when you change it.
 // The switch itself happens NOW or on the next BEAT; until then curKit (the kit whose samples are on the pads) stays
-// as it is, and only wantKit is the new one. (Before v1.14.4 curKit changed at once, so a second switch or a save
-// before the beat stored the old kit's samples as the new kit.)
+// as it is, and only wantKit is the new one (a second switch or a save before the beat must not mix up the kits).
 var wantKit = 0;
 function kit(i) {
     i = Math.max(0, Math.min(2, Number(i) || 0));
@@ -2887,12 +2863,12 @@ function switchKit(i) {
     undoK[curKit] = undo;
     var from = curKit, first = !kits[i], h = home(), p, s, gone = 0;
     // a kit whose Drum Rack you removed starts again as a copy of the kit you were on
-    if (!first && built && built[i] && h) {
+    if (!first && built[i] && h) {
         var TG = topRack(h);
-        if (TG && TG.kits && !kitBuilt(TG, i)) { first = 1; gone = 1; built[i] = 0; undoK[i] = []; }
+        if (TG && !kitBuilt(TG, i)) { first = 1; gone = 1; built[i] = 0; undoK[i] = []; }
     }
     if (first) kits[i] = snap();
-    var target = kits[i], src = kits[from];
+    var target = kits[i];
     curKit = i;
     undo = undoK[i] || [];
     if (!h || !topRack(h)) {                       // no kit on the track yet: only remember it
@@ -2908,8 +2884,6 @@ function switchKit(i) {
     }
     (function () {
         var T = topRack(h), ch, sm, done = 0, t0 = Date.now(), n0 = apiN, why2 = [];
-        if (!T) return;
-        if (!T.kits) { T = toKits(h, T, from, src); playKit = from; }  // a Drum Rack from before v1.13: made into KISTJE KITS once
         if (!T) return;
         for (p = 0; p < NPADS; p++) {
             s = target[p] || {};
@@ -2985,21 +2959,6 @@ function dflush() {
     } catch (e) { }
 }
 dflush.local = 1;
-// a Drum Rack from before v1.13 becomes KISTJE KITS: a new kit rack right after it, the kit that was playing loaded
-// into its chain, the old Drum Rack removed
-function toKits(h, T, k, src) {
-    at(h.t).call("insert_device", "Instrument Rack", T.i + 1);
-    var K = { p: h.t + " devices " + (T.i + 1), i: T.i + 1, kits: 1 }, p;
-    if (clean(get1(K.p, "class_name") || "") !== "InstrumentGroupDevice") return null;
-    at(K.p).set("name", KITSRACK);
-    var dr = kitDrumRack(K, k);
-    if (!dr) return null;
-    for (p = 0; p < NPADS; p++) if (src && src[p] && src[p].np) putOn(dr, p, src[p], null);
-    at(h.t).call("delete_device", T.i);
-    undo = []; undoK = [[], [], []];
-    return { p: h.t + " devices " + T.i, i: T.i, kits: 1 };
-}
-toKits.local = 1;
 function goback() {
     if (loading) { status("Still loading the pads ... BACK works when they are in."); return; }
     if (!undo.length) { status("Nothing to undo."); return; }
@@ -3011,7 +2970,7 @@ function goback() {
             pads[e.p].f = e.f; pads[e.p].d = e.d; pads[e.p].np = e.np; pads[e.p].mp = e.mp;
         }
         var TC = h ? topRack(h) : null;
-        if (TC && TC.kits && kitBuilt(TC, step.copyOf)) { kitChains(TC, step.copyOf); playKit = step.copyOf; readMutes(findRack(h)); }
+        if (TC && kitBuilt(TC, step.copyOf)) { kitChains(TC, step.copyOf); playKit = step.copyOf; readMutes(findRack(h)); }
         status("BACK: " + step.pads.length + (step.pads.length === 1 ? " pad is" : " pads are") + " back as before." + (undo.length ? " (" + undo.length + " more)" : ""));
     } else if (step.rack) {
         // the first MAKE KIT made the Drum Rack: take it away again

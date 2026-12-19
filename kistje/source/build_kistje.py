@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.20.2"
+VERSION = "v1.20.3"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -75,12 +75,11 @@ def panel(rect, var):
                 "bgcolor": [0.15, 0.15, 0.15, 1.0], "border": 1, "rounded": 6, "bordercolor": FRAME})
 
 
-def button(label, rect, var, mode=0, texton=None, info=None, pname=None):
+def button(label, rect, var, mode=0, texton=None, info=None):
     """live.text for an action. It is a Live parameter set to Hidden (not stored, not automatable): a live.text
     without a parameter never shows its 'on' look in Live, so the button would not light up.
     info = text shown in Live's Info View when the mouse is over it."""
-    plain = pname or re.sub(r"^\d+\. ", "", label)     # "2. GET CLIP" -> parameter name "Btn Get Clip"
-    # pname keeps the parameter name of an older label (a renamed parameter can lose what a Set stored)
+    plain = re.sub(r"^(\d+\.\s*|[^A-Za-z0-9]+)", "", label)   # "2. MAKE KIT" -> "Btn Make Kit", "> WAV" -> "Btn Wav"
     b = {"maxclass": "live.text", "mode": mode, "text": label, "texton": texton or label,
          "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
          "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 1,
@@ -391,7 +390,7 @@ menu("clipkind", "Clip", ["Beat", "Top", "Hats", "Perc", "Ride", "Claps"], [952.
      "of only those pads with the genre's groove. Top: closed hat, shaker, percussion, top hat. Hats: closed, top and "
      "open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim.",
      "clipkind_in")
-clip_b = button("+ NEW CLIP", [952.0, 34.0, 120.0, 20.0], "btn_newclip", pname="+ CLIP",
+clip_b = button("+ NEW CLIP", [952.0, 34.0, 120.0, 20.0], "btn_newclip",
                 info="Makes a new MIDI clip of what the menu above says, in the next empty clip slot on this track. It "
                      "plays and is selected, so > WAV right after makes audio of the same clip.")
 on_press(clip_b, core, "newclip")
@@ -402,7 +401,7 @@ menu("swing", "Swing", ["Auto", "Off", "On"], [994.0, 58.0, 78.0, 15.0], 0,
 comment("CLICKED CLIP", [952.0, 82.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
 src_c = comment("click a clip", [952.0, 95.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
 connect(core, 12, src_c, 0)
-split_b = button("SPLIT BEAT", [952.0, 110.0, 120.0, 22.0], "btn_split", pname="SPLIT",
+split_b = button("SPLIT BEAT", [952.0, 110.0, 120.0, 22.0], "btn_split",
                  info="Splits the beat clip you clicked into loops: one MIDI clip each for top, hats, perc, ride and "
                       "claps (only the parts the beat has), with the same notes, in the next empty clip slots. Click one "
                       "and > WAV for audio of it.")
@@ -411,7 +410,7 @@ on_press(split_b, core, "split")
 sp_act = obj("prepend active", 1, 1)
 connect(core, 14, sp_act, 0)
 connect(sp_act, 0, split_b, 0)
-wav_b = button("> WAV", [952.0, 138.0, 120.0, 22.0], "btn_wav", pname="WAV",
+wav_b = button("> WAV", [952.0, 138.0, 120.0, 22.0], "btn_wav",
                info="Makes a WAV file of the clip you clicked, as it is: KISTJE mixes the pads itself, the way they play "
                     "with MIX READY. The file goes to User Library > Samples and onto an audio track per genre "
                     "(\"KISTJE house loops\"). The KIT SOUND devices are not in the file.")

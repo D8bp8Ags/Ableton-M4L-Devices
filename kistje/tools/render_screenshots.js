@@ -638,15 +638,6 @@ if (process.argv.includes("--test")) {
     pump(true);
     const dbg = files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_debug.txt"] || [];
     assert.ok(dbg.some((l) => / kit A: loaded 0 pads \(\d+ ms, \d+ Live calls\)/.test(l)), "the debug log: " + dbg.slice(-3).join(" / "));
-    // a Set from before v1.13 (one Drum Rack on the track): the first kit switch makes it KISTJE KITS
-    const plain = rack(); kitDevs()[1] = plain;
-    core("kit", [1]);
-    const K2 = kitDevs()[1];
-    assert.strictEqual(K2.name, "KISTJE KITS"); assert.ok(!kitDevs().some((d) => d === plain), "old Drum Rack gone");
-    assert.strictEqual(K2.chains[0].devices[0].chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA, "kit A moved into its chain");
-    assert.deepStrictEqual(K2.chains.map((c) => c.mute), [1, 0]);
-    core("kit", [0]);
-    assert.strictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA);
     // picking a line in the list uses that folder; the line shows as chosen
     const fc = () => outs.filter((o) => o[0] === 3).slice(-2).map((o) => o[3]).join(" ");
     core("place", [m.indexOf("· Kicks")]); conform();
@@ -762,8 +753,7 @@ if (process.argv.includes("--test")) {
     // MAKE KIT is greyed while KISTJE listens, and back when it is done
     const act = outs.filter((o) => o[0] === 9);
     assert.ok(act.length >= 2 && act.some((o) => o[1] === 0) && act[act.length - 1][1] === 1, "MAKE KIT greyed while listening: " + act.length);
-    // a new KISTJE (or a Set saved by an older version, without its data) on this track: it starts with the folder
-    // picked last and takes the pads from the Drum Rack
+    // a new KISTJE on this track: it starts with the folder picked last and takes the pads from the kit's Drum Rack
     assert.ok(files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_last.txt"], "last folder remembered");
     const fresh = new Function(...Object.keys(env), "var inlet = 0, messagename = '';" + sources["kj_core.js"] +
         ";return function (fn, args) { messagename = fn; return eval(fn).apply(null, args || []); };")(...Object.values(env));
@@ -772,11 +762,6 @@ if (process.argv.includes("--test")) {
     assert.strictEqual(st[0], files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_last.txt"][0]);
     assert.strictEqual(st[1], chainOf(36).devices[0].sample.file_path, "kick taken from the rack");
     assert.ok(/Ready/.test(lastOf(1)[2]), lastOf(1)[2]);
-    // a Set from before v1.12: loose KISTJE devices after the Drum Rack are swapped for the rack
-    core("kitsound", [0]); kitDevs().splice(2);
-    const og = DEVS["Glue Compressor"](); og.name = "KISTJE Glue"; const ob = DEVS["Drum Buss"](); ob.name = "KISTJE Buss"; kitDevs().push(ob, og);
-    core("kitsound", [2]);
-    assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE KIT SOUND"]); assert.deepStrictEqual(onNames(), ["KISTJE Comp", "KISTJE Saturator"]);
     // ---- with the helper (kj_helper.js, run here in this process): the same samples, the same numbers
     {
         const H = require(path.join(DEV, "kj_helper.js"));

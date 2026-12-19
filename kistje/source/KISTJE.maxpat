@@ -354,7 +354,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.20.2",
+     "text": "v1.20.3",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2496,8 +2496,8 @@
      "parameter_enable": 1,
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_longname": "Btn + Clip",
-       "parameter_shortname": "+ CLIP",
+       "parameter_longname": "Btn New Clip",
+       "parameter_shortname": "NEW CLIP",
        "parameter_type": 2,
        "parameter_enum": [
         "off",
@@ -2795,8 +2795,8 @@
      "parameter_enable": 1,
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_longname": "Btn Split",
-       "parameter_shortname": "SPLIT",
+       "parameter_longname": "Btn Split Beat",
+       "parameter_shortname": "SPLIT BEAT",
        "parameter_type": 2,
        "parameter_enum": [
         "off",
@@ -4730,8 +4730,8 @@
     0
    ],
    "obj-84": [
-    "Btn + Clip",
-    "+ CLIP",
+    "Btn New Clip",
+    "NEW CLIP",
     0
    ],
    "obj-91": [
@@ -4740,8 +4740,8 @@
     0
    ],
    "obj-95": [
-    "Btn Split",
-    "SPLIT",
+    "Btn Split Beat",
+    "SPLIT BEAT",
     0
    ],
    "obj-102": [
