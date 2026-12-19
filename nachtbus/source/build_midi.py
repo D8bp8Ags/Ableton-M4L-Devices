@@ -46,7 +46,7 @@ connect(thisdev, 0, tdev, 0)
 # live.thisdevice bangs once the device is loaded and Live has restored its parameters (incl. the pattern):
 # everything that must wait for the stored state hangs off the trigger's left outlet (fires last)
 loaded = tdev
-poll = obj("metro 5", 2, 1, ["bang"])
+poll = obj("metro 10", 2, 1, ["bang"])   # only Play/Stop and tempo; plugsync~ outputs go through [change]
 connect(tdev, 1, poll, 0)
 sync = obj("plugsync~", 1, 9, ["int", "int", "int", "float", "list", "float", "float", "int", "int"])
 connect(poll, 0, sync, 0)
@@ -378,6 +378,17 @@ connect(seq, 3, dancer, 0)
 on_press(roll_b, dancer, "shuffle")
 pps1 = obj("prepend playstate", 1, 1)
 connect(playchg, 0, pps1, 0); connect(pps1, 0, seq, 0); connect(pps1, 0, dancer, 0)
+# the playhead only flows while Live plays (and 2 s after Stop): every message into a jsui runs on Max's
+# main thread, which all Max for Live devices share
+pstore = obj("i", 2, 1, ["int"]); connect(playchg, 0, pstore, 1); connect(loaded, 0, pstore, 0)
+lsel = obj("sel 1", 2, 2, ["bang", ""]); connect(playchg, 0, lsel, 0); connect(pstore, 0, lsel, 0)
+lon = obj("t b b", 1, 2, ["bang", "bang"]); connect(lsel, 0, lon, 0)
+dstop = msg("stop"); ldly = obj("delay 2000", 2, 1, ["bang"])
+connect(lon, 1, dstop, 0); connect(dstop, 0, ldly, 0)
+loffb = obj("t b", 1, 1, ["bang"]); connect(lsel, 1, loffb, 0); connect(loffb, 0, ldly, 0)
+mstt = msg("start"); mstp = msg("stop")
+connect(lon, 0, mstt, 0); connect(ldly, 0, mstp, 0)
+connect(mstt, 0, snpos, 0); connect(mstp, 0, snpos, 0)
 
 banks = [
     ("GROOVE", ["Link To NACHTBUS", "Link Bus", "Output Lane", "Pattern Slot", "Humanize", "Swing", "Scale", "Chord Voicing"]),
