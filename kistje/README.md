@@ -95,6 +95,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.14.5**: kistje_debug.txt also notes how long MAKE KIT and RND take, step by step (listening, loading the samples, MIX READY).
 - **v1.14.4**: fixed: a kit could get the samples of another kit when you switched twice before the beat came (or the Set was saved in between). The next switch then loaded all its pads again, which took seconds. The switch now happens completely at once, NOW or on the BEAT, and a switch that is overtaken by the next one does nothing.
 - **v1.14.3**: NOW | BEAT next to KIT: a kit switch happens right away (NOW, the default) or on the next beat while Live plays (BEAT). The choice is kept with the Set.
 - **v1.14.2**: a kit switch reads the pads' places in the rack once, and what a kit was last made MIX READY with is saved with the Set, so after opening a Set the first switch is quick too. A short log of what each switch did is kept in kistje_debug.txt next to the device.

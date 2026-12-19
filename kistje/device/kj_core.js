@@ -462,10 +462,17 @@ function samplePath(simpler) {
     return r && r.length ? clean(r.join(" ")) : "";
 }
 samplePath.local = 1;
+// how long the steps of a change took (for kistje_debug.txt)
+var prof = { load: 0, n: 0, max: 0, rest: 0, prep: 0, calls: 0 };
 function load(simpler, chain, file, name) {
+    var t = Date.now();
     at(simpler).call("replace_sample", file);
+    var dt = Date.now() - t;
+    prof.load += dt; prof.n++; prof.max = Math.max(prof.max, dt);
+    t = Date.now();
     setIf(simpler, "playback_mode", 1);           // one-shot: the whole hit plays, like a drum pad should
     if (chain) at(chain).set("name", name);
+    prof.rest += Date.now() - t;
 }
 load.local = 1;
 // the Drum Rack to fill (made when the track has none); step.rack is set when it was made
@@ -501,7 +508,9 @@ function putOn(rack, p, s, step) {
     load(sm.p, ch, s.np, s.f);
     pads[p].f = s.f; pads[p].d = s.d; pads[p].np = s.np; pads[p].mp = s.mp;
     fresh.push(p);
+    var t = Date.now();
     if (mixReady) prepare(p, sm.p, ch);
+    prof.prep += Date.now() - t;
     return 1;
 }
 putOn.local = 1;
@@ -551,8 +560,11 @@ function fill(list, what, choose) {
         return;
     }
     later(function () {
+        var t0 = Date.now(), n0 = apiN;
+        prof = { load: 0, n: 0, max: 0, rest: 0, prep: 0 };
         var step = { pads: [], rack: "" }, rack = rackFor(step), done = 0, others = [], j;
         if (!rack) return;
+        var t1 = Date.now();
         why = "";
         for (j = 0; j < picks.length; j++) {
             if (putOn(rack, picks[j].p, picks[j].s, step)) done++;
@@ -571,6 +583,9 @@ function fill(list, what, choose) {
             if (b) m += " A starter beat is in the clip \"" + b + "\".";
         }
         if (done && !firstKit) m += " BACK undoes this.";
+        dlog(what + ", kit " + "ABC".charAt(curKit) + ": " + done + " pads in " + (Date.now() - t0) + " ms, " + (apiN - n0) + " Live calls" +
+             " (finding the rack " + (t1 - t0) + " ms; replace_sample " + prof.load + " ms for " + prof.n + ", the slowest " + prof.max +
+             " ms; one-shot + name " + prof.rest + " ms; MIX READY " + prof.prep + " ms)");
         status(m);
         show();
     }, what);
@@ -1380,9 +1395,12 @@ function byGenre(list, what) {
     }
     status("Listening for " + GENRES[genre].toLowerCase() + " sounds ...");
     listenStart();
+    var lt0 = Date.now(), ln = left - 1, lnew = 0, k2, i2;
+    for (k2 = 0; k2 < list.length; k2++) for (i2 = 0; i2 < cand[list[k2]].length; i2++) if (feats[cand[list[k2]][i2].mp] === undefined) lnew++;
     function done() {
         if (--left > 0) return;
         listenEnd();
+        dlog(what + ": listened to " + ln + " samples (" + lnew + " new, " + (helper ? "helper" : "no helper") + ") in " + (Date.now() - lt0) + " ms");
         fill(list, what, function (p, used) {
             var c = (cand[p] || []).filter(function (x) { return used.indexOf(x.np) < 0; });
             if (!c.length) return pickAny(p, used);
@@ -2547,6 +2565,7 @@ function amount_in(v) {
 }
 function make() {
     var list = [], i;
+    dlog("MAKE KIT pressed (kit " + "ABC".charAt(curKit) + ", " + (Number(get1("live_set", "is_playing")) === 1 ? "playing" : "stopped") + ")");
     if (listening) { status("Still listening ... MAKE KIT works again in a moment."); return; }
     for (i = 0; i < NPADS; i++) if (!pads[i].l) list.push(i);
     if (!list.length) { status("All pads are locked. Unlock a pad (LOCK) to change it."); show(); return; }
