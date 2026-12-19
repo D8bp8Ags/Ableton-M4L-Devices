@@ -347,7 +347,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.10.0",
+     "text": "v1.11.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2052,7 +2052,7 @@
       15.0
      ],
      "varname": "kitsound",
-     "annotation": "A finish on the whole kit, with Live's own devices right after the Drum Rack (named KISTJE ...). Clean: a light glue compressor, so the kit sounds as one. Punchy: Drum Buss (more attack and body, its boom tuned to your key) and a firmer glue. Dusty: warm drive, darker top, a little saturation. Wide: glue, and a wider stereo image with the low end kept in the middle. Off: takes them away.",
+     "annotation": "A finish on the whole kit, with Live's own devices right after the Drum Rack (named KISTJE ...), set the way the drum groups of professional projects are. Clean: Glue Compressor. Punchy: Compressor and a Saturator as a clipper (the most common chain). Dusty: Drum Buss (soft drive, half wet), Glue and a warm Saturator. Wide: Glue and Utility (wider, bass in the middle). Each keeps the volume of the kit. Off: takes them away.",
      "annotation_name": "Kit Sound",
      "saved_attribute_attributes": {
       "valueof": {

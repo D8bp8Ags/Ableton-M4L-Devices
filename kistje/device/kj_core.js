@@ -736,7 +736,8 @@ var LOWCUT = [
     [30, 379, 153, 317, 1573, 318, 843, 1161, 1704, 530, 1573, 106]     // breaks
 ];
 var GEN = [
-    // ks = KIT SOUND it suggests, tail = beats each pad may ring (from the sample lengths in the projects, at the
+    // ks = KIT SOUND it suggests (from the devices on the genre's drum groups: mostly Compressor > Saturator = PUNCHY,
+    // mostly Glue = CLEAN; DUSTY for the genres without projects), tail = beats each pad may ring (from the sample lengths in the projects, at the
     // genre's tempo; percussion at most 1 beat, the afro clap at most 1.2), hp = low cut x (genres without LOWCUT),
     // kf0 / klen = the kick it likes (pitch in Hz, length in s; measured in the kicks the projects use), br = brighter (>1) or darker (<1) than usual
     { ks: 1, tail: [0.8, 0.56, 0.8, 0.77, 0.52, 0.77, 0.79, 2.07, 0.63, 1, 0.52, 0.98],     hp: 1.0, kf0: 0,  klen: 0,    br: 1.0 },  // any
@@ -744,16 +745,16 @@ var GEN = [
     { ks: 1, tail: [0.77, 0.57, 0.74, 0.99, 0.47, 0.87, 0.78, 1.81, 0.64, 1, 0.47, 0.99],   hp: 1.0, kf0: 50, klen: 0.37, br: 0.95 },  // house
     { ks: 3, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 4, 0.5, 0.75, 0.25, 1],                  hp: 0.5, kf0: 58, klen: 0.5,  br: 0.75 }, // hip hop
     { ks: 2, tail: [2, 0.5, 0.75, 0.75, 0.25, 0.5, 0.75, 3, 0.5, 0.5, 0.25, 1],          hp: 0.6, kf0: 45, klen: 1.2,  br: 1.2 },  // trap
-    { ks: 3, tail: [0.61, 0.55, 0.77, 0.75, 0.42, 0.63, 0.77, 2.01, 0.62, 0.98, 0.42, 0.96],   hp: 1.0, kf0: 46, klen: 0.31, br: 0.95 },  // dub techno
+    { ks: 2, tail: [0.61, 0.55, 0.77, 0.75, 0.42, 0.63, 0.77, 2.01, 0.62, 0.98, 0.42, 0.96],   hp: 1.0, kf0: 46, klen: 0.31, br: 0.95 },  // dub techno
     { ks: 2, tail: [0.5, 0.25, 0.75, 0.5, 0.25, 0.5, 0.5, 3, 0.25, 0.5, 0.25, 0.5],         hp: 0.8, kf0: 60, klen: 0.3,  br: 1.2 },  // drum & bass
     { ks: 3, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 3, 0.5, 0.75, 0.25, 1],                  hp: 0.4, kf0: 55, klen: 0.4,  br: 0.6 },  // lo-fi
     { ks: 2, tail: [0.78, 0.57, 0.92, 0.96, 0.59, 0.72, 0.8, 2.52, 0.26, 1, 0.59, 1],    hp: 1.0, kf0: 51, klen: 0.44, br: 0.9 },  // tech house
     { ks: 2, tail: [0.77, 0.52, 0.74, 0.65, 0.47, 0.52, 0.68, 1.32, 0.37, 1, 0.47, 0.99],   hp: 1.0, kf0: 46, klen: 0.37, br: 1.0 }, // melodic techno
     { ks: 1, tail: [0.72, 0.51, 0.86, 0.71, 0.5, 0.76, 0.61, 2.93, 0.65, 0.99, 0.5, 0.74],    hp: 1.0, kf0: 44, klen: 0.33, br: 1.0 }, // melodic house
-    { ks: 3, tail: [0.8, 0.56, 0.8, 0.55, 0.5, 0.7, 0.79, 2.07, 0.58, 1, 0.5, 0.98],       hp: 1.0, kf0: 49, klen: 0.36, br: 1.1 }, // deep house
-    { ks: 1, tail: [0.98, 0.88, 0.52, 1.2, 0.97, 1.0, 1.56, 2.94, 1, 0.74, 0.97, 0.99],     hp: 1.0, kf0: 46, klen: 0.43, br: 1.0 }, // afro house
+    { ks: 2, tail: [0.8, 0.56, 0.8, 0.55, 0.5, 0.7, 0.79, 2.07, 0.58, 1, 0.5, 0.98],       hp: 1.0, kf0: 49, klen: 0.36, br: 1.1 }, // deep house
+    { ks: 2, tail: [0.98, 0.88, 0.52, 1.2, 0.97, 1.0, 1.56, 2.94, 1, 0.74, 0.97, 0.99],     hp: 1.0, kf0: 46, klen: 0.43, br: 1.0 }, // afro house
     { ks: 2, tail: [0.95, 0.62, 0.94, 1.0, 0.51, 0.77, 0.98, 2.21, 0.7, 1, 0.51, 0.82],    hp: 1.0, kf0: 51, klen: 0.25, br: 1.0 },  // trance
-    { ks: 3, tail: [0.76, 0.57, 0.97, 0.66, 0.52, 0.44, 0.92, 1.57, 1, 1, 0.52, 1],   hp: 1.0, kf0: 47, klen: 0.36, br: 1.1 },  // indie dance
+    { ks: 1, tail: [0.76, 0.57, 0.97, 0.66, 0.52, 0.44, 0.92, 1.57, 1, 1, 0.52, 1],   hp: 1.0, kf0: 47, klen: 0.36, br: 1.1 },  // indie dance
     { ks: 2, tail: [0.87, 0.57, 1.05, 0.79, 0.59, 0.8, 0.8, 2.1, 0.64, 1, 0.59, 1],      hp: 0.9, kf0: 46.5, klen: 0.42, br: 0.9 }   // breaks
 ];
 // the glue compressor on the drums per genre, as the projects have it on their drum group: threshold (dB), attack
@@ -763,7 +764,7 @@ var GEN = [
 var GLUE = [
     { th: -15, att: 3, rel: 0.1, mk: 1 },          // any
     { th: -15, att: 3, rel: 0.4, mk: 1 },          // techno
-    { th: -20, att: 3, rel: 0.1, mk: 3 },          // house
+    { th: -20, att: 3, rel: 0.1, mk: 3, r: 2 },    // house (2:1 in the projects)
     null, null,                                    // hip hop, trap
     { th: -15, att: 3, rel: 0.4, mk: 1 },          // dub techno (like techno)
     null, null,                                    // drum & bass, lo-fi
@@ -771,7 +772,7 @@ var GLUE = [
     { th: -16, att: 1, rel: 0.6, mk: 1.5 },        // melodic techno
     { th: -15, att: 3, rel: 0.2, mk: 1 },          // melodic house
     { th: -15, att: 3, rel: 0.1, mk: 1 },          // deep house (like all together)
-    { th: -13, att: 1, rel: 0.4, mk: 0.5 },        // afro house
+    { th: -13, att: 30, rel: 0.4, mk: 0.5 },       // afro house
     { th: -17, att: 30, rel: 0.1, mk: 1.5 },       // trance
     { th: -12, att: 30, rel: 0.1, mk: 0.5 },       // indie dance
     { th: -15, att: 30, rel: 0.1, mk: 0 }          // breaks
@@ -907,9 +908,6 @@ prepare.local = 1;
 // Live's own devices, right after the Drum Rack, named "KISTJE ..." so KISTJE finds them again.
 var KITSOUNDS = ["OFF", "CLEAN", "PUNCHY", "DUSTY", "WIDE"];
 var kitSound = 1, ksSeen = 0, amount = 0.5, amSeen = 0;
-// the frequency of the key's root note between 40 and 80 Hz (where a kick's body is)
-function keyHz() { var f = 440 * Math.pow(2, (keyRoot() + 36 - 69) / 12); while (f < 40) f *= 2; while (f >= 80) f /= 2; return f; }
-keyHz.local = 1;
 // Glue's choices as they show: attack 0.01 ... 30 ms, release 0.1 ... 1.2 s or Auto
 function attRe(ms) { return ms >= 30 ? /^30/ : ms >= 10 ? /^10/ : ms >= 3 ? /^3(\.0*)?(\s*ms)?$/ : /^1(\.0*)?(\s*ms)?$/; }
 attRe.local = 1;
@@ -937,8 +935,10 @@ var GLUEOFF = {
          10: [[4.25, 2.5, -0.25, -2.75, -5], [5.5, 4, 2, 0, -1.75]], 30: [[2.5, 0.25, -3.25, -6.25, -9], [4.25, 2.5, 0, -2.25, -4.25]] }
 };
 var GLUED = [0.5, 1, 2, 3, 4];
+// Live's Compressor as on the drum groups of the projects (4:1, attack 0.01 ms, release 30 ms): same idea
+var COMPOFF = [7.25, 5.25, 2.25, 0.25, -1.5];
 function glueOffset(ratio, att, rel, d) {
-    var A = att >= 30 ? 30 : att >= 10 ? 10 : att >= 3 ? 3 : 1, rows = GLUEOFF[ratio >= 4 ? 4 : 2][A];
+    var A = att >= 30 ? 30 : att >= 10 ? 10 : att >= 3 ? 3 : 1, rows = ratio === "comp" ? [COMPOFF, COMPOFF] : GLUEOFF[ratio >= 4 ? 4 : 2][A];
     var t = Math.max(0, Math.min(1, ((rel || 0.4) - 0.1) / 0.5)), i = 0;
     while (i < GLUED.length - 2 && d > GLUED[i + 1]) i++;
     var f = (d - GLUED[i]) / (GLUED[i + 1] - GLUED[i]);           // past 4 dB it goes on in the same steps
@@ -973,36 +973,54 @@ evenGlue.local = 1;
 function genreGlue(a, hard, lv) {
     var G = GLUE[genre], d = hard ? 1 + 3 * a : 0.5 + 2 * a;
     if (G) d = Math.max(0.5, d + (-15 - G.th) * 0.2);
-    return evenGlue(lv, d, hard ? (G ? 4 : 2) : 2, G ? G.att : hard === 2 ? 30 : 10, G ? G.rel : 0);
+    return evenGlue(lv, d, hard ? (G ? G.r || 4 : 2) : 2, G ? G.att : 10, G ? G.rel : 0);
 }
 genreGlue.local = 1;
+// What the KIT SOUNDs put on the kit comes from the drum groups of about 1,100 professional projects (copies counted
+// once): Compressor 47 %, Saturator 32 %, Glue 28 %, Drum Buss 4 %; the most common chain is Compressor > Saturator.
+//   CLEAN   the Glue, as the genre's projects set it
+//   PUNCHY  Compressor (peak, 4:1, 0.01 ms, 30 ms, as in the projects) > Saturator as a clipper (Digital Clip, drive up,
+//           output down by as much: the most common Saturator in the projects, nearly always after the compressor)
+//   DUSTY   Drum Buss the way the projects use it (soft drive, no boom, no compressor, half wet) > Glue > Saturator
+//           Analog Clip with Color (as in afro and deep house)
+//   WIDE    the Glue and Utility (bass mono from 120 Hz as in the projects; the extra width is KISTJE's own)
+// Every one keeps the volume: compressors give back with makeup what they take, the clippers are set from how loud the
+// kit is, so only the loudest peaks are cut and the output takes off what the drive adds.
+var CREST = 10;                     // dB: a kit's peak over the loudness of its loudest hit (worked out on a test kit)
 function bus(ks, a) {
-    var lv = kitLevel();
-    // Drum Buss: its own compressor stays off (it made the kit louder into the glue, which then pressed it all down)
-    var buss = function (drive, crunch, damp, boom, trans) {
+    var lv = kitLevel(), pk = lv + CREST;
+    var buss = function (drive, crunch, wet) {
         return { ins: "Drum Buss", cls: "DrumBuss", label: "Buss", sets: [
-            [/^drive$/i, { x: drive }], [/^drive type$/i, { item: crunch }], [/^crunch$/i, { x: drive * 0.6 }],
-            [/^compressor( on)?$/i, { raw: 0 }], [/^damping freq$/i, { show: damp }], [/^transients$/i, { x: trans }],
-            [/^boom amt$/i, { x: boom }], [/^boom freq$/i, { show: keyHz() }], [/^boom decay$/i, { x: 0.4 }],
-            [/^dry\/wet$/i, { x: 1 }]] };
+            [/^drive$/i, { x: drive }], [/^drive type$/i, { item: /soft/i }], [/^crunch$/i, { x: crunch }],
+            [/^compressor( on)?$/i, { raw: 0 }], [/^damping freq$/i, { show: 9200 }], [/^transients$/i, { x: 0.5 }],
+            [/^boom amt$/i, { x: 0 }], [/^trim$/i, { show: 0 }], [/^output$/i, { show: -0.5 }], [/^dry\/wet$/i, { x: wet }]] };
+    };
+    // a clipper: cut = how many dB of the loudest peaks go; drive brings those peaks over full scale
+    var sat = function (label, type, cut, color, back) {
+        var drive = Math.max(0, Math.min(36, Math.round((cut - pk) * 10) / 10));
+        return { ins: "Saturator", cls: "Saturator", label: label, sets: [
+            [/^type$/i, { item: type }], [/^drive$/i, { show: drive }], [/^output$/i, { show: Math.max(-36, Math.min(0, -drive + back)) }],
+            [/^color$/i, { raw: color }], [/^soft clip$/i, { raw: 0 }], [/^dry\/wet$/i, { x: 1 }]] };
+    };
+    var comp = function (d) {
+        var th = Math.max(-60, Math.min(0, lv + glueOffset("comp", 0, 0, d)));
+        return { ins: "Compressor", cls: "Compressor2", label: "Comp", sets: [
+            [/^model$/i, { item: /peak/i }], [/^ratio$/i, { show: 4 }], [/^threshold$/i, { show: Math.round(th * 10) / 10 }],
+            [/^attack$/i, { show: 0.01 }], [/^release$/i, { show: 30 }], [/^auto release/i, { raw: 0 }], [/^knee$/i, { show: 0 }],
+            [/^makeup$/i, { raw: 0 }], [/^output gain$/i, { show: Math.round(d * 10) / 10 }], [/^dry\/wet$/i, { x: 1 }]] };
     };
     switch (ks) {
         case 1: return [genreGlue(a, 1, lv)];
-        case 2: return [buss(0.1 + 0.3 * a, /soft/i, 14000, 0.1 + 0.2 * a, 0.5 + 0.35 * a), genreGlue(a, 2, lv)];
-        case 3: return [buss(0.25 + 0.4 * a, /medium|hard/i, 9000 - 4000 * a, 0.1 + 0.2 * a, 0.45),
-                        // Output takes off about what Drive adds, for the part that is mixed in (worked out: within 0.5 dB)
-                        { ins: "Saturator", cls: "Saturator", label: "Dust", sets: [
-                            [/^type$/i, { item: /analog|warm/i }], [/^drive$/i, { show: 3 + 9 * a }],
-                            [/^output$/i, { show: -(3 + 6 * a) }], [/^dry\/wet$/i, { show: 40 + 40 * a }]] },
-                        genreGlue(a, 0, lv)];
+        case 2: return [comp(0.5 + 1.5 * a), sat("Clip", /^digital/i, 1 + 4 * a, 0, 0)];
+        case 3: return [buss(0.1 + 0.2 * a, 0.13 * a, 0.25 + 0.5 * a), genreGlue(a, 0, lv), sat("Dust", /^analog/i, 1 + 4 * a, 1, 1)];
         case 4: return [genreGlue(a, 0, lv),
                         { ins: "Utility", cls: "StereoGain", label: "Wide", sets: [
-                            [/^stereo width$/i, { show: 100 + 60 * a }], [/^bass mono$/i, { raw: 1 }], [/^bass freq$/i, { show: 150 }]] }];
+                            [/^stereo width$/i, { show: 100 + 60 * a }], [/^bass mono$/i, { raw: 1 }], [/^bass freq$/i, { show: 120 }]] }];
     }
     return [];
 }
 bus.local = 1;
-var BUSCLASSES = ["GlueCompressor", "DrumBuss", "Saturator", "StereoGain"];
+var BUSCLASSES = ["GlueCompressor", "Compressor2", "DrumBuss", "Saturator", "StereoGain"];
 var busIds = [];        // the ones KISTJE put in this session (in case Live does not take the name)
 // put the KIT SOUND devices right after the Drum Rack (or update them); returns how many there are
 function applyBus() {
