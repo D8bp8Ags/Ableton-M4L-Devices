@@ -54,6 +54,35 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
   - For the audio file KISTJE mixes the pads itself, the way they play with MIX READY (level, low cut, tail and fade, the kick tuned to the key, the open hat stopped by the closed hat), with the loud and soft hits of the notes (muted notes are left out), and the tails of the last hits running on at the start so the loop has no gap. The file (named after the clip and the tempo) goes to **User Library > Samples** and onto an audio track per genre (**KISTJE house loops**, **KISTJE techno loops** ...; **KISTJE loops** with no genre), made next to this track the first time, warped and looping. The KIT SOUND devices after the Drum Rack are not in the file: for that, right-click the clip and use Live's **Bounce to New Track**.
 ![Before the first kit](images/kistje-start.png)
 
+## How KISTJE finds samples
+
+Pick any folder with **ADD FOLDER** (a sample pack, your own sample folder or a Live Place). KISTJE looks through it and all folders inside it (up to 6 levels deep, the first 4,000 sounds). Hidden files (starting with ".") are skipped.
+
+For every sound it reads the words in the name, in this order:
+
+1. **The file name** counts most.
+2. **The folder the file is in** counts half as much.
+3. **The two folders above that** count a little.
+
+Words count, not exact names: capitals and separators ( _ - . space) don't matter, and a longer word may have more after it ("Kicks", "Snare2", "Hihats"). Short ones (BD, SD, HH, OH, CP, CH) must be a whole word, so "bdub" is not a kick.
+
+A typical pack works as it is:
+
+```
+My Pack/
+  One Shots/
+    Kicks/          -> KICK
+    Snares/         -> SNARE
+    Claps/          -> CLAP
+    Hats/           -> CL HAT and TOP HAT ("Open" in the name -> OP HAT)
+    Cymbals/        -> CYMBAL
+    Percussion/     -> PERC, PERC 2 (conga, bongo ...), SHAKER, TOM by file name
+  Loops/            -> only when nothing else fits
+  Synth One Shots/  -> never (no drum words)
+```
+
+Your own folder works the same way: put sounds in folders named after the drum, or put the drum in the file name ("Kick Deep 01.wav"). Sounds with no drum word in the name or folder are not used with PICK BY NAME. Tip: pick the whole pack rather than one subfolder, so more pads find a sound.
+
 ## The pads
 
 | Pad | Note | Takes samples called (or in a folder called) |
