@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.24.1"
+VERSION = "v1.25.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -383,19 +383,18 @@ clip_b = button("+ NEW CLIP", [952.0, 34.0, 120.0, 18.0], "btn_newclip",
                      "plays and is selected, so > WAV right after makes audio of the same clip.")
 on_press(clip_b, core, "newclip")
 comment("SWING", [952.0, 58.0, 40.0, 12.0], var="swing_head", size=8.5, color=DIM)
-menu("swing", "Swing", ["Auto", "Off", "On"], [1006.0, 56.0, 66.0, 15.0], 0,
+menu("swing", "Swing", ["Auto", "Off", "On"], [1012.0, 56.0, 60.0, 15.0], 0,
      "Swing in new beats and loops. Auto: as often as the genre usually swings (house and tech house often, "
      "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
-comment("OPEN HAT", [952.0, 75.0, 60.0, 12.0], var="openhat_head", size=8.5, color=DIM)
-tab("open_hat", "Open Hat", ["CUT", "BOTH"], [952.0, 87.0, 120.0, 14.0], 0,
-    "Sets the Choke of the closed and open hat in the Drum Rack (Live's own setting, under I-O in the pad list). "
-    "CUT: one choke group, they stop each other as a real hi-hat; a closed hat at the same moment cuts the open hat "
-    "off. BOTH: no choke group, closed and open hat play together and the open hat rings out. > WAV follows the "
-    "Choke that is set in the Drum Rack.", "openhat")
-comment("CLICKED CLIP", [952.0, 105.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
-src_c = comment("click a clip", [952.0, 117.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
+comment("HAT CHOKE", [952.0, 77.0, 60.0, 12.0], var="choke_head", size=8.5, color=DIM)
+tab("hat_choke", "Hat Choke", ["ON", "OFF"], [1012.0, 76.0, 60.0, 14.0], 0,
+    "Live's own Choke of the closed and open hat in the Drum Rack (in the pad list under I-O), on every kit. ON: the "
+    "closed hat stops the open hat, as a real hi-hat (also when they play at the same moment). OFF: they play "
+    "together and the open hat rings out. > WAV follows the Choke that is set in the Drum Rack.", "openhat")
+comment("CLICKED CLIP", [952.0, 96.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
+src_c = comment("click a clip", [952.0, 108.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
 connect(core, 12, src_c, 0)
-split_b = button("SPLIT BEAT", [952.0, 130.0, 120.0, 16.0], "btn_split",
+split_b = button("SPLIT BEAT", [952.0, 125.0, 120.0, 17.0], "btn_split",
                  info="Splits the beat clip you clicked into loops: one MIDI clip each for top, hats, perc, ride and "
                       "claps (only the parts the beat has), with the same notes, in the next empty clip slots. Click one "
                       "and > WAV for audio of it.")
@@ -404,7 +403,7 @@ on_press(split_b, core, "split")
 sp_act = obj("prepend active", 1, 1)
 connect(core, 14, sp_act, 0)
 connect(sp_act, 0, split_b, 0)
-wav_b = button("> WAV", [952.0, 148.0, 120.0, 16.0], "btn_wav",
+wav_b = button("> WAV", [952.0, 145.0, 120.0, 17.0], "btn_wav",
                info="Makes a WAV file of the clip you clicked, as it is: KISTJE mixes the pads itself, the way they play "
                     "with MIX READY. The file goes to User Library > Samples and onto an audio track per genre "
                     "(\"KISTJE house loops\"). The KIT SOUND devices are not in the file.")

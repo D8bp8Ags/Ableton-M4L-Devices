@@ -2017,8 +2017,8 @@ function loopNotes() {
     return { notes: out, swung: swung };
 }
 loopNotes.local = 1;
-// OPEN HAT sets Live's own Choke of the closed and open hat in the Drum Rack. CUT (0): one choke group, they stop
-// each other (with MIX READY). BOTH (1): no choke group, they play together.
+// HAT CHOKE sets Live's own Choke of the closed and open hat in the Drum Rack. ON (0): one choke group, they stop
+// each other (with MIX READY). OFF (1): no choke group, they play together.
 var openMode = 0;
 function openhat(v) {
     openMode = Number(v) ? 1 : 0;
@@ -2030,9 +2030,9 @@ function openhat(v) {
         for (p = 4; p <= 6; p += 2) { ch = padChain(kitChain(T, k) + " devices 0", p, 0); if (ch) setIf(ch, "choke_group", hatsChoke() ? 1 : 0); }
     }
     if (kitSig[playKit]) kitSig[playKit] = sigNow();
-    status("OPEN HAT " + ["CUT: closed and open hat stop each other.", "BOTH: closed and open hat play together."][openMode]);
+    status("HAT CHOKE " + ["ON: the closed hat stops the open hat.", "OFF: closed and open hat play together."][openMode]);
 }
-// closed and open hat stop each other (MIX READY, OPEN HAT CUT)
+// closed and open hat stop each other (MIX READY, HAT CHOKE ON)
 function hatsChoke() { return mixReady && !openMode ? 1 : 0; }
 hatsChoke.local = 1;
 // whether the closed and open hat are in one choke group in the playing Drum Rack now (> WAV follows the rack)
@@ -2295,7 +2295,7 @@ function highpass(x, hz) {
     }
 }
 highpass.local = 1;
-// the note (index in ns, sorted by time) that stops hat note i, or -1: the next closed or open hat; with CUT a closed
+// the note (index in ns, sorted by time) that stops hat note i, or -1: the next closed or open hat; in a choke group a closed
 // hat at the same moment stops an open hat too (kj_helper.js does the same)
 function hatStop(ns, i) {
     var nt = ns[i], k;

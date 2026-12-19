@@ -354,7 +354,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.24.1",
+     "text": "v1.25.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2632,14 +2632,14 @@
      "patching_rect": [
       360,
       460,
-      66.0,
+      60.0,
       15
      ],
      "presentation": 1,
      "presentation_rect": [
-      1226.0,
+      1232.0,
       56.0,
-      66.0,
+      60.0,
       15.0
      ],
      "varname": "swing",
@@ -2686,7 +2686,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "OPEN HAT",
+     "text": "HAT CHOKE",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2698,7 +2698,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      75.0,
+      77.0,
       60.0,
       12.0
      ],
@@ -2710,7 +2710,7 @@
       0.557,
       1.0
      ],
-     "varname": "openhat_head",
+     "varname": "choke_head",
      "id": "obj-93"
     }
    },
@@ -2728,30 +2728,30 @@
      "patching_rect": [
       870,
       460,
-      120.0,
+      60.0,
       14.0
      ],
      "presentation": 1,
      "presentation_rect": [
-      1172.0,
-      87.0,
-      120.0,
+      1232.0,
+      76.0,
+      60.0,
       14.0
      ],
-     "varname": "open_hat",
+     "varname": "hat_choke",
      "num_lines_presentation": 1,
      "num_lines_patching": 1,
      "fontsize": 8.0,
-     "annotation": "Sets the Choke of the closed and open hat in the Drum Rack (Live's own setting, under I-O in the pad list). CUT: one choke group, they stop each other as a real hi-hat; a closed hat at the same moment cuts the open hat off. BOTH: no choke group, closed and open hat play together and the open hat rings out. > WAV follows the Choke that is set in the Drum Rack.",
-     "annotation_name": "Open Hat",
+     "annotation": "Live's own Choke of the closed and open hat in the Drum Rack (in the pad list under I-O), on every kit. ON: the closed hat stops the open hat, as a real hi-hat (also when they play at the same moment). OFF: they play together and the open hat rings out. > WAV follows the Choke that is set in the Drum Rack.",
+     "annotation_name": "Hat Choke",
      "saved_attribute_attributes": {
       "valueof": {
-       "parameter_longname": "Open Hat",
-       "parameter_shortname": "Open Hat",
+       "parameter_longname": "Hat Choke",
+       "parameter_shortname": "Hat Choke",
        "parameter_type": 2,
        "parameter_enum": [
-        "CUT",
-        "BOTH"
+        "ON",
+        "OFF"
        ],
        "parameter_mmax": 1.0,
        "parameter_initial_enable": 1,
@@ -2796,7 +2796,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      105.0,
+      96.0,
       110.0,
       12.0
      ],
@@ -2827,7 +2827,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      117.0,
+      108.0,
       120.0,
       12.0
      ],
@@ -2864,9 +2864,9 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      130.0,
+      125.0,
       120.0,
-      16.0
+      17.0
      ],
      "varname": "btn_split",
      "parameter_enable": 1,
@@ -3023,9 +3023,9 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      148.0,
+      145.0,
       120.0,
-      16.0
+      17.0
      ],
      "varname": "btn_wav",
      "parameter_enable": 1,
@@ -4858,8 +4858,8 @@
     0
    ],
    "obj-94": [
-    "Open Hat",
-    "Open Hat",
+    "Hat Choke",
+    "Hat Choke",
     0
    ],
    "obj-98": [
