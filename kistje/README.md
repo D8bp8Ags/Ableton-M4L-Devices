@@ -129,6 +129,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.25.1**: the pads are in a clearer order. Bottom: KICK, SNARE, CLAP, RIM, TOM, PERC. Top: CL HAT, OP HAT, TOP HAT, SHAKER, CYMBAL, PERC 2. Only the view changed; every pad keeps its note.
 - **v1.25.0**: OPEN HAT is now called HAT CHOKE, ON | OFF, on one row with its name (like SWING), so CLICKED CLIP and its buttons have more room.
 - **v1.24.1**: OPEN HAT sets the Choke in the Drum Rack of every kit (A, B and C), not only the one that plays.
 - **v1.24.0**: OPEN HAT is CUT | BOTH and only sets Live's own Choke of the hats in the Drum Rack. RING is gone. > WAV follows the Choke that is set in the Drum Rack, also when you change it by hand.

@@ -85,8 +85,8 @@ function noteName(n) { return NOTES[n % 12] + (Math.floor(n / 12) - 2); }
 noteName.local = 1;
 
 var GAP = 4, BH = 15;
-// where each pad sits: bottom row KICK RIM SNARE CLAP TOM PERC 2, top row CL HAT TOP HAT OP HAT CYMBAL PERC SHAKER
-var SLOT = [0, 1, 2, 3, 6, 10, 8, 9, 11, 5, 7, 4];
+// where each pad sits: bottom row KICK SNARE CLAP RIM TOM PERC, top row CL HAT OP HAT TOP HAT SHAKER CYMBAL PERC 2
+var SLOT = [0, 3, 1, 2, 6, 5, 7, 10, 9, 11, 8, 4];
 function cellRect(i, w, h) {
     var cols = 6, cw = (w - GAP * (cols - 1)) / cols, ch = (h - GAP) / 2;
     var s = SLOT[i] === undefined ? i : SLOT[i], row = s < cols ? 1 : 0, c = s % cols;
