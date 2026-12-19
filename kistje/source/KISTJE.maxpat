@@ -353,7 +353,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.19.0",
+     "text": "v1.19.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1577,24 +1577,18 @@
      "spacing_x": 1.0,
      "spacing_y": 0.0,
      "bgcolor": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "tabcolor": [
       0.3,
       0.3,
       0.3,
       1.0
      ],
-     "bgoncolor": [
-      0.953,
-      0.694,
-      0.4,
-      1.0
-     ],
-     "bgovercolor": [
-      0.36,
-      0.36,
-      0.36,
-      1.0
-     ],
-     "bgoveroncolor": [
+     "htabcolor": [
       0.953,
       0.694,
       0.4,
@@ -1606,30 +1600,13 @@
       0.86,
       1.0
      ],
-     "textoncolor": [
+     "colorselectedtext": [
       0.07,
       0.07,
       0.07,
       1.0
      ],
-     "textovercolor": [
-      0.86,
-      0.86,
-      0.86,
-      1.0
-     ],
-     "textoveroncolor": [
-      0.07,
-      0.07,
-      0.07,
-      1.0
-     ],
-     "bordercolor": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
+     "contrastactivetab": 0,
      "annotation": "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.",
      "annotation_name": "When",
      "id": "obj-57"
@@ -2555,24 +2532,18 @@
      "spacing_x": 1.0,
      "spacing_y": 0.0,
      "bgcolor": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "tabcolor": [
       0.3,
       0.3,
       0.3,
       1.0
      ],
-     "bgoncolor": [
-      0.953,
-      0.694,
-      0.4,
-      1.0
-     ],
-     "bgovercolor": [
-      0.36,
-      0.36,
-      0.36,
-      1.0
-     ],
-     "bgoveroncolor": [
+     "htabcolor": [
       0.953,
       0.694,
       0.4,
@@ -2584,30 +2555,13 @@
       0.86,
       1.0
      ],
-     "textoncolor": [
+     "colorselectedtext": [
       0.07,
       0.07,
       0.07,
       1.0
      ],
-     "textovercolor": [
-      0.86,
-      0.86,
-      0.86,
-      1.0
-     ],
-     "textoveroncolor": [
-      0.07,
-      0.07,
-      0.07,
-      1.0
-     ],
-     "bordercolor": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
+     "contrastactivetab": 0,
      "annotation": "Where it comes from. BEAT: out of the beat clip you clicked (the line below shows which). NEW: made new with the genre's groove, whatever is selected.",
      "annotation_name": "From",
      "id": "obj-85"

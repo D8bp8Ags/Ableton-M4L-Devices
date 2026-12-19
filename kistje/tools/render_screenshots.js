@@ -705,6 +705,11 @@ if (process.argv.includes("--test")) {
     core("wav"); pump(true);
     assert.ok(/is no beat/.test(lastOf(1)[2]), lastOf(1)[2]);
     assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nAll); assert.strictEqual(Object.keys(written).length, nw1);
+    // a clip on another track: the line and the message say so
+    { const LTk = set.tracks.find((t) => t.name === "KISTJE house loops"), osl = LTk.clip_slots.find((x) => x.clip);
+      new LiveAPI("live_set view").set("highlighted_clip_slot", "id", idOf(osl)); pump(true);
+      assert.strictEqual(srcNow(), "clip on another track");
+      core("wav"); assert.ok(/on another track/.test(lastOf(1)[2]), lastOf(1)[2]); }
     // nothing selected, FROM BEAT: a message, no clip
     set.view.highlighted_clip_slot = null; core("clipkind_in", [2]);
     assert.strictEqual(srcNow(), "click a beat clip");

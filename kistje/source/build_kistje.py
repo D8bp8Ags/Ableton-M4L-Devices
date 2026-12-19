@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.19.0"
+VERSION = "v1.19.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -307,10 +307,8 @@ kw = add({"maxclass": "tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["in
           "parameter_enable": 0, "patching_rect": prect(70, 13), "presentation": 1,
           "presentation_rect": [728.0, 3.0, 80.0, 13.0], "varname": "kit_when", "tabs": ["NOW", "BEAT"],
           "fontsize": 7.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
-          "bgcolor": [0.3, 0.3, 0.3, 1.0], "bgoncolor": ORANGE, "bgovercolor": [0.36, 0.36, 0.36, 1.0],
-          "bgoveroncolor": ORANGE, "textcolor": [0.86, 0.86, 0.86, 1.0], "textoncolor": [0.07, 0.07, 0.07, 1.0],
-          "textovercolor": [0.86, 0.86, 0.86, 1.0], "textoveroncolor": [0.07, 0.07, 0.07, 1.0],
-          "bordercolor": [0.0, 0.0, 0.0, 0.0],
+          "bgcolor": [0.0, 0.0, 0.0, 0.0], "tabcolor": [0.3, 0.3, 0.3, 1.0], "htabcolor": ORANGE,
+          "textcolor": [0.86, 0.86, 0.86, 1.0], "colorselectedtext": [0.07, 0.07, 0.07, 1.0], "contrastactivetab": 0,
           "annotation": "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.",
           "annotation_name": "When"})
 pkw = obj("prepend kitwhen", 1, 1)
@@ -399,10 +397,8 @@ cf = add({"maxclass": "tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["in
           "parameter_enable": 0, "patching_rect": prect(70, 15), "presentation": 1,
           "presentation_rect": [952.0, 16.0, 120.0, 15.0], "varname": "clip_from", "tabs": ["BEAT", "NEW"],
           "fontsize": 8.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
-          "bgcolor": [0.3, 0.3, 0.3, 1.0], "bgoncolor": ORANGE, "bgovercolor": [0.36, 0.36, 0.36, 1.0],
-          "bgoveroncolor": ORANGE, "textcolor": [0.86, 0.86, 0.86, 1.0], "textoncolor": [0.07, 0.07, 0.07, 1.0],
-          "textovercolor": [0.86, 0.86, 0.86, 1.0], "textoveroncolor": [0.07, 0.07, 0.07, 1.0],
-          "bordercolor": [0.0, 0.0, 0.0, 0.0],
+          "bgcolor": [0.0, 0.0, 0.0, 0.0], "tabcolor": [0.3, 0.3, 0.3, 1.0], "htabcolor": ORANGE,
+          "textcolor": [0.86, 0.86, 0.86, 1.0], "colorselectedtext": [0.07, 0.07, 0.07, 1.0], "contrastactivetab": 0,
           "annotation": "Where it comes from. BEAT: out of the beat clip you clicked (the line below shows which). "
                         "NEW: made new with the genre's groove, whatever is selected.",
           "annotation_name": "From"})

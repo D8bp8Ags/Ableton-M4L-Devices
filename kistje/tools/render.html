@@ -229,9 +229,9 @@ function drawMaxTab(ctx, b) {
     var sx = b.spacing_x || 0, cw = (r[2] - sx * (items.length - 1)) / items.length;
     for (i = 0; i < items.length; i++) {
         var cx = r[0] + i * (cw + sx), on = i === v;
-        ctx.fillStyle = css(on ? (b.bgoncolor || ORANGE) : (b.bgcolor || BTN)); ctx.fillRect(cx, r[1], cw, r[3]);
+        ctx.fillStyle = css(on ? (b.htabcolor || ORANGE) : (b.tabcolor || BTN)); ctx.fillRect(cx, r[1], cw, r[3]);
         text(ctx, String(items[i]), cx + cw / 2, r[1] + r[3] / 2 + 3, b.fontsize || 9,
-             (on ? b.textoncolor : b.textcolor) || BTNTXT, "center", b.fontface === 1);
+             (on ? b.colorselectedtext : b.textcolor) || BTNTXT, "center", b.fontface === 1);
     }
 }
 

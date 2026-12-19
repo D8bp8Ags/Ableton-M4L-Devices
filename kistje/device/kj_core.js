@@ -1867,12 +1867,12 @@ function clipfrom(v) { clipFrom = Number(v) ? 1 : 0; if (ready) store(); srcShow
 // the line under FROM: which clip + MIDI and + WAV work from. It follows the clip you click: Live cannot report the
 // selected clip slot itself, so KISTJE listens to what changes with it (the clip shown below, the selected scene and
 // track); nothing is polled
-var srcApis = [];
+var srcApis = [], srcSeen = 0;
 function srcWatch() {
     var props = ["detail_clip", "selected_scene", "selected_track"], i;
     for (i = 0; i < props.length; i++) {
         try {
-            var a = new LiveAPI(function () { srcTask.cancel(); srcTask.schedule(30); }, "live_set view");
+            var a = new LiveAPI(function (x) { srcSeen++; srcTask.cancel(); srcTask.schedule(30); }, "live_set view");
             a.property = props[i];
             srcApis.push(a);
         } catch (e) { }
@@ -1886,13 +1886,13 @@ function srcShow() {
     if (clipFrom) t = "a new " + (clipKind ? LOOPNAMES[loopKind] : "beat");
     else {
         var sel = selectedClip(home());
-        if (!sel) t = clipKind ? "click a beat clip" : "click a clip";
+        if (!sel) t = selWhy === "other" ? "clip on another track" : selWhy === "audio" ? "audio clip: click a MIDI one" : clipKind ? "click a beat clip" : "click a clip";
         else if (clipKind && !kindNotes(sel).beat) t = "no beat: click one";
         else t = sel.name;
     }
     t = String(t);
     if (t.length > 24) t = t.substr(0, 11).replace(/\s+$/, "") + "..." + t.substr(t.length - 10).replace(/^\s+/, "");
-    if (t !== srcLast) { srcLast = t; outlet(12, "set", t); }
+    if (t !== srcLast) { srcLast = t; outlet(12, "set", t); dlog("FROM line: " + t + " (Live told KISTJE " + srcSeen + "x)"); }
 }
 srcShow.local = 1;
 // the notes of a new four-bar loop: [{p, t (beats), db}]; one bar is drawn from the chances, bars 2 and 3
@@ -1976,7 +1976,7 @@ function newclip() {
     if (clipFrom) { if (clipKind) loopclip(""); else beatclip(); return; }
     if (!clipKind) { status("FROM BEAT with Beat: that beat is already there. + WAV makes audio of it; FROM NEW makes a new beat."); return; }
     var h = home(), sel = selectedClip(h), K = kindNotes(sel);
-    if (!sel) { status("FROM BEAT: click a beat clip of this track first, or pick FROM NEW for a new " + LOOPNAMES[loopKind] + "."); return; }
+    if (!sel) { status(selWhy === "other" ? "FROM BEAT: that clip is on another track. Click a beat clip on KISTJE's own track." : "FROM BEAT: click a beat clip of this track first, or pick FROM NEW for a new " + LOOPNAMES[loopKind] + "."); return; }
     if (!K.beat) { status("\"" + sel.name + "\" is no beat (no kick in it): click a beat clip, or pick FROM NEW."); return; }
     if (!K.keep.length) { status("\"" + sel.name + "\" has no " + loopPads() + "."); return; }
     var c = takeOut(h, sel, K.keep);
@@ -2023,7 +2023,7 @@ function wav() {
         if (!sel) return;
     } else if (!clipFrom) {                      // FROM BEAT: the clip you clicked
         sel = selectedClip(h);
-        if (!sel) { status("+ WAV: click a clip of this track first, or pick FROM NEW."); return; }
+        if (!sel) { status(selWhy === "other" ? "+ WAV: that clip is on another track. FROM BEAT works with clips on KISTJE's own track." : "+ WAV: click a clip of this track first, or pick FROM NEW."); return; }
     }
     if (sel) {
         // a loop kind: only that kind's pads of the beat (no MIDI clip needed); Beat: the clip as it is
@@ -2078,14 +2078,19 @@ function padPlay(p, bpm) {
 }
 padPlay.local = 1;
 // the clip selected in Session View when it is on KISTJE's track and holds notes: {name, len, notes}
+// why selectedClip() found nothing: "" (no slot selected), "empty", "other" (a clip on another track), "audio"
+var selWhy = "";
 function selectedClip(h) {
+    selWhy = "";
     if (!h) return null;
     try {
         var r = new LiveAPI("live_set view").get("highlighted_clip_slot"), id = r && r.length > 1 ? Number(r[1]) : 0;
         if (!id) return null;
         var sl = new LiveAPI("id " + id), path = String(sl.unquotedpath || sl.path || "").replace(/"/g, "");
-        if (path.indexOf(h.t + " clip_slots ") !== 0) return null;
-        if (Number(get1(path, "has_clip")) !== 1 || Number(get1(path + " clip", "is_midi_clip")) !== 1) return null;
+        selWhy = Number(get1(path, "has_clip")) !== 1 ? "empty" : "";
+        if (path.indexOf(h.t + " clip_slots ") !== 0) { if (!selWhy) selWhy = "other"; return null; }
+        if (selWhy) return null;
+        if (Number(get1(path + " clip", "is_midi_clip")) !== 1) { selWhy = "audio"; return null; }
         var c = new LiveAPI(path + " clip"), len = Number(c.get("length")) || 16, raw = c.call("get_notes_extended", 0, 128, 0, len);
         var d = JSON.parse(String(raw));
         return { name: nameOf(path + " clip") || "clip", len: len, notes: d.notes || [] };
