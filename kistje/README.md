@@ -129,6 +129,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.23.1**: OPEN HAT RING plays the open hat again (it was silent). The debug log notes what OPEN HAT set on the hats.
 - **v1.23.0**: OPEN HAT works on every clip, right away as it plays and in > WAV. RING no longer changes the notes of new clips: the open hat now rings on over a closed hat at the same moment, until the next closed hat.
 - **v1.22.1**: > WAV never writes over an older file (a second export gets " 2" in its name): Live keeps the sound of a file it has read, so an export over an old file could still play the old sound. NOW | BEAT and OPEN HAT are now Live tabs like the others (readable text, kept with the Set by Live); OPEN HAT has a row of its own.
 - **v1.22.0**: OPEN HAT has a third choice, BOTH: closed and open hat no longer stop each other, so they play together (in Live and in the WAV).

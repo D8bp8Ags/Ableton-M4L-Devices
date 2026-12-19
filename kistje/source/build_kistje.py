@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.23.0"
+VERSION = "v1.23.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -153,16 +153,16 @@ connect(mi, 0, mpar, 0)
 for o in range(1, 7):
     connect(mpar, o, mfin, o)
 r46 = obj("route 46", 1, 2, ["", ""])
-p46 = obj("prepend 46", 1, 1, [""])
 g46 = obj("gate 2 1", 2, 2, ["", ""])
-d46 = obj("pipe 0 0 1", 3, 2, ["", ""])
+d46 = obj("pipe 1", 2, 1, ["int"])      # one number (the velocity), 1 ms later
+p46 = obj("prepend 46", 1, 1, [""])
 connect(mpar, 0, r46, 0)
 connect(r46, 1, mfin, 0)                 # every other note right away
-connect(r46, 0, p46, 0)
-connect(p46, 0, g46, 1)
-connect(g46, 0, mfin, 0)                 # CUT, BOTH: right away
+connect(r46, 0, g46, 1)                  # the open hat's velocity
+connect(g46, 0, p46, 0)                  # CUT, BOTH: right away
 connect(g46, 1, d46, 0)                  # RING: 1 ms later
-connect(d46, 0, mfin, 0)
+connect(d46, 0, p46, 0)
+connect(p46, 0, mfin, 0)
 connect(mfin, 0, mo, 0)
 
 # ------------------------------------------------------------------ core

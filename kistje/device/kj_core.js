@@ -2026,7 +2026,13 @@ function openhat(v) {
     openMode = Math.max(0, Math.min(2, Number(v) || 0));
     if (!ready) return;
     var h = home(), rack = h ? findRack(h) : "", p, ch;
-    if (rack) for (p = 4; p <= 6; p += 2) { ch = padChain(rack, p, 0); if (ch) setIf(ch, "choke_group", hatsChoke() ? 1 : 0); }
+    var seen = [];
+    if (rack) for (p = 4; p <= 6; p += 2) {
+        ch = padChain(rack, p, 0);
+        if (ch) setIf(ch, "choke_group", hatsChoke() ? 1 : 0);
+        seen.push(PADS[p].n + " " + (ch ? "choke group " + get1(ch, "choke_group") : "no pad"));
+    }
+    dlog("OPEN HAT " + ["CUT", "RING", "BOTH"][openMode] + " (MIX READY " + (mixReady ? "on" : "off") + "): " + (rack ? seen.join(", ") : "no Drum Rack found"));
     if (kitSig[playKit]) kitSig[playKit] = sigNow();
     status("OPEN HAT " + ["CUT: a closed hat at the same moment cuts the open hat off.", "RING: the open hat rings on until the next closed hat.",
            "BOTH: closed and open hat play together; the open hat rings out."][openMode]);
