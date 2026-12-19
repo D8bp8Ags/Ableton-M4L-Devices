@@ -704,17 +704,11 @@ if (process.argv.includes("--test")) {
     const btSlot = T0.clip_slots.find((x) => x.clip === bt);
     assert.ok(/KISTJE techno beat/.test(bt.name), "Beat: " + bt.name);
     assert.strictEqual(set.view.highlighted_clip_slot, btSlot, "the new clip is selected");
-    // OPEN HAT RING: no closed hat at the moment of an open hat (they choke each other: it would be cut off at once)
-    { core("openhat", [1]);
-      core("newclip");
-      const bt2 = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop();
-      const oh = bt2.notes.filter((n) => n.pitch === 46).map((n) => n.start_time);
-      assert.ok(!bt2.notes.some((n) => n.pitch === 42 && oh.some((t) => Math.abs(t - n.start_time) < 0.07)), "open hat has room");
-      const r = core("(function () { return openHatRoom([{p: 6, t: 0.5}, {p: 4, t: 0.5}, {p: 4, t: 0.75}, {p: 10, t: 0.5}], function (n) { return n.p; }, function (n) { return n.t; }).length; })");
-      assert.strictEqual(r, 3);
-      core("openhat", [0]);
-      const r0 = core("(function () { return openHatRoom([{p: 6, t: 0.5}, {p: 4, t: 0.5}], function (n) { return n.p; }, function (n) { return n.t; }).length; })");
-      assert.strictEqual(r0, 2, "CUT: as it is");
+    // OPEN HAT: CUT, a closed hat at the same moment stops the open hat; RING, the next one does; in the WAV as in Live
+    { const ns = "[{p: 6, t: 0.5}, {p: 4, t: 0.5}, {p: 4, t: 0.75}, {p: 10, t: 0.5}]";
+      assert.strictEqual(core("(function () { return hatStop(" + ns + ", 0, 0); })"), 1, "CUT");
+      assert.strictEqual(core("(function () { return hatStop(" + ns + ", 0, 1); })"), 2, "RING");
+      assert.strictEqual(core("(function () { return hatStop(" + ns + ", 3, 0); })"), -1, "TOP HAT is not stopped");
       // BOTH: no choke group, closed and open hat play together; CUT: back in one group
       const ck = (n) => rack().chains.find((c) => c.in_note === n).choke_group;
       core("openhat", [2]); assert.strictEqual(ck(46), 0); assert.strictEqual(ck(42), 0);

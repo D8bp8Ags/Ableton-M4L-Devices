@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.22.1"
+VERSION = "v1.23.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -142,10 +142,28 @@ def view(role, rect):
 
 
 
-# ------------------------------------------------------------------ MIDI passes straight through
+# ------------------------------------------------------------------ MIDI passes through
+# With OPEN HAT RING the open hat (note 46) comes 1 ms later, so a closed hat at the same moment no longer cuts it off
+# (in a choke group the hat that comes last plays); the next closed hat still stops it. All else passes as it is.
 mi = obj("midiin", 1, 1, ["int"])
 mo = obj("midiout", 1, 0, [])
-connect(mi, 0, mo, 0)
+mpar = obj("midiparse", 1, 8, ["", "", "", "int", "int", "int", "int", ""])
+mfin = obj("midiformat", 7, 1, ["int"])
+connect(mi, 0, mpar, 0)
+for o in range(1, 7):
+    connect(mpar, o, mfin, o)
+r46 = obj("route 46", 1, 2, ["", ""])
+p46 = obj("prepend 46", 1, 1, [""])
+g46 = obj("gate 2 1", 2, 2, ["", ""])
+d46 = obj("pipe 0 0 1", 3, 2, ["", ""])
+connect(mpar, 0, r46, 0)
+connect(r46, 1, mfin, 0)                 # every other note right away
+connect(r46, 0, p46, 0)
+connect(p46, 0, g46, 1)
+connect(g46, 0, mfin, 0)                 # CUT, BOTH: right away
+connect(g46, 1, d46, 0)                  # RING: 1 ms later
+connect(d46, 0, mfin, 0)
+connect(mfin, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
 core = obj("js kj_core.js", 1, 16)
@@ -387,11 +405,17 @@ menu("swing", "Swing", ["Auto", "Off", "On"], [1006.0, 56.0, 66.0, 15.0], 0,
      "Swing in new beats and loops. Auto: as often as the genre usually swings (house and tech house often, "
      "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
 comment("OPEN HAT", [952.0, 75.0, 60.0, 12.0], var="openhat_head", size=8.5, color=DIM)
-tab("open_hat", "Open Hat", ["CUT", "RING", "BOTH"], [952.0, 87.0, 120.0, 14.0], 0,
-    "The open hat. CUT: closed and open hat stop each other (as a real hi-hat); a closed hat often plays at the same "
-    "moment and cuts the open hat off, so you hear it now and then. RING: new beats and loops leave the closed hat out "
-    "where the open hat plays, so it rings until the next closed hat. BOTH: they do not stop each other; closed and "
-    "open hat play together and the open hat rings out.", "openhat")
+oht = tab("open_hat", "Open Hat", ["CUT", "RING", "BOTH"], [952.0, 87.0, 120.0, 14.0], 0,
+    "How closed and open hat go together, in every clip (also in > WAV). CUT: they stop each other (as a real hi-hat); "
+    "a closed hat at the same moment cuts the open hat off at once, so you hear it now and then. RING: the open hat "
+    "rings on over a closed hat at the same moment, until the next closed hat. BOTH: they do not stop each other; "
+    "closed and open hat play together and the open hat rings out.", "openhat")
+# RING (1) opens the gate's right outlet (the 1 ms delay); CUT and BOTH the left one
+ohr = obj("== 1", 2, 1, ["int"])
+oh1 = obj("+ 1", 2, 1, ["int"])
+connect(oht, 0, ohr, 0)
+connect(ohr, 0, oh1, 0)
+connect(oh1, 0, g46, 0)
 comment("CLICKED CLIP", [952.0, 105.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
 src_c = comment("click a clip", [952.0, 117.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
 connect(core, 12, src_c, 0)
