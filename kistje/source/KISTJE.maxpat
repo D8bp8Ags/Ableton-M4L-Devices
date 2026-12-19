@@ -354,7 +354,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.24.0",
+     "text": "v1.24.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [

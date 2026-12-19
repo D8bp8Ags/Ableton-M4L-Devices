@@ -2023,8 +2023,12 @@ var openMode = 0;
 function openhat(v) {
     openMode = Number(v) ? 1 : 0;
     if (!ready) return;
-    var h = home(), rack = h ? findRack(h) : "", p, ch;
-    if (rack) for (p = 4; p <= 6; p += 2) { ch = padChain(rack, p, 0); if (ch) setIf(ch, "choke_group", hatsChoke() ? 1 : 0); }
+    // on the Drum Rack of every kit, so a kit you switch to later is set too
+    var h = home(), T = h ? topRack(h) : null, k, p, ch;
+    if (T) for (k = 0; k < 3; k++) {
+        if (!kitBuilt(T, k)) continue;
+        for (p = 4; p <= 6; p += 2) { ch = padChain(kitChain(T, k) + " devices 0", p, 0); if (ch) setIf(ch, "choke_group", hatsChoke() ? 1 : 0); }
+    }
     if (kitSig[playKit]) kitSig[playKit] = sigNow();
     status("OPEN HAT " + ["CUT: closed and open hat stop each other.", "BOTH: closed and open hat play together."][openMode]);
 }

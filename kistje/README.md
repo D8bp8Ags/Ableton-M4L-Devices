@@ -129,6 +129,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.24.1**: OPEN HAT sets the Choke in the Drum Rack of every kit (A, B and C), not only the one that plays.
 - **v1.24.0**: OPEN HAT is CUT | BOTH and only sets Live's own Choke of the hats in the Drum Rack. RING is gone. > WAV follows the Choke that is set in the Drum Rack, also when you change it by hand.
 - **v1.23.1**: OPEN HAT RING plays the open hat again (it was silent). The debug log notes what OPEN HAT set on the hats.
 - **v1.23.0**: OPEN HAT works on every clip, right away as it plays and in > WAV. RING no longer changes the notes of new clips: the open hat now rings on over a closed hat at the same moment, until the next closed hat.

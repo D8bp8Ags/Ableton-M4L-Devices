@@ -713,6 +713,10 @@ if (process.argv.includes("--test")) {
       const ck = (n) => rack().chains.find((c) => c.in_note === n);
       const rc = () => core("(function () { return rackChoke(home()); })");
       core("openhat", [1]); assert.strictEqual(ck(46).choke_group, 0); assert.strictEqual(ck(42).choke_group, 0); assert.strictEqual(rc(), 0);
+      // every kit's Drum Rack, also the kits that do not play
+      const allHats = () => kitDevs()[1].chains.filter((c) => c.devices[0]).map((c) => c.devices[0].chains.filter((x) => x.in_note === 42 || x.in_note === 46).map((x) => x.choke_group)).flat();
+      console.log("  OPEN HAT on " + kitDevs()[1].chains.filter((c) => c.devices[0]).length + " kit racks");
+      assert.ok(allHats().every((g) => g === 0), "BOTH on every kit: " + allHats());
       core("openhat", [0]); assert.strictEqual(ck(46).choke_group, 1); assert.strictEqual(ck(42).choke_group, 1); assert.strictEqual(rc(), 1);
       ck(46).choke_group = 0; assert.strictEqual(rc(), 0, "Choke set by hand"); ck(46).choke_group = 1;
       new LiveAPI("live_set view").set("highlighted_clip_slot", "id", idOf(btSlot)); pump(true); }
