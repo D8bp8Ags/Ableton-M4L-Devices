@@ -194,7 +194,7 @@ connect(mf, 0, mo, 0)
 comment("KISTJE", [4.0, 1.0, 90.0, 15.0], size=11.0, color=ORANGE)
 # the version is a link: a click opens the KISTJE page on GitHub (in the blue of Live's theme)
 LINK = [0.345, 0.753, 0.824, 1.0]
-comment(VERSION + " \u00b7 GitHub", [4.0, 16.0, 90.0, 10.0], var="version", size=8.0, bold=False, color=LINK)
+comment(VERSION + " - GitHub", [4.0, 16.0, 90.0, 10.0], var="version", size=8.0, bold=False, color=LINK)
 about = add({"maxclass": "ubutton", "numinlets": 1, "numoutlets": 4, "outlettype": ["bang", "bang", "", "int"],
              "patching_rect": prect(60, 10), "presentation": 1, "presentation_rect": [4.0, 15.0, 60.0, 12.0],
              "varname": "about", "annotation_name": "KISTJE " + VERSION,

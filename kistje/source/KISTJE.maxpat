@@ -354,7 +354,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.25.4 \u00b7 GitHub",
+     "text": "v1.25.4 - GitHub",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
