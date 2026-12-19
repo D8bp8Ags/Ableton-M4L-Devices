@@ -660,86 +660,60 @@ if (process.argv.includes("--test")) {
     core("genre_in", [1]); core("loop_in", [0]); core("loopclip"); core("wav"); pump(true);
     const TT = set.tracks.find((t) => t.name === "KISTJE techno loops");
     assert.ok(TT && set.tracks.indexOf(TT) === 2, "techno loops track after the house one: " + set.tracks.map((t) => t.name));
-    // CLIP menu: Beat + CLIP = a starter beat; Top with that beat selected = only the top pads of that beat, same notes
-    // FROM BEAT with Beat: + MIDI is grey and makes nothing (that beat is already there)
-    core("clipkind_in", [0]);
-    assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[1], 0, "+ MIDI grey with FROM BEAT + Beat");
-    const nBefore = T0.clip_slots.filter((x) => x.clip).length;
-    core("newclip"); assert.ok(/already there/.test(lastOf(1)[2]), lastOf(1)[2]);
-    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nBefore);
-    // FROM NEW with Beat: a new starter beat; then FROM BEAT again for taking parts out of it
-    core("clipfrom", [1]); assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[1], 1);
-    core("newclip"); core("clipfrom", [0]);
+    // + NEW CLIP with Beat: a new starter beat, selected; SPLIT BEAT and > WAV work on it
+    const nClip = () => T0.clip_slots.filter((x) => x.clip).length, srcNow = () => outs.filter((o) => o[0] === 12).pop()[2];
+    const spOn = () => outs.filter((o) => o[0] === 14).pop()[1], wvOn = () => outs.filter((o) => o[0] === 15).pop()[1];
+    core("clipkind_in", [0]); core("newclip");
     const bt = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop();
+    const btSlot = T0.clip_slots.find((x) => x.clip === bt);
     assert.ok(/KISTJE techno beat/.test(bt.name), "Beat: " + bt.name);
-    core("clipkind_in", [1]); core("newclip");
-    const tk = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop(), topNotes = [42, 43, 40, 44];
-    assert.strictEqual(tk.name, bt.name + " - top");
-    const fromBeat = bt.notes.filter((n) => topNotes.includes(n.pitch));
-    assert.ok(fromBeat.length > 0 && tk.notes.length === fromBeat.length, "same top notes: " + tk.notes.length + " of " + fromBeat.length);
-    assert.ok(tk.notes.every((n) => fromBeat.some((m) => m.pitch === n.pitch && m.start_time === n.start_time && m.velocity === n.velocity)));
-    assert.strictEqual(tk.length, bt.length);
-    // the beat stays selected after + MIDI: the next kind comes out of the same beat
-    const btSlot = T0.clip_slots.find((x) => x.clip === bt), tkSlot = T0.clip_slots.find((x) => x.clip === tk);
-    assert.strictEqual(set.view.highlighted_clip_slot, btSlot, "the beat stays selected");
-    core("clipkind_in", [2]); core("newclip");
-    assert.strictEqual(T0.clip_slots.map((x) => x.clip).filter(Boolean).pop().name, bt.name + " - hats");
-    assert.strictEqual(set.view.highlighted_clip_slot, btSlot);
-    // + WAV with the beat selected and Claps: only the clap pads of that beat, named "<beat> - claps", beat stays selected
-    const clapNotes = [39, 38, 37], nClips = T0.clip_slots.filter((x) => x.clip).length, nw0 = Object.keys(written).length;
-    core("clipkind_in", [5]); core("wav"); pump(true);
-    assert.strictEqual(Object.keys(written).length, nw0 + 1, "WAV of the claps of the beat");
-    assert.ok(Object.keys(written).pop().indexOf(bt.name + " - claps") >= 0, Object.keys(written).pop());
-    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nClips, "no MIDI clip needed");
-    assert.strictEqual(set.view.highlighted_clip_slot, btSlot);
-    assert.ok(bt.notes.some((n) => clapNotes.includes(n.pitch)), "the beat has claps");
-    // the line under FROM follows the clip you click (Live calls back; nothing polled)
-    const srcNow = () => outs.filter((o) => o[0] === 12).pop()[2];
-    assert.strictEqual(srcNow(), bt.name.length > 24 ? srcNow() : bt.name, "FROM line: the beat");
-    new LiveAPI("live_set view").set("highlighted_clip_slot", "id", T0.clip_slots.indexOf(tkSlot) >= 0 ? idOf(tkSlot) : 0); pump(true);
-    assert.strictEqual(srcNow(), "no beat: click one", "a top clip is no beat");
-    // FROM BEAT with that top clip selected (no kick): + MIDI and + WAV say so and make nothing
-    const nAll = T0.clip_slots.filter((x) => x.clip).length, nw1 = Object.keys(written).length;
-    core("clipkind_in", [2]); core("newclip");
-    assert.ok(/is no beat/.test(lastOf(1)[2]), lastOf(1)[2]);
-    core("wav"); pump(true);
-    assert.ok(/is no beat/.test(lastOf(1)[2]), lastOf(1)[2]);
-    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nAll); assert.strictEqual(Object.keys(written).length, nw1);
+    assert.strictEqual(set.view.highlighted_clip_slot, btSlot, "the new clip is selected");
+    pump(true);
+    assert.strictEqual(srcNow(), bt.name.length > 24 ? srcNow() : bt.name, "CLICKED CLIP line: the new beat");
+    assert.strictEqual(spOn(), 1); assert.strictEqual(wvOn(), 1);
+    // > WAV right after: audio of that same clip, no MIDI clip
+    { const nw0 = Object.keys(written).length, n0 = nClip(); core("wav"); pump(true);
+      assert.strictEqual(Object.keys(written).length, nw0 + 1, "WAV of the new beat");
+      assert.ok(Object.keys(written).pop().indexOf(bt.name + " ") >= 0, Object.keys(written).pop());
+      assert.strictEqual(nClip(), n0, "> WAV makes no MIDI clip"); }
+    // SPLIT BEAT: one clip per part the beat has, same notes, the beat stays selected
+    { const n0 = nClip(); core("split");
+      const made = T0.clip_slots.map((x) => x.clip).filter(Boolean).slice(n0);
+      assert.ok(made.length >= 2, "parts: " + made.map((c) => c.name));
+      assert.ok(made.every((c) => c.name.indexOf(bt.name + " - ") === 0 && c.length === bt.length && c.notes.every((n) => n.pitch !== 36)));
+      assert.ok(/split into/.test(lastOf(1)[2]), lastOf(1)[2]);
+      const tk = made.find((c) => / - top$/.test(c.name)), topNotes = [42, 43, 40, 44];
+      const fromBeat = bt.notes.filter((n) => topNotes.includes(n.pitch));
+      assert.ok(tk && tk.notes.length === fromBeat.length, "same top notes");
+      assert.ok(tk.notes.every((n) => fromBeat.some((m) => m.pitch === n.pitch && m.start_time === n.start_time && m.velocity === n.velocity)));
+      assert.strictEqual(set.view.highlighted_clip_slot, btSlot, "the beat stays selected");
+      const sigs = made.map((c) => [...new Set(c.notes.map((n) => n.pitch))].sort().join());
+      assert.strictEqual(new Set(sigs).size, sigs.length, "no two parts the same");
+      // click the top part: the line follows; SPLIT is grey (no beat), > WAV makes audio of it as it is
+      const tkSlot = T0.clip_slots.find((x) => x.clip === tk);
+      new LiveAPI("live_set view").set("highlighted_clip_slot", "id", idOf(tkSlot)); pump(true);
+      assert.strictEqual(srcNow(), tk.name.length > 24 ? srcNow() : tk.name);
+      assert.strictEqual(spOn(), 0, "SPLIT grey on a part"); assert.strictEqual(wvOn(), 1);
+      const n1 = nClip(); core("split"); assert.ok(/is no beat/.test(lastOf(1)[2]), lastOf(1)[2]); assert.strictEqual(nClip(), n1);
+      const nw0 = Object.keys(written).length; core("wav"); pump(true);
+      assert.strictEqual(Object.keys(written).length, nw0 + 1);
+      assert.ok(Object.keys(written).pop().indexOf(tk.name + " ") >= 0, Object.keys(written).pop()); }
     // a clip on another track: the line and the message say so
     { const LTk = set.tracks.find((t) => t.name === "KISTJE house loops"), osl = LTk.clip_slots.find((x) => x.clip);
       new LiveAPI("live_set view").set("highlighted_clip_slot", "id", idOf(osl)); pump(true);
       assert.strictEqual(srcNow(), "clip on another track");
       core("wav"); assert.ok(/on another track/.test(lastOf(1)[2]), lastOf(1)[2]); }
-    // FROM BEAT and nothing usable clicked: both buttons grey; FROM NEW: both on
+    // nothing clicked: SPLIT and > WAV grey, + NEW CLIP still makes a new loop (selected)
     set.view.highlighted_clip_slot = null; core("clipkind_in", [2]);
-    assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[1], 0); assert.strictEqual(outs.filter((o) => o[0] === 15).pop()[1], 0);
-    core("clipfrom", [1]);
-    assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[1], 1); assert.strictEqual(outs.filter((o) => o[0] === 15).pop()[1], 1);
-    core("clipfrom", [0]);
-    // nothing selected, FROM BEAT: a message, no clip
-    set.view.highlighted_clip_slot = null; core("clipkind_in", [2]);
-    assert.strictEqual(srcNow(), "click a beat clip");
-    core("newclip"); assert.ok(/click a beat clip/.test(lastOf(1)[2]), lastOf(1)[2]);
-    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nAll);
-    // FROM NEW: a new hat loop whatever is selected; kept with the Set
-    set.view.highlighted_clip_slot = btSlot;
-    core("clipfrom", [1]); assert.strictEqual(srcNow(), "a new hat loop");
-    core("newclip");
-    assert.ok(/techno hat loop/.test(T0.clip_slots.map((x) => x.clip).filter(Boolean).pop().name));
-    assert.strictEqual(core("(function () { return JSON.parse(dec(lastOut.slice(3))).cf; })"), 1, "FROM kept with the Set");
-    // FROM NEW and Beat: + WAV makes a new beat first, then the file
+    assert.strictEqual(srcNow(), "click a clip");
+    assert.strictEqual(spOn(), 0); assert.strictEqual(wvOn(), 0);
+    { const n0 = nClip(); core("wav"); core("split"); assert.strictEqual(nClip(), n0);
+      core("newclip");
+      const hl2 = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop();
+      assert.ok(/techno hat loop/.test(hl2.name), hl2.name);
+      assert.strictEqual(set.view.highlighted_clip_slot, T0.clip_slots.find((x) => x.clip === hl2));
+      pump(true); assert.strictEqual(wvOn(), 1); assert.strictEqual(spOn(), 0); }
     core("clipkind_in", [0]);
-    const nw = Object.keys(written).length, nMidi = T0.clip_slots.filter((x) => x.clip).length; core("wav"); pump(true);
-    assert.strictEqual(Object.keys(written).length, nw + 1, "WAV of a new beat");
-    assert.ok(/KISTJE techno beat/.test(Object.keys(written).pop()), Object.keys(written).pop());
-    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nMidi, "FROM NEW + WAV: only audio, no MIDI clip");
-    // FROM NEW and a loop kind: only audio too
-    core("clipkind_in", [1]); core("wav"); pump(true);
-    assert.strictEqual(Object.keys(written).length, nw + 2, "WAV of a new top loop");
-    assert.ok(/KISTJE techno top loop/.test(Object.keys(written).pop()), Object.keys(written).pop());
-    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nMidi);
-    core("clipkind_in", [0]);
-    core("clipfrom", [0]);
     // MAKE KIT is greyed while KISTJE listens, and back when it is done
     const act = outs.filter((o) => o[0] === 9);
     assert.ok(act.length >= 2 && act.some((o) => o[1] === 0) && act[act.length - 1][1] === 1, "MAKE KIT greyed while listening: " + act.length);
@@ -822,7 +796,7 @@ if (process.argv.includes("--test")) {
         H.measureFile = keep;
         assert.ok(anaReads() > before, "buffer~ used for what the helper cannot read");
         // WAV: the helper mixes it; the same sound as KISTJE's own mix
-        set.view.highlighted_clip_slot = null; hc("clipkind_in", [0]); hc("clipfrom", [1]); hc("newclip"); hc("clipfrom", [0]);
+        set.view.highlighted_clip_slot = null; hc("clipkind_in", [0]); hc("newclip");
         wrote = null;
         hc("wav"); hpump();
         assert.ok(wrote && wrote.np.indexOf(" BPM.wav") > 0, "the helper wrote the WAV");
@@ -896,7 +870,7 @@ core("rnd", [2]);          // another snare, so the last message is about the pa
         await page.reload();
         const r = await page.evaluate((o) => render(o),
             { patcher, sources, page: 0, scale: 2, setup: { view_pads: ["json(" + JSON.stringify(v) + ")"] }, texts, values: vals || {},
-              inactive: Object.assign({}, outs.filter((o) => o[0] === 14).pop()[1] === 0 ? { btn_newclip: 1 } : {},
+              inactive: Object.assign({}, outs.filter((o) => o[0] === 14).pop()[1] === 0 ? { btn_split: 1 } : {},
                                   outs.filter((o) => o[0] === 15).pop()[1] === 0 ? { btn_wav: 1 } : {}) });
         await page.setViewportSize({ width: r.w, height: r.h });
         await page.locator("#c").screenshot({ path: path.join(OUT, file) });

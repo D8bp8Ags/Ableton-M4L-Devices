@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.19.3"
+VERSION = "v1.20.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -382,53 +382,41 @@ pam = obj("prepend amount_in", 1, 1)
 connect(am, 0, pam, 0)
 connect(pam, 0, core, 0)
 connect(tdev, 1, am, 0)
-# CLIPS: the menu says what both buttons make: a starter beat or a top / hat / perc / ride / clap loop, as a MIDI
-# clip (+ MIDI) or as audio (+ WAV). A selected beat stays the source, so one kind after the other comes out of it.
+# CLIPS. NEW: the menu says what + NEW CLIP makes (a starter beat or a top / hat / perc / ride / clap loop); the new
+# clip plays and is selected. CLICKED CLIP: SPLIT BEAT and > WAV work on the clip you clicked on this track.
 panel([948.0, 1.0, 128.0, 165.0], "panel_clip")
-comment("CLIP", [952.0, 49.0, 100.0, 12.0], var="clip_head", size=8.5, color=DIM)
-menu("clipkind", "Clip", ["Beat", "Top", "Hats", "Perc", "Ride", "Claps"], [952.0, 62.0, 120.0, 15.0], 0,
-     "Which part. With FROM NEW: what is made new (Beat: a four-bar starter beat for the whole kit in the genre's "
-     "groove; a loop kind: a loop of only those pads with the genre's groove). With FROM BEAT: what is taken out of the "
-     "beat clip you clicked (Beat: the whole beat; a loop kind: only those pads, same notes; the beat stays selected). "
-     "Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, shaker. Perc: percussion, conga or "
-     "bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim.", "clipkind_in")
-comment("FROM", [952.0, 3.0, 100.0, 12.0], var="from_head", size=8.5, color=DIM)
-cf = add({"maxclass": "tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["int", "", ""],
-          "parameter_enable": 0, "patching_rect": prect(70, 15), "presentation": 1,
-          "presentation_rect": [952.0, 16.0, 120.0, 15.0], "varname": "clip_from", "tabs": ["BEAT", "NEW"],
-          "fontsize": 8.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
-          "bgcolor": [0.0, 0.0, 0.0, 0.0], "tabcolor": [0.3, 0.3, 0.3, 1.0], "htabcolor": ORANGE,
-          "textcolor": [0.86, 0.86, 0.86, 1.0], "colorselectedtext": [0.07, 0.07, 0.07, 1.0], "contrastactivetab": 0,
-          "annotation": "Where it comes from. BEAT: out of the beat clip you clicked (the line below shows which). "
-                        "NEW: made new with the genre's groove, whatever is selected.",
-          "annotation_name": "From"})
-pcf = obj("prepend clipfrom", 1, 1)
-connect(cf, 0, pcf, 0)
-connect(pcf, 0, core, 0)
-connect(core, 13, cf, 0)
-src_c = comment("click a beat clip", [952.0, 33.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
-connect(core, 12, src_c, 0)
-comment("SWING", [952.0, 86.0, 40.0, 12.0], var="swing_head", size=8.5, color=DIM)
-menu("swing", "Swing", ["Auto", "Off", "On"], [994.0, 84.0, 78.0, 15.0], 0,
-     "Swing in new beats and loops (+ MIDI, + WAV). Auto: as often as the genre usually swings (house and tech house often, "
-     "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
-clip_b = button("+ MIDI", [952.0, 112.0, 120.0, 22.0], "btn_newclip", pname="+ CLIP",
-                info="Makes a MIDI clip in the next empty clip slot on this track and plays it. FROM NEW: a new beat or loop "
-                     "(CLIP). FROM BEAT: the part chosen in CLIP out of the beat you clicked; the beat stays selected for "
-                     "the next part. Grey with FROM BEAT and Beat: that beat is already there.")
+comment("NEW", [952.0, 3.0, 100.0, 12.0], var="clip_head", size=8.5, color=DIM)
+menu("clipkind", "Clip", ["Beat", "Top", "Hats", "Perc", "Ride", "Claps"], [952.0, 16.0, 120.0, 15.0], 0,
+     "What + NEW CLIP makes. Beat: a four-bar starter beat for the whole kit in the genre's groove. A loop kind: a loop "
+     "of only those pads with the genre's groove. Top: closed hat, shaker, percussion, top hat. Hats: closed, top and "
+     "open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim.",
+     "clipkind_in")
+clip_b = button("+ NEW CLIP", [952.0, 34.0, 120.0, 20.0], "btn_newclip", pname="+ CLIP",
+                info="Makes a new MIDI clip of what the menu above says, in the next empty clip slot on this track. It "
+                     "plays and is selected, so > WAV right after makes audio of the same clip.")
 on_press(clip_b, core, "newclip")
-# greyed with FROM BEAT and Beat (that beat is already there) or no usable clip clicked (core outlet 14: 0 = grey, 1 = on)
-nc_act = obj("prepend active", 1, 1)
-connect(core, 14, nc_act, 0)
-connect(nc_act, 0, clip_b, 0)
-wav_b = button("+ WAV", [952.0, 139.0, 120.0, 22.0], "btn_wav", pname="WAV",
-               info="Makes a WAV file: KISTJE mixes the pads itself, the way they play with MIX READY. FROM BEAT: the part "
-                    "chosen in CLIP out of the clip you clicked (Beat: the whole clip as it is); the clip stays selected "
-                    "(Top, + WAV, Claps, + WAV ...). FROM NEW: a new beat or loop, only as audio (no MIDI clip). The file goes to User Library > "
-                    "Samples and onto an audio track per genre (\"KISTJE house loops\"). The KIT SOUND devices are not "
-                    "in the file.")
+comment("SWING", [952.0, 60.0, 40.0, 12.0], var="swing_head", size=8.5, color=DIM)
+menu("swing", "Swing", ["Auto", "Off", "On"], [994.0, 58.0, 78.0, 15.0], 0,
+     "Swing in new beats and loops. Auto: as often as the genre usually swings (house and tech house often, "
+     "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
+comment("CLICKED CLIP", [952.0, 82.0, 110.0, 12.0], var="clicked_head", size=8.5, color=DIM)
+src_c = comment("click a clip", [952.0, 95.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
+connect(core, 12, src_c, 0)
+split_b = button("SPLIT BEAT", [952.0, 110.0, 120.0, 22.0], "btn_split", pname="SPLIT",
+                 info="Splits the beat clip you clicked into loops: one MIDI clip each for top, hats, perc, ride and "
+                      "claps (only the parts the beat has), with the same notes, in the next empty clip slots. Click one "
+                      "and > WAV for audio of it.")
+on_press(split_b, core, "split")
+# grey with no usable clip clicked (core outlet 14: 0 = grey, 1 = on)
+sp_act = obj("prepend active", 1, 1)
+connect(core, 14, sp_act, 0)
+connect(sp_act, 0, split_b, 0)
+wav_b = button("> WAV", [952.0, 138.0, 120.0, 22.0], "btn_wav", pname="WAV",
+               info="Makes a WAV file of the clip you clicked, as it is: KISTJE mixes the pads itself, the way they play "
+                    "with MIX READY. The file goes to User Library > Samples and onto an audio track per genre "
+                    "(\"KISTJE house loops\"). The KIT SOUND devices are not in the file.")
 on_press(wav_b, core, "wav")
-# greyed with FROM BEAT and no usable clip clicked (core outlet 15)
+# grey with no usable clip clicked (core outlet 15)
 wv_act = obj("prepend active", 1, 1)
 connect(core, 15, wv_act, 0)
 connect(wv_act, 0, wav_b, 0)
