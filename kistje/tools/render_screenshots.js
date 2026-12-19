@@ -379,13 +379,19 @@ if (process.argv.includes("--test")) {
     assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Buss", "KISTJE Glue"]);
     const buss = kitDevs()[2];
     assert.ok(Math.abs(parseFloat(shownAs(buss, "Boom Freq")) - 73.4) < 1.5, "boom on D: " + shownAs(buss, "Boom Freq"));
-    assert.strictEqual(shownAs(buss, "Drive Type"), "Soft"); assert.strictEqual(prm(buss, "Compressor On").value, 1);
-    assert.ok(prm(buss, "Boom Amt").value > 0.2);
-    // the glue as on the drums of techno projects: 4:1, 3 ms, 0.4 s, threshold about -15 dB
+    assert.strictEqual(shownAs(buss, "Drive Type"), "Soft"); assert.strictEqual(prm(buss, "Compressor On").value, 0);
+    assert.ok(prm(buss, "Boom Amt").value > 0.15, "some boom");
+    // the glue with the timing of techno projects (4:1, 3 ms, 0.4 s); it keeps the volume: the threshold follows the kit
+    // (kick -14 dB with MIX READY + Simpler Volume -12 dB = -26, plus 1.8 dB for 2.5 dB off at AMOUNT 50) and Output
+    // gives the 2.5 dB back
     assert.strictEqual(shownAs(kitDevs()[3], "Ratio"), "4"); assert.strictEqual(shownAs(kitDevs()[3], "Release"), "0.4");
-    assert.ok(parseFloat(shownAs(kitDevs()[3], "Output")) > 0, "glue makeup on Output: " + shownAs(kitDevs()[3], "Output"));
+    assert.ok(Math.abs(parseFloat(shownAs(kitDevs()[3], "Output")) - 2.5) < 0.15, "glue makeup on Output: " + shownAs(kitDevs()[3], "Output"));
     assert.strictEqual(shownAs(kitDevs()[3], "Attack"), "3");
-    assert.ok(Math.abs(parseFloat(shownAs(kitDevs()[3], "Threshold")) + 15) < 0.3, shownAs(kitDevs()[3], "Threshold"));
+    assert.ok(Math.abs(parseFloat(shownAs(kitDevs()[3], "Threshold")) + 24.2) < 0.3, shownAs(kitDevs()[3], "Threshold"));
+    // louder Simpler on the kick = higher threshold (same pressing, same volume)
+    const kv = prm(chainOf(36).devices[0], "Volume"); kv.value = -6; core("amount_in", [51]); pump(true);
+    assert.ok(Math.abs(parseFloat(shownAs(kitDevs()[3], "Threshold")) + 18.3) < 0.4, "follows the kit: " + shownAs(kitDevs()[3], "Threshold"));
+    kv.value = -12; core("amount_in", [50]); pump(true);
     // techno: hats cut from about 960 Hz
     assert.ok(Math.abs(parseFloat(shownAs(chainOf(42).devices[0], "Filter Freq")) - 958) <= 15, "techno hat " + shownAs(chainOf(42).devices[0], "Filter Freq"));
     assert.ok(/GENRE TECHNO/.test(lastOf(1)[2]), lastOf(1)[2]);

@@ -755,7 +755,9 @@ var GEN = [
     { ks: 2, tail: [0.87, 0.57, 1.05, 0.79, 0.59, 0.8, 0.8, 2.1, 0.64, 1, 0.59, 1],      hp: 0.9, kf0: 46.5, klen: 0.42, br: 0.9 }   // breaks
 ];
 // the glue compressor on the drums per genre, as the projects have it on their drum group: threshold (dB), attack
-// (ms), release (s), makeup (dB); always 4:1 there. null = no data (the KIT SOUND's own settings).
+// (ms), release (s), makeup (dB); always 4:1 there. null = no data (the KIT SOUND's own settings). KISTJE uses the
+// attack and release as they are; the threshold only says how hard a genre presses (its level in a project is not
+// KISTJE's level), see genreGlue().
 var GLUE = [
     { th: -15, att: 3, rel: 0.1, mk: 1 },          // any
     { th: -15, att: 3, rel: 0.4, mk: 1 },          // techno
@@ -893,6 +895,8 @@ function prepare(p, simpler, chain) {
             if (frames > 0) at(smp).set("end_marker", frames);
             setParam(simpler, /^fade out$/i, { x: 0 });
         }
+        // the KIT SOUND glue follows how loud the kit is
+        if (kitSound) { busTask.cancel(); busTask.schedule(300); }
     });
 }
 prepare.local = 1;
@@ -919,33 +923,77 @@ function glue(th, ratio, att, mk, rel) {
         [/^release$/i, { item: rel || /auto|^a$/i }], [/^(makeup|output)$/i, { show: mk }], [/^dry\/wet$/i, { x: 1 }]] };
 }
 glue.local = 1;
-// the genre's own glue (as on the drum group in the projects), AMOUNT moves the threshold 5 dB either way
-function genreGlue(a, ratio, own) {
-    var G = GLUE[genre];
-    if (!G) return own;
-    if (ratio) return glue(G.th - 10 * (a - 0.5), /^4/, attRe(G.att), Math.max(0, G.mk + 2 * (a - 0.5)), relRe(G.rel));
-    own.sets[2] = [/^attack$/i, { item: attRe(G.att) }];       // DUSTY / WIDE: their own softer glue, the genre's timing
-    own.sets[3] = [/^release$/i, { item: relRe(G.rel) }];
-    return own;
+// ---- the glue keeps the volume: its threshold follows how loud the kit comes in, Makeup gives back what it takes
+// How far above (+) or below (-) the loudest hit (KISTJE's loudness of the hit, first 150 ms) the threshold sits for
+// the glue to take 0.5, 1, 2, 3, 4 dB off the whole beat. Worked out by running a kick / clap / hats / open hat beat
+// (levels as MIX READY sets them) through a compressor like the Glue; per ratio (2, 4), attack (1, 3, 10, 30 ms) and
+// release (0.1 s, 0.6 s; in between is mixed).
+var GLUEOFF = {
+    2: { 1: [[5.75, 4, 0.75, -2, -4.5], [6.75, 5.25, 2.75, 0.5, -1.75]], 3: [[4.75, 3, -0.25, -3.25, -6], [5.75, 4.25, 1.75, -0.75, -3]],
+         10: [[3.5, 1.25, -2.5, -5.75, -8.75], [4.75, 3, 0, -2.5, -5]], 30: [[1.5, -1.5, -6, -9.75, -13.5], [3.25, 1.25, -2.25, -5.25, -8]] },
+    4: { 1: [[6.25, 5, 2.75, 0.75, -1.25], [7.25, 6, 4.25, 2.75, 1.25]], 3: [[5.5, 4, 1.75, -0.5, -2.5], [6.5, 5.25, 3.5, 1.75, 0]],
+         10: [[4.25, 2.5, -0.25, -2.75, -5], [5.5, 4, 2, 0, -1.75]], 30: [[2.5, 0.25, -3.25, -6.25, -9], [4.25, 2.5, 0, -2.25, -4.25]] }
+};
+var GLUED = [0.5, 1, 2, 3, 4];
+function glueOffset(ratio, att, rel, d) {
+    var A = att >= 30 ? 30 : att >= 10 ? 10 : att >= 3 ? 3 : 1, rows = GLUEOFF[ratio >= 4 ? 4 : 2][A];
+    var t = Math.max(0, Math.min(1, ((rel || 0.4) - 0.1) / 0.5)), i = 0;
+    while (i < GLUED.length - 2 && d > GLUED[i + 1]) i++;
+    var f = (d - GLUED[i]) / (GLUED[i + 1] - GLUED[i]);           // past 4 dB it goes on in the same steps
+    var at1 = function (r) { return r[i] + (r[i + 1] - r[i]) * f; };
+    return at1(rows[0]) * (1 - t) + at1(rows[1]) * t;
+}
+glueOffset.local = 1;
+// how loud the kit comes into the KIT SOUND: the loudest hit of the pads (the kick, when there is one) as it plays:
+// the sample's own loudness + the gain MIX READY gives it + the Simpler's Volume
+function kitLevel() {
+    var h = home(), rack = h ? findRack(h) : "", best = -1e9, bp = -1, p, f, lv;
+    for (p = 0; p < NPADS; p++) {
+        f = pads[p].mp ? feats[pads[p].mp] : null;
+        if (!f || !(f.loud > -80)) continue;
+        lv = mixReady ? f.loud + Math.max(-24, Math.min(24, TARGET + LEVEL[p] - f.loud)) : f.loud;
+        if (lv > best) { best = lv; bp = p; }
+    }
+    if (bp < 0) return TARGET;                          // nothing measured yet: where MIX READY puts the kick
+    var ch = rack ? padChain(rack, bp, 0) : "", sm = ch ? padSimpler(ch, 0) : null, v = sm && sm.p ? param(sm.p, "Volume") : "";
+    if (v) { var dB = shownNumber(shown(v, Number(get1(v, "value")))); if (dB > -70 && dB < 40) best += dB; }
+    return best;
+}
+kitLevel.local = 1;
+// a glue that takes d dB off and gives it back with Makeup (so the beat stays as loud), at the genre's timing
+function evenGlue(lv, d, ratio, attMs, rel) {
+    var th = Math.max(-40, Math.min(0, lv + glueOffset(ratio, attMs, rel, d)));
+    return glue(Math.round(th * 10) / 10, ratio >= 4 ? /^4/ : /^2/, attRe(attMs), Math.min(20, Math.round(d * 10) / 10), relRe(rel));
+}
+evenGlue.local = 1;
+// the genre's glue (attack and release as on the drum group in the projects; genres whose groups were pressed harder
+// press a bit harder here too); AMOUNT sets how much it presses: CLEAN / PUNCHY 1 ... 4 dB, DUSTY / WIDE 0.5 ... 2.5
+function genreGlue(a, hard, lv) {
+    var G = GLUE[genre], d = hard ? 1 + 3 * a : 0.5 + 2 * a;
+    if (G) d = Math.max(0.5, d + (-15 - G.th) * 0.2);
+    return evenGlue(lv, d, hard ? (G ? 4 : 2) : 2, G ? G.att : hard === 2 ? 30 : 10, G ? G.rel : 0);
 }
 genreGlue.local = 1;
 function bus(ks, a) {
+    var lv = kitLevel();
+    // Drum Buss: its own compressor stays off (it made the kit louder into the glue, which then pressed it all down)
     var buss = function (drive, crunch, damp, boom, trans) {
         return { ins: "Drum Buss", cls: "DrumBuss", label: "Buss", sets: [
             [/^drive$/i, { x: drive }], [/^drive type$/i, { item: crunch }], [/^crunch$/i, { x: drive * 0.6 }],
-            [/^compressor( on)?$/i, { raw: 1 }], [/^damping freq$/i, { show: damp }], [/^transients$/i, { x: trans }],
+            [/^compressor( on)?$/i, { raw: 0 }], [/^damping freq$/i, { show: damp }], [/^transients$/i, { x: trans }],
             [/^boom amt$/i, { x: boom }], [/^boom freq$/i, { show: keyHz() }], [/^boom decay$/i, { x: 0.4 }],
             [/^dry\/wet$/i, { x: 1 }]] };
     };
     switch (ks) {
-        case 1: return [genreGlue(a, 1, glue(-8 - 10 * a, /^2/, /^10/, 1.5 + 2 * a))];
-        case 2: return [buss(0.1 + 0.3 * a, /soft/i, 14000, 0.15 + 0.3 * a, 0.5 + 0.35 * a), genreGlue(a, 1, glue(-10 - 10 * a, /^4/, /^30/, 1.5 + 2 * a))];
+        case 1: return [genreGlue(a, 1, lv)];
+        case 2: return [buss(0.1 + 0.3 * a, /soft/i, 14000, 0.1 + 0.2 * a, 0.5 + 0.35 * a), genreGlue(a, 2, lv)];
         case 3: return [buss(0.25 + 0.4 * a, /medium|hard/i, 9000 - 4000 * a, 0.1 + 0.2 * a, 0.45),
+                        // Output takes off about what Drive adds, for the part that is mixed in (worked out: within 0.5 dB)
                         { ins: "Saturator", cls: "Saturator", label: "Dust", sets: [
                             [/^type$/i, { item: /analog|warm/i }], [/^drive$/i, { show: 3 + 9 * a }],
                             [/^output$/i, { show: -(3 + 6 * a) }], [/^dry\/wet$/i, { show: 40 + 40 * a }]] },
-                        genreGlue(a, 0, glue(-6 - 8 * a, /^2/, /^10/, 1 + 2 * a))];
-        case 4: return [genreGlue(a, 0, glue(-6 - 8 * a, /^2/, /^10/, 1 + 2 * a)),
+                        genreGlue(a, 0, lv)];
+        case 4: return [genreGlue(a, 0, lv),
                         { ins: "Utility", cls: "StereoGain", label: "Wide", sets: [
                             [/^stereo width$/i, { show: 100 + 60 * a }], [/^bass mono$/i, { raw: 1 }], [/^bass freq$/i, { show: 150 }]] }];
     }
