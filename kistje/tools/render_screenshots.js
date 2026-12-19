@@ -209,7 +209,14 @@ function resolve(p) {
     return cur;
 }
 const calls = [];
-function LiveAPI(p) { this.path = p; }
+const observers = [];
+function LiveAPI(a, b) {
+    if (typeof a === "function") { this.cb = a; this.path = b; observers.push(this); } else this.path = a;
+}
+// Live calls an observer back when its property changes
+function notify(o, k) {
+    for (const ob of observers) if (ob.property === k && resolve(ob.path) === o) ob.cb([k, "id", o[k] ? idOf(o[k]) : 0]);
+}
 Object.defineProperty(LiveAPI.prototype, "id", { get() { const o = resolve(this.path); return o ? idOf(o) : 0; } });
 Object.defineProperty(LiveAPI.prototype, "unquotedpath", { get() { const o = resolve(this.path); return o === app ? "live_app" : pathOf(o); } });
 let gets = 0;
@@ -223,7 +230,7 @@ LiveAPI.prototype.get = function (k) {
     return typeof v === "string" ? v.split(" ") : [v];
 };
 let sets = 0, strs = 0;
-LiveAPI.prototype.set = function (k, v, ...w) { sets++; const o = resolve(this.path); if (k === "highlighted_clip_slot") o[k] = resolve("id " + w[0]); else o[k] = v; };
+LiveAPI.prototype.set = function (k, v, ...w) { sets++; const o = resolve(this.path); if (k === "highlighted_clip_slot") { o[k] = resolve("id " + w[0]); notify(o, k); } else o[k] = v; };
 LiveAPI.prototype.getcount = function (k) { const o = resolve(this.path); return o && o[k] ? o[k].length : 0; };
 LiveAPI.prototype.call = function (f, ...a) {
     const o = resolve(this.path);
@@ -676,15 +683,35 @@ if (process.argv.includes("--test")) {
     assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nClips, "no MIDI clip needed");
     assert.strictEqual(set.view.highlighted_clip_slot, btSlot);
     assert.ok(bt.notes.some((n) => clapNotes.includes(n.pitch)), "the beat has claps");
-    // with that top clip selected (no kick): Hats makes a new hat loop, not a copy
-    set.view.highlighted_clip_slot = tkSlot;
+    // the line under FROM follows the clip you click (Live calls back; nothing polled)
+    const srcNow = () => outs.filter((o) => o[0] === 12).pop()[2];
+    assert.strictEqual(srcNow(), bt.name.length > 24 ? srcNow() : bt.name, "FROM line: the beat");
+    new LiveAPI("live_set view").set("highlighted_clip_slot", "id", T0.clip_slots.indexOf(tkSlot) >= 0 ? idOf(tkSlot) : 0); pump(true);
+    assert.strictEqual(srcNow(), "no beat: click one", "a top clip is no beat");
+    // FROM BEAT with that top clip selected (no kick): + MIDI and + WAV say so and make nothing
+    const nAll = T0.clip_slots.filter((x) => x.clip).length, nw1 = Object.keys(written).length;
     core("clipkind_in", [2]); core("newclip");
+    assert.ok(/is no beat/.test(lastOf(1)[2]), lastOf(1)[2]);
+    core("wav"); pump(true);
+    assert.ok(/is no beat/.test(lastOf(1)[2]), lastOf(1)[2]);
+    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nAll); assert.strictEqual(Object.keys(written).length, nw1);
+    // nothing selected, FROM BEAT: a message, no clip
+    set.view.highlighted_clip_slot = null; core("clipkind_in", [2]);
+    assert.strictEqual(srcNow(), "click a beat clip");
+    core("newclip"); assert.ok(/click a beat clip/.test(lastOf(1)[2]), lastOf(1)[2]);
+    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nAll);
+    // FROM NEW: a new hat loop whatever is selected; kept with the Set
+    set.view.highlighted_clip_slot = btSlot;
+    core("clipfrom", [1]); assert.strictEqual(srcNow(), "a new hat loop");
+    core("newclip");
     assert.ok(/techno hat loop/.test(T0.clip_slots.map((x) => x.clip).filter(Boolean).pop().name));
-    // WAV with nothing selected and CLIP on Beat: a new beat first, then the file
-    set.view.highlighted_clip_slot = null; core("clipkind_in", [0]);
+    assert.strictEqual(core("(function () { return JSON.parse(dec(lastOut.slice(3))).cf; })"), 1, "FROM kept with the Set");
+    // FROM NEW and Beat: + WAV makes a new beat first, then the file
+    core("clipkind_in", [0]);
     const nw = Object.keys(written).length; core("wav"); pump(true);
     assert.strictEqual(Object.keys(written).length, nw + 1, "WAV of a new beat");
     assert.ok(/KISTJE techno beat/.test(Object.keys(written).pop()), Object.keys(written).pop());
+    core("clipfrom", [0]);
     // MAKE KIT is greyed while KISTJE listens, and back when it is done
     const act = outs.filter((o) => o[0] === 9);
     assert.ok(act.length >= 2 && act.some((o) => o[1] === 0) && act[act.length - 1][1] === 1, "MAKE KIT greyed while listening: " + act.length);
@@ -767,12 +794,12 @@ if (process.argv.includes("--test")) {
         H.measureFile = keep;
         assert.ok(anaReads() > before, "buffer~ used for what the helper cannot read");
         // WAV: the helper mixes it; the same sound as KISTJE's own mix
-        set.view.highlighted_clip_slot = null; hc("clipkind_in", [0]);
+        set.view.highlighted_clip_slot = null; hc("clipkind_in", [0]); hc("clipfrom", [1]);
         wrote = null;
         hc("wav"); hpump();
         assert.ok(wrote && wrote.np.indexOf(" BPM.wav") > 0, "the helper wrote the WAV");
         assert.ok(/WAV: .* is saved/.test(lastOf(1)[2]), lastOf(1)[2]);
-        hc0("(function () { helper = 0; })");
+        hc0("(function () { helper = 0; })"); hc("clipfrom", [0]);
         hc("wav"); pump(true);
         const mix = bufs.kistje_mix.data;
         assert.strictEqual(mix[0].length, wrote.L.length);
@@ -835,7 +862,7 @@ core("rnd", [2]);          // another snare, so the last message is about the pa
     await page.goto("file://" + path.join(__dirname, "render.html"));
     const shots = [
         ["kistje-start.png", folderView, { places: "Dub Drums", folder_name: folderName, folder_count: folderCount, status: folderStatus }],
-        ["kistje.png", lastOf(0)[2], { places: "Dub Drums", folder_name: folderName, folder_count: folderCount, status: lastOf(1)[2] }, { genre: 1, kitsound: 2, amount: 50 }],
+        ["kistje.png", lastOf(0)[2], { places: "Dub Drums", folder_name: folderName, folder_count: folderCount, status: lastOf(1)[2], clip_src: lastOf(12)[2] }, { genre: 1, kitsound: 2, amount: 50 }],
     ];
     for (const [file, v, texts, vals] of shots) {
         await page.reload();

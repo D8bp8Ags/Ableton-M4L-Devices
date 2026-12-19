@@ -187,8 +187,9 @@ function drawDial(ctx, b, active) {
     var norm = hi > lo ? (v - lo) / (hi - lo) : 0;
     if (p.parameter_exponent && p.parameter_exponent !== 1) norm = Math.pow(norm, 1 / p.parameter_exponent);
     var a = active ? 1 : 0.45;
-    text(ctx, p.parameter_shortname || "", x + w / 2, y + 9, 9, TXT.concat([a]), "center");
-    var cx = x + w / 2, cy = y + h / 2 + 1, rad = Math.min(w, h - 22) / 2 + 1;
+    if (b.showname !== 0) text(ctx, p.parameter_shortname || "", x + w / 2, y + 9, 9, TXT.concat([a]), "center");
+    var noName = b.showname === 0;
+    var cx = x + w / 2, cy = noName ? y + (h - 11) / 2 : y + h / 2 + 1, rad = Math.min(w, h - (noName ? 13 : 22)) / 2 + 1;
     var a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
     ctx.lineWidth = 2; ctx.lineCap = "butt";
     ctx.beginPath(); ctx.arc(cx, cy, rad, a0, a1); ctx.strokeStyle = css(TRACK, a); ctx.stroke();

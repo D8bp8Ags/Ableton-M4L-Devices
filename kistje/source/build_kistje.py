@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.17.0"
+VERSION = "v1.18.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -149,7 +149,7 @@ mo = obj("midiout", 1, 0, [])
 connect(mi, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
-core = obj("js kj_core.js", 1, 12)
+core = obj("js kj_core.js", 1, 14)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
@@ -370,9 +370,10 @@ ksm = menu("kitsound", "Kit Sound", ["Off", "Clean", "Punchy", "Dusty", "Wide"],
            "Utility (wider, bass in the middle). Each keeps the volume of the kit. The devices stay on the kit; a KIT SOUND "
            "only switches them on or off. Off: all off.", "kitsound")
 connect(core, 7, ksm, 0)
+comment("KIT SOUND AMOUNT", [820.0, 72.0, 120.0, 12.0], var="amount_head", size=8.5, color=DIM)
 am = add({"maxclass": "live.dial", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "float"],
-          "parameter_enable": 1, "patching_rect": prect(44, 48), "presentation": 1,
-          "presentation_rect": [820.0, 72.0, 44.0, 48.0], "varname": "amount",
+          "parameter_enable": 1, "patching_rect": prect(44, 48), "presentation": 1, "showname": 0,
+          "presentation_rect": [820.0, 86.0, 44.0, 36.0], "varname": "amount",
           "annotation": "How strong the KIT SOUND is. Low = just a touch, high = clearly heard.",
           "annotation_name": "Amount",
           "saved_attribute_attributes": {"valueof": {
@@ -384,26 +385,45 @@ pam = obj("prepend amount_in", 1, 1)
 connect(am, 0, pam, 0)
 connect(pam, 0, core, 0)
 connect(tdev, 1, am, 0)
-comment("SWING", [868.0, 72.0, 72.0, 12.0], var="swing_head", size=8.5, color=DIM)
-menu("swing", "Swing", ["Auto", "Off", "On"], [868.0, 85.0, 72.0, 15.0], 0,
-     "Swing in new beats and loops (+ MIDI, + WAV). Auto: as often as the genre usually swings (house and tech house often, "
-     "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
 # CLIPS: the menu says what both buttons make: a starter beat or a top / hat / perc / ride / clap loop, as a MIDI
 # clip (+ MIDI) or as audio (+ WAV). A selected beat stays the source, so one kind after the other comes out of it.
-comment("CLIP", [820.0, 125.0, 30.0, 12.0], var="clip_head", size=8.5, color=DIM)
-menu("clipkind", "Clip", ["Beat", "Top", "Hats", "Perc", "Ride", "Claps"], [852.0, 123.0, 88.0, 15.0], 0,
+panel([948.0, 1.0, 128.0, 165.0], "panel_clip")
+comment("CLIP", [952.0, 3.0, 100.0, 12.0], var="clip_head", size=8.5, color=DIM)
+menu("clipkind", "Clip", ["Beat", "Top", "Hats", "Perc", "Ride", "Claps"], [952.0, 16.0, 120.0, 15.0], 0,
      "What + MIDI and + WAV make. Beat: a four-bar starter beat for the whole kit in the genre's groove (+ WAV with a "
      "clip selected: that clip as it is). Top, Hats, Perc, Ride, Claps: a loop of only those pads (Top: closed hat, "
      "shaker, percussion, top hat. Hats: closed, top and open hat, shaker. Perc: percussion, conga or bongo, tom, rim. "
      "Ride: ride and shaker. Claps: clap, snare, rim). With a beat clip of this track selected, both take those pads out "
      "of it and the beat stays selected; with nothing selected they make a new loop, with the groove measured in "
      "thousands of real drum loops of the genre.", "clipkind_in")
-clip_b = button("+ MIDI", [820.0, 143.0, 58.0, 17.0], "btn_newclip", pname="+ CLIP",
+comment("FROM", [952.0, 35.0, 100.0, 12.0], var="from_head", size=8.5, color=DIM)
+cf = add({"maxclass": "tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["int", "", ""],
+          "parameter_enable": 0, "patching_rect": prect(70, 15), "presentation": 1,
+          "presentation_rect": [952.0, 48.0, 120.0, 15.0], "varname": "clip_from", "tabs": ["BEAT", "NEW"],
+          "fontsize": 8.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
+          "bgcolor": [0.3, 0.3, 0.3, 1.0], "bgoncolor": ORANGE, "bgovercolor": [0.36, 0.36, 0.36, 1.0],
+          "bgoveroncolor": ORANGE, "textcolor": [0.86, 0.86, 0.86, 1.0], "textoncolor": [0.07, 0.07, 0.07, 1.0],
+          "textovercolor": [0.86, 0.86, 0.86, 1.0], "textoveroncolor": [0.07, 0.07, 0.07, 1.0],
+          "bordercolor": [0.0, 0.0, 0.0, 0.0],
+          "annotation": "Where a loop comes from. BEAT: out of the beat clip you clicked (the line below shows which). "
+                        "NEW: always a new loop with the genre's groove, whatever is selected.",
+          "annotation_name": "From"})
+pcf = obj("prepend clipfrom", 1, 1)
+connect(cf, 0, pcf, 0)
+connect(pcf, 0, core, 0)
+connect(core, 13, cf, 0)
+src_c = comment("click a beat clip", [952.0, 65.0, 120.0, 12.0], var="clip_src", size=8.0, bold=False, color=DIM)
+connect(core, 12, src_c, 0)
+comment("SWING", [952.0, 86.0, 40.0, 12.0], var="swing_head", size=8.5, color=DIM)
+menu("swing", "Swing", ["Auto", "Off", "On"], [994.0, 84.0, 78.0, 15.0], 0,
+     "Swing in new beats and loops (+ MIDI, + WAV). Auto: as often as the genre usually swings (house and tech house often, "
+     "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
+clip_b = button("+ MIDI", [952.0, 112.0, 120.0, 22.0], "btn_newclip", pname="+ CLIP",
                 info="Makes a MIDI clip of the kind chosen in CLIP in the next empty clip slot on this track and plays it. "
                      "A loop kind with a beat clip selected: only those pads of that beat, same notes, and the beat stays "
                      "selected for the next kind. The first MAKE KIT makes a beat by itself.")
 on_press(clip_b, core, "newclip")
-wav_b = button("+ WAV", [882.0, 143.0, 58.0, 17.0], "btn_wav", pname="WAV",
+wav_b = button("+ WAV", [952.0, 139.0, 120.0, 22.0], "btn_wav", pname="WAV",
                info="Makes a WAV file of the kind chosen in CLIP: KISTJE mixes the pads itself, the way they play with MIX "
                     "READY. Beat: the selected clip of this track as it is (a beat, a loop or your own). A loop kind with "
                     "a beat selected: only those pads of the beat, and the beat stays selected (Top, + WAV, Claps, + WAV ...). "
@@ -450,7 +470,7 @@ for i, (ln, sn, _) in paramdict.items():
 params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Clip"]}, "1": {"index": 1, "name": "Style", "parameters": ["Genre", "Kit Sound", "Amount", "Swing", "Clip"]}}
 params["inherited_shortname"] = 1
 
-WIDTH = 948.0 + PADX
+WIDTH = 1080.0 + PADX
 patcher = {"patcher": {
     "fileversion": 1, "appversion": APPV, "classnamespace": "box",
     "rect": [60.0, 80.0, 1400.0, 900.0], "openrect": [0.0, 0.0, WIDTH, 169.0],

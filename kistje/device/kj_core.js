@@ -17,10 +17,10 @@
 //   KIT SOUND      a finish on the whole kit, right after the Drum Rack: CLEAN, PUNCHY, DUSTY or WIDE (AMOUNT = how much)
 //   KIT A / B / C  three kits, each its own Drum Rack in the Instrument Rack KISTJE KITS; switching turns the kit on
 //   CLIP           what + MIDI and + WAV make: a starter beat or a loop (top, hats, perc, ride, claps)
-//   + MIDI         a new clip of that kind in the next empty clip slot; a loop kind with a beat clip selected takes
-//                  those pads out of that beat (the beat stays selected)
-//   + WAV          the same as audio, on an audio track per genre: Beat = the selected clip as it is, a loop kind with a
-//                  beat selected = only those pads of the beat
+//   FROM           BEAT: a loop comes out of the beat clip you clicked (the line below shows which; it stays selected),
+//                  NEW: always a new clip with the genre's groove
+//   + MIDI         that as a MIDI clip in the next empty clip slot (Beat: always a new starter beat)
+//   + WAV          that as audio, on an audio track per genre (Beat + FROM BEAT: the clip you clicked as it is)
 //   BACK           undoes the last change of samples (the first MAKE KIT: the Drum Rack it made goes again)
 // While Live plays, every change of samples waits for the next beat, so the groove keeps going.
 //
@@ -32,7 +32,7 @@
 // process next to Live (Node for Max), several samples at once. Without it KISTJE does it all itself, as before.
 autowatch = 0;
 inlets = 1;
-outlets = 12;
+outlets = 14;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
@@ -130,7 +130,7 @@ function store() {
     var p = [], i;
     for (i = 0; i < NPADS; i++) p.push({ f: pads[i].f, d: pads[i].d, np: pads[i].np, mp: pads[i].mp, l: pads[i].l });
     kits[curKit] = snap();
-    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig, kb: kitOnBeat }));
+    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig, kb: kitOnBeat, cf: clipFrom }));
     lastOut = s;
     outlet(2, s);
 }
@@ -166,6 +166,7 @@ function restore(sym) {
     if (st.kits) kits = [st.kits[0] || null, st.kits[1] || null, st.kits[2] || null];
     if (st.k !== undefined) curKit = wantKit = Number(st.k) || 0;
     if (st.kb !== undefined) { kitOnBeat = Number(st.kb) ? 1 : 0; outlet(11, "set", kitOnBeat); }
+    if (st.cf !== undefined) { clipFrom = Number(st.cf) ? 1 : 0; outlet(13, "set", clipFrom); }
     if (st.ks && st.ks.length === 3) kitSig = [st.ks[0] || null, st.ks[1] || null, st.ks[2] || null];
     folderText();
     if (ready) buildList();
@@ -1867,7 +1868,37 @@ function loop_in(v) { loopKind = Math.max(0, Math.min(LOOPKINDS.length - 1, Numb
 // the CLIP menu: 0 = a starter beat, 1 ... 5 = a loop (top, hats, perc, ride, claps)
 var clipKind = 0;
 var CLIPWORDS = ["beat", "top", "hats", "perc", "ride", "claps"];
-function clipkind_in(v) { clipKind = Math.max(0, Math.min(LOOPKINDS.length, Number(v) || 0)); if (clipKind) loopKind = clipKind - 1; }
+function clipkind_in(v) { clipKind = Math.max(0, Math.min(LOOPKINDS.length, Number(v) || 0)); if (clipKind) loopKind = clipKind - 1; srcShow(); }
+// FROM: 0 = BEAT (out of the clip you clicked), 1 = NEW (always a new clip with the genre's groove). Kept with the Set
+// (not a Live parameter, so older Sets keep their data)
+var clipFrom = 0, srcApi = null, srcLast = "";
+var srcTask = new Task(function () { srcShow(); });
+function clipfrom(v) { clipFrom = Number(v) ? 1 : 0; if (ready) store(); srcShow(); }
+// the line under FROM: which clip + MIDI and + WAV work from. It follows the clip you click (Live tells KISTJE when
+// the selected clip slot changes; nothing is polled)
+function srcWatch() {
+    try {
+        srcApi = new LiveAPI(function (a) { if (a && String(a[0]) === "highlighted_clip_slot") { srcTask.cancel(); srcTask.schedule(30); } }, "live_set view");
+        srcApi.property = "highlighted_clip_slot";
+    } catch (e) { }
+    srcShow();
+}
+srcWatch.local = 1;
+function srcShow() {
+    if (!ready) return;
+    var t;
+    if (clipFrom) t = "a new " + (clipKind ? LOOPNAMES[loopKind] : "beat");
+    else {
+        var sel = selectedClip(home());
+        if (!sel) t = clipKind ? "click a beat clip" : "click a clip";
+        else if (clipKind && !kindNotes(sel).beat) t = "no beat: click one";
+        else t = sel.name;
+    }
+    t = String(t);
+    if (t.length > 24) t = t.substr(0, 11).replace(/\s+$/, "") + "..." + t.substr(t.length - 10).replace(/^\s+/, "");
+    if (t !== srcLast) { srcLast = t; outlet(12, "set", t); }
+}
+srcShow.local = 1;
 // the notes of a new four-bar loop: [{p, t (beats), db}]; one bar is drawn from the measured chances, bars 2 and 3
 // repeat it, bar 4 changes a little
 function loopNotes() {
@@ -1942,18 +1973,18 @@ function kindNotes(sel) {
     return { beat: beat, keep: keep };
 }
 kindNotes.local = 1;
-// + MIDI: Beat = a new starter beat. A loop kind: with a beat clip of this track selected (one with the kick in it),
-// a copy of that beat with only the loop's pads, same notes; the beat stays selected, so the next kind can come out
-// of it too. Else a new loop with the measured groove.
+// + MIDI: Beat = a new starter beat. A loop kind, FROM BEAT: the beat clip you clicked (one with the kick in it) with
+// only the loop's pads, same notes; the beat stays selected, so the next kind can come out of it too. FROM NEW: a new
+// loop with the measured groove.
 function newclip() {
     if (!clipKind) { beatclip(); return; }
+    if (clipFrom) { loopclip(""); return; }
     var h = home(), sel = selectedClip(h), K = kindNotes(sel);
-    if (K.beat && K.keep.length) {
-        var c = takeOut(h, sel, K.keep);
-        if (c) status("\"" + c + "\": only " + loopPads() + " of \"" + sel.name + "\". The beat stays selected: pick another kind, or + WAV.");
-        return;
-    }
-    loopclip(K.beat ? "\"" + sel.name + "\" has no " + loopPads() + ". " : "");
+    if (!sel) { status("FROM BEAT: click a beat clip of this track first, or pick FROM NEW for a new " + LOOPNAMES[loopKind] + "."); return; }
+    if (!K.beat) { status("\"" + sel.name + "\" is no beat (no kick in it): click a beat clip, or pick FROM NEW."); return; }
+    if (!K.keep.length) { status("\"" + sel.name + "\" has no " + loopPads() + "."); return; }
+    var c = takeOut(h, sel, K.keep);
+    if (c) status("\"" + c + "\": only " + loopPads() + " of \"" + sel.name + "\". The beat stays selected: pick another kind, or + WAV.");
 }
 // a copy of the selected clip with only some of its notes, in the next empty clip slot; returns its name
 function takeOut(h, sel, keep) {
@@ -1989,15 +2020,21 @@ function wav() {
         var bms = Number(mixBuf.length());
         WAVSR = bms > 0 ? Math.round(44100 / (bms / 1000)) : 44100;
     } catch (e) { WAVSR = 44100; }
-    var h = home(), sel = selectedClip(h), notes = [], len = 16, name, i;
-    // nothing selected and CLIP says Beat: a new starter beat first
-    if (!sel && !clipKind) { if (!makeBeat(0)) return; sel = selectedClip(h); if (!sel) return; }
+    var h = home(), sel = null, notes = [], len = 16, name, i;
+    if (clipFrom && !clipKind) {                 // FROM NEW, Beat: a new starter beat first
+        if (!makeBeat(0)) return;
+        sel = selectedClip(h);
+        if (!sel) return;
+    } else if (!clipFrom) {                      // FROM BEAT: the clip you clicked
+        sel = selectedClip(h);
+        if (!sel) { status("+ WAV: click a clip of this track first, or pick FROM NEW."); return; }
+    }
     if (sel) {
-        // a beat selected and a loop kind in CLIP: only that kind's pads of the beat (no MIDI clip needed);
-        // otherwise the clip as it is
-        var K = clipKind ? kindNotes(sel) : null, src = sel.notes;
-        if (K && K.beat) {
-            if (!K.keep.length) { status("WAV: \"" + sel.name + "\" has no " + loopPads() + "."); return; }
+        // a loop kind: only that kind's pads of the beat (no MIDI clip needed); Beat: the clip as it is
+        var K = clipKind && !clipFrom ? kindNotes(sel) : null, src = sel.notes;
+        if (K) {
+            if (!K.beat) { status("+ WAV: \"" + sel.name + "\" is no beat (no kick in it). Pick Beat in CLIP for a WAV of it as it is."); return; }
+            if (!K.keep.length) { status("+ WAV: \"" + sel.name + "\" has no " + loopPads() + "."); return; }
             src = K.keep;
         }
         len = Math.max(1, Math.min(64, sel.len));
@@ -2005,7 +2042,7 @@ function wav() {
             var p = padOfNote(src[i].pitch);
             if (p >= 0 && pads[p].mp && src[i].start_time < len && !src[i].mute) notes.push({ p: p, t: src[i].start_time, db: dbOf(src[i].velocity) });
         }
-        name = K && K.beat ? sel.name + " - " + CLIPWORDS[clipKind] : sel.name;
+        name = K ? sel.name + " - " + CLIPWORDS[clipKind] : sel.name;
     } else {
         var L = loopNotes(), c = loopClip(L, 0);
         if (!c) return;
@@ -2542,6 +2579,7 @@ function ready_in() {
     adoptRack();
     var hm = home();
     readMutes(hm ? findRack(hm) : "");
+    srcWatch();
     buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;
     try { maj = Number(v.call("get_major_version")); min = Number(v.call("get_minor_version")); } catch (e) { }
