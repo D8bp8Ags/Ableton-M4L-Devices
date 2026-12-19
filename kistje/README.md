@@ -1,6 +1,6 @@
 # KISTJE
 
-A playable drum kit in seconds, from your own samples. Pick a sample pack in the list, press MAKE KIT, and you get a Drum Rack with a fitting sample on each of twelve pads (a kick on KICK, a snare on SNARE, a shaker on SHAKER ...), mixed the way producers mix drums (kick and snare up front, the rest balanced below, low rumble and long tails cleaned up, the kick tuned to your key), a finish on the whole kit, and a starter beat that already plays. Pick a GENRE and KISTJE chooses the samples, the tails, the finish and the groove for it. Then shape the kit while the beat keeps going: RND swaps one pad (right away, or on the next beat with BEAT), SIMILAR finds a sample that sounds close to the one you have, OTHER one that sounds clearly different. Keep what you like with LOCK and the heart, keep three kits side by side (A, B, C), and BACK undoes the last step.
+A playable drum kit in seconds, from your own samples. Pick a sample pack in the list, press MAKE KIT, and you get a Drum Rack with a fitting sample on each of twelve pads (a kick on KICK, a snare on SNARE, a shaker on SHAKER ...), mixed the way producers mix drums (kick and snare up front, the rest balanced below, low rumble and long tails cleaned up, the kick tuned to your key), a finish on the whole kit, and a starter beat that already plays. Pick a GENRE and KISTJE chooses the samples, the tails, the finish and the groove for it. Then shape the kit while the beat keeps going: RND swaps one pad (right away, or on the next beat with BEAT), SIMILAR finds a sample that sounds close to the one you have, OTHER one that sounds clearly different. Keep what you like with LOCK and the heart, silence a pad with MUTE, keep three kits side by side (A, B, C), and BACK undoes the last step.
 
 Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Live load samples into Simpler).
 
@@ -12,7 +12,7 @@ Max for Live MIDI effect. Needs Live 12.4 or newer (that version lets Max for Li
 2. Pick your samples in the **list** at the top left. It shows the folders under **Places** in Live's browser (the folders you added there yourself, like your sample packs on another disk), the samples in your User Library, Ableton's packs, and every folder you added with **ADD FOLDER** (a sample pack, your own sample folder ...), each with the folders inside it. KISTJE remembers added folders in every Set (in `kistje_folders.txt` next to the device). Folders inside the folder you pick are searched too (wav, aif, flac, mp3, ogg). A whole pack works best: then every pad finds something that fits. The folder name and the number of samples appear under the list.
 3. Press **MAKE KIT**. The first time, a kit rack (**KISTJE KITS**, with a Drum Rack inside) is added right after KISTJE and a one-bar **starter beat** clip is made and played. Every pad that is not locked gets a sample that fits it.
 4. **Click a pad** in KISTJE to hear it.
-5. **RND** on a pad = another sample for that pad only. With **BEAT** (top right, next to KIT) the new sample comes in on the next beat while Live plays, so the groove keeps going; with **NOW** (the default) right away. **LOCK** = keep this one when you press MAKE KIT again. The **heart** = a favourite.
+5. **RND** on a pad = another sample for that pad only. With **BEAT** (top right, next to KIT) the new sample comes in on the next beat while Live plays, so the groove keeps going; with **NOW** (the default) right away. **LOCK** = keep this one when you press MAKE KIT again. **MUTE** = the pad is silent (Live's own mute on its chain in the Drum Rack, per kit; MAKE KIT and RND keep it). The **heart** = a favourite.
 6. **BACK** undoes the last change (up to 20 steps). After the very first MAKE KIT it removes the kit rack again.
 
 ## The panel on the right
@@ -95,6 +95,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.16.0**: MUTE on every pad, next to RND and LOCK (Live's own mute on the pad's chain, per kit). MAKE KIT and RND load the pads one at a time, so Live stays free while they come in; each pad plays its new sample as soon as it is in, and the status shows how far it is. MAKE KIT and BACK wait until all are in, a kit switch comes right after.
 - **v1.15.0**: NOW | BEAT is for every change now (MAKE KIT, RND and a kit switch); NOW, the default, does it right away, also while Live plays. kistje_debug.txt also notes how long a change waited for the beat and how long the helper took.
 - **v1.14.5**: kistje_debug.txt also notes how long MAKE KIT and RND take, step by step (listening, loading the samples, MIX READY).
 - **v1.14.4**: fixed: a kit could get the samples of another kit when you switched twice before the beat came (or the Set was saved in between). The next switch then loaded all its pads again, which took seconds. The switch now happens completely at once, NOW or on the BEAT, and a switch that is overtaken by the next one does nothing.

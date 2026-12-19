@@ -776,6 +776,29 @@ if (process.argv.includes("--test")) {
         assert.ok(anaReads() > rb, "listened itself");
         fs.rmSync(real, { recursive: true, force: true });
     }
+    // MUTE: the pad's chain in the kit's Drum Rack; per kit; MAKE KIT keeps it
+    { const kNow = core("(function () { return curKit; })"), other = kNow ? 0 : 1;
+      core("mute", [2]);
+      assert.strictEqual(chainOf(38).mute, 1, "snare chain muted"); assert.ok(/SNARE muted/.test(lastOf(1)[2]));
+      assert.strictEqual(decode(lastOf(0)[2]).pads[2].m, 1, "the view shows it");
+      core("kit", [other]); assert.strictEqual(core("(function () { return pads[2].m; })"), 0, "the other kit has its own mutes");
+      core("kit", [kNow]); assert.strictEqual(core("(function () { return pads[2].m; })"), 1, "back: still muted");
+      core("lock", [2]); core("lock", [2]);
+      core("mute", [2]); assert.strictEqual(chainOf(38).mute, 0); }
+    // MAKE KIT loads one pad at a time: MAKE KIT and BACK wait, a kit switch comes after the last pad
+    { const kNow = core("(function () { return curKit; })"), other = kNow ? 0 : 1;
+      core("genre_in", [0]); core("rndmode", [0]); core("source", [0]); core("place", [0]); conform();
+      core0("make");
+      assert.ok(/: 1 of \d+ pads/.test(lastOf(1)[2]), "pad by pad: " + lastOf(1)[2]);
+      assert.strictEqual(outs.filter((o) => o[0] === 9).pop()[1], 0, "MAKE KIT greyed while loading");
+      core0("make"); assert.ok(/Still loading/.test(lastOf(1)[2]), lastOf(1)[2]);
+      core0("goback"); assert.ok(/Still loading/.test(lastOf(1)[2]), lastOf(1)[2]);
+      core0("kit", [other]); assert.ok(/after the pads are loaded/.test(lastOf(1)[2]), lastOf(1)[2]);
+      assert.strictEqual(core0("(function () { return curKit; })"), kNow, "the switch waits");
+      pump();
+      assert.strictEqual(core("(function () { return curKit; })"), other, "then it switches");
+      assert.strictEqual(outs.filter((o) => o[0] === 9).pop()[1], 1);
+      core("kit", [kNow]); }
     // old Live: a clear message
     app.minor = 2; core("ready_in");
     assert.ok(/needs Live 12.4/.test(lastOf(1)[2]));
@@ -786,6 +809,7 @@ if (process.argv.includes("--test")) {
 core("genre_in", [1]);    // techno (for the image)
 core("make");
 core("heart", [0]);        // the kick is a favourite (for the image)
+core("mute", [8]);         // the shaker is muted (for the image)
 core("rnd", [2]);          // another snare, so the last message is about the pads
 (async () => {
     const { chromium } = require("playwright");

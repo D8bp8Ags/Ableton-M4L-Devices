@@ -81,7 +81,7 @@ var scanFull = 0;
 var folder = { mp: "", np: "", name: "" };    // max path, native path (for Live), shown name
 // per pad: f = sample name, d = its folder, np = file for Live, mp = file for Max, l = locked, o = own instrument
 var pads = [];
-for (var i0 = 0; i0 < NPADS; i0++) pads.push({ f: "", d: "", np: "", mp: "", l: 0, o: 0 });
+for (var i0 = 0; i0 < NPADS; i0++) pads.push({ f: "", d: "", np: "", mp: "", l: 0, o: 0, m: 0 });
 var byName = 1, rndMode = 0, fromHearts = 0, mixReady = 1, curKit = 0;
 var kits = [null, null, null];                 // the three kits: per pad {f, d, np, mp}
 var pool = [];                                 // samples found: {rel, sc: [score per pad]}
@@ -521,6 +521,7 @@ var late = new Task(function () { dlog("no beat came in 1.5 s: going on"); beat(
 var waitT0 = 0;
 // NOW (the default): every change right away; BEAT: while Live plays, a change waits for the next beat
 function later(fn, what) {
+    if (loading) { afterLoad.push(fn); status(what + ": after the pads are loaded ..."); return; }
     if (kitOnBeat && Number(get1("live_set", "is_playing")) === 1) {
         if (!pending.length) waitT0 = Date.now();
         dlog(what + ": waits for the beat");
@@ -565,35 +566,60 @@ function fill(list, what, choose) {
     later(function () {
         var t0 = Date.now(), n0 = apiN;
         prof = { load: 0, n: 0, max: 0, rest: 0, prep: 0 };
-        var step = { pads: [], rack: "" }, rack = rackFor(step), done = 0, others = [], j;
+        var step = { pads: [], rack: "" }, rack = rackFor(step);
         if (!rack) return;
-        var t1 = Date.now();
         why = "";
-        for (j = 0; j < picks.length; j++) {
-            if (putOn(rack, picks[j].p, picks[j].s, step)) done++;
-            else if (pads[picks[j].p].o) others.push(PADS[picks[j].p].n);
-        }
-        if (done || step.rack) { undo.push(step); if (undo.length > 20) undo.shift(); }
-        var firstKit = !!step.rack;
-        store();
-        var m = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "No pad changed." + (why ? " (" + why + ")" : "");
-        if (nofit.length) m += " Nothing in " + sourceName() + " fits " + nofit.join(", ") + ": left as it was.";
-        if (others.length) m += " " + others.join(", ") + " has its own instrument: left alone.";
-        if (why) post("KISTJE:", why, "\n");
-        if (firstKit && done) {
-            if (applyBus()) m += " KIT SOUND " + KITSOUNDS[kitSound] + " is on the kit.";
-            var b = makeBeat(1);
-            if (b) m += " A starter beat is in the clip \"" + b + "\".";
-        }
-        if (done && !firstKit) m += " BACK undoes this.";
-        dlog(what + ", kit " + "ABC".charAt(curKit) + ": " + done + " pads in " + (Date.now() - t0) + " ms, " + (apiN - n0) + " Live calls" +
-             " (finding the rack " + (t1 - t0) + " ms; replace_sample " + prof.load + " ms for " + prof.n + ", the slowest " + prof.max +
-             " ms; one-shot + name " + prof.rest + " ms; MIX READY " + prof.prep + " ms)");
-        status(m);
-        show();
+        // one pad at a time (Live takes about a second for each sample): Live stays free in between and each pad
+        // plays its new sample as soon as it is in; MAKE KIT, BACK and other changes wait until all are in
+        loading = { picks: picks, j: 0, step: step, rack: rack, done: 0, others: [], what: what, nofit: nofit, t0: t0, n0: n0, t1: Date.now() };
+        listenStart();
+        loadStep();
     }, what);
 }
 fill.local = 1;
+var loading = null, afterLoad = [];
+var loadTask = new Task(function () { loadStep(); });
+function loadStep() {
+    var J = loading;
+    if (!J) return;
+    if (J.j < J.picks.length) {
+        var pk = J.picks[J.j++];
+        if (putOn(J.rack, pk.p, pk.s, J.step)) J.done++;
+        else if (pads[pk.p].o) J.others.push(PADS[pk.p].n);
+        if (J.picks.length > 1) status(J.what + ": " + J.j + " of " + J.picks.length + " pads ...");
+        show();
+        loadTask.schedule(J.picks.length > 1 ? 30 : 0);
+        return;
+    }
+    loading = null;
+    listenEnd();
+    loaded(J);
+    // what waited for the loading (a kit switch, another RND ...)
+    while (afterLoad.length && !loading) afterLoad.shift()();
+}
+loadStep.local = 1;
+function loaded(J) {
+    var step = J.step, done = J.done, others = J.others, what = J.what, nofit = J.nofit, t0 = J.t0, n0 = J.n0, t1 = J.t1;
+    if (done || step.rack) { undo.push(step); if (undo.length > 20) undo.shift(); }
+    var firstKit = !!step.rack;
+    store();
+    var m = done ? (what + ": " + done + (done === 1 ? " pad" : " pads") + " new.") : "No pad changed." + (why ? " (" + why + ")" : "");
+    if (nofit.length) m += " Nothing in " + sourceName() + " fits " + nofit.join(", ") + ": left as it was.";
+    if (others.length) m += " " + others.join(", ") + " has its own instrument: left alone.";
+    if (why) post("KISTJE:", why, "\n");
+    if (firstKit && done) {
+        if (applyBus()) m += " KIT SOUND " + KITSOUNDS[kitSound] + " is on the kit.";
+        var b = makeBeat(1);
+        if (b) m += " A starter beat is in the clip \"" + b + "\".";
+    }
+    if (done && !firstKit) m += " BACK undoes this.";
+    dlog(what + ", kit " + "ABC".charAt(curKit) + ": " + done + " pads in " + (Date.now() - t0) + " ms, " + (apiN - n0) + " Live calls" +
+         " (finding the rack " + (t1 - t0) + " ms; replace_sample " + prof.load + " ms for " + prof.n + ", the slowest " + prof.max +
+         " ms; one-shot + name " + prof.rest + " ms; MIX READY " + prof.prep + " ms)");
+    status(m);
+    show();
+}
+loaded.local = 1;
 function sourceName() { return fromHearts ? "your favourites" : "\"" + folder.name + "\""; }
 sourceName.local = 1;
 
@@ -651,9 +677,9 @@ function analyze(mp, cb, np) {
     if (helper && !np) np = nativeOfMp(mp);
     if (helper && np) {
         var id = ++hId, j = { mp: mp, cbs: [cb] };
+        hMark();                        // before the job counts as open (the clock starts when the helper was free)
         hJobs[id] = j;
         hByMp[mp] = j;
-        hMark();
         outlet(10, "measure", id, hEnc(np));
         return;
     }
@@ -2217,7 +2243,7 @@ hearted.local = 1;
 function padView() {
     var out = [], i;
     for (i = 0; i < NPADS; i++)
-        out.push({ n: PADS[i].n, note: PADS[i].note, s: pads[i].f, d: pads[i].d, l: pads[i].l, o: pads[i].o, h: hearted(i) });
+        out.push({ n: PADS[i].n, note: PADS[i].note, s: pads[i].f, d: pads[i].d, l: pads[i].l, o: pads[i].o, h: hearted(i), m: pads[i].m ? 1 : 0 });
     return out;
 }
 padView.local = 1;
@@ -2499,6 +2525,8 @@ function ready_in() {
     outlet(10, "hello");                // the helper answers h_ready when it runs
     if (helper && folder.mp && !pool.length && !scanning) scanStart(0);
     adoptRack();
+    var hm = home();
+    readMutes(hm ? findRack(hm) : "");
     buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;
     try { maj = Number(v.call("get_major_version")); min = Number(v.call("get_minor_version")); } catch (e) { }
@@ -2572,7 +2600,7 @@ function amount_in(v) {
 function make() {
     var list = [], i;
     dlog("MAKE KIT pressed (kit " + "ABC".charAt(curKit) + ", " + (Number(get1("live_set", "is_playing")) === 1 ? "playing" : "stopped") + ")");
-    if (listening) { status("Still listening ... MAKE KIT works again in a moment."); return; }
+    if (listening) { status(loading ? "Still loading the pads ... MAKE KIT works again in a moment." : "Still listening ... MAKE KIT works again in a moment."); return; }
     for (i = 0; i < NPADS; i++) if (!pads[i].l) list.push(i);
     if (!list.length) { status("All pads are locked. Unlock a pad (LOCK) to change it."); show(); return; }
     if (rndMode && pads[0].np) {
@@ -2600,6 +2628,32 @@ function lock(p) {
     status(PADS[p].n + (pads[p].l ? " locked: MAKE KIT keeps it." : " unlocked."));
     show();
 }
+// MUTE: the pad's chain in the Drum Rack of the kit in use is muted (Live's own chain mute, saved with the Set and
+// per kit); MAKE KIT and RND keep it muted
+function mute(p) {
+    p = Number(p);
+    if (p < 0 || p >= NPADS) return;
+    var h = home(), rack = h ? findRack(h) : "", ch = rack ? padChain(rack, p, 0) : "";
+    if (!ch) { status(PADS[p].n + " is empty: nothing to mute."); return; }
+    var m = Number(get1(ch, "mute")) ? 0 : 1;
+    at(ch).set("mute", m);
+    pads[p].m = m;
+    status(PADS[p].n + (m ? " muted." : " plays again."));
+    show();
+}
+// the mutes of the kit in use, as they are in its Drum Rack
+function readMutes(rack) {
+    var p;
+    for (p = 0; p < NPADS; p++) pads[p].m = 0;
+    if (!rack) return;
+    var n = at(rack).getcount("chains"), c, note, byNote = {};
+    for (c = 0; c < n; c++) {
+        note = Number(get1(rack + " chains " + c, "in_note"));
+        byNote[note] = Number(get1(rack + " chains " + c, "mute")) ? 1 : 0;
+    }
+    for (p = 0; p < NPADS; p++) pads[p].m = byNote[PADS[p].note] || 0;
+}
+readMutes.local = 1;
 function heart(p) {
     p = Number(p);
     if (p < 0 || p >= NPADS || !pads[p].np) return;
@@ -2655,6 +2709,7 @@ function switchKit(i) {
             s = target[p] || {};
             pads[p].f = s.f || ""; pads[p].d = s.d || ""; pads[p].np = s.np || ""; pads[p].mp = s.mp || "";
         }
+        readMutes("");
         store();
         status("Kit " + "ABC".charAt(i) + (first ? " starts as a copy of kit " + "ABC".charAt(from) + "." : "."));
         show();
@@ -2686,6 +2741,7 @@ function switchKit(i) {
         }
         var t1 = Date.now(), n1 = apiN;
         kitChains(T, i);
+        readMutes(rack);
         var prep = mixReady && kitSig[i] !== sigNow();
         dlog("kit " + "ABC".charAt(i) + ": loaded " + done + " pads (" + (t1 - t0) + " ms, " + (n1 - n0) + " Live calls)" +
              (prep ? ", MIX READY again (was " + kitSig[i] + ", now " + sigNow() + ")" : ""));
@@ -2741,6 +2797,7 @@ function toKits(h, T, k, src) {
 }
 toKits.local = 1;
 function goback() {
+    if (loading) { status("Still loading the pads ... BACK works when they are in."); return; }
     if (!undo.length) { status("Nothing to undo."); return; }
     var step = undo.pop(), h = home(), k, e, sm;
     if (step.rack) {
@@ -2751,6 +2808,7 @@ function goback() {
             e = step.pads[k];
             pads[e.p].f = e.f; pads[e.p].d = e.d; pads[e.p].np = e.np; pads[e.p].mp = e.mp;
         }
+        readMutes("");
         status("BACK: the kit rack KISTJE made is gone again.");
     } else {
         for (k = step.pads.length - 1; k >= 0; k--) {

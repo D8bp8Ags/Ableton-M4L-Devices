@@ -1,12 +1,12 @@
 // KISTJE - display (jsui): the twelve pads of the kit, in two rows of six.
-// Per pad: its name and note, a heart (favourite), the sample on it, and two small buttons: RND and LOCK.
+// Per pad: its name and note, a heart (favourite), the sample on it, and three small buttons: RND, LOCK and MUTE.
 // Click a pad = hear it. Sends "hit <n>", "rnd <n>", "lock <n>" or "heart <n>" to kj_core.js.
 // Drawing only: everything it shows comes from kj_core.js as "json <encoded text>".
 autowatch = 0;
 inlets = 1;
 outlets = 1;
 setinletassist(0, "json <data from kj_core.js>");
-setoutletassist(0, "hit / rnd / lock <n>");
+setoutletassist(0, "hit / rnd / lock / mute / heart <n>");
 
 mgraphics.init();
 mgraphics.relative_coords = 0;
@@ -20,7 +20,7 @@ var unfresh = new Task(function () { fresh = []; mgraphics.redraw(); });
 // colours: only Live's own colours, the same set the other devices use
 var BG = [0.094, 0.094, 0.094], CELL = [0.125, 0.125, 0.125], CELLON = [0.212, 0.212, 0.212];
 var BTN = [0.30, 0.30, 0.30], TXT = [0.88, 0.88, 0.88], DIM = [0.557, 0.557, 0.557];
-var ORANGE = [0.953, 0.694, 0.4], BLUE = [0.345, 0.753, 0.816];
+var ORANGE = [0.953, 0.694, 0.4], BLUE = [0.345, 0.753, 0.816], RED = [0.86, 0.42, 0.40];
 var NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
 function dec(s) {
@@ -94,8 +94,9 @@ function cellRect(i, w, h) {
 }
 cellRect.local = 1;
 function buttons(r) {
-    var bw = (r[2] - 12) / 2, by = r[1] + r[3] - BH - 4;
-    return { rnd: [r[0] + 4, by, bw, BH], lock: [r[0] + 8 + bw, by, bw, BH], heart: [r[0] + r[2] - 42, r[1] + 2, 16, 14] };
+    var bw = (r[2] - 16) / 3, by = r[1] + r[3] - BH - 4;
+    return { rnd: [r[0] + 4, by, bw, BH], lock: [r[0] + 8 + bw, by, bw, BH], mute: [r[0] + 12 + 2 * bw, by, bw, BH],
+             heart: [r[0] + r[2] - 42, r[1] + 2, 16, 14] };
 }
 // a small heart: filled = favourite
 function paintHeart(r, on) {
@@ -129,7 +130,7 @@ function paintGuide(w, h) {
     var steps = [
         ["1", "Pick your samples in the list", "(left): your Places from Live's browser, User Library, packs, or a folder you ADD. A whole pack works best"],
         ["2", "Press MAKE KIT", "(right). A Drum Rack appears after KISTJE, a sample on each pad, and a starter beat"],
-        ["3", "Click a pad here to hear it", "RND = another sample (ANY, SIMILAR or OTHER, right). LOCK = keep it. Heart = favourite"]
+        ["3", "Click a pad here to hear it", "RND = another sample (ANY, SIMILAR or OTHER, right). LOCK = keep it. MUTE = silent. Heart = favourite"]
     ];
     var done = D.folder ? 1 : 0;
     var rh = (h - 8) / 3;
@@ -166,6 +167,9 @@ function paintPad(r, p, i) {
     if (p.s) paintHeart(b.heart, p.h);
     paintBtn(b.rnd, "RND", down === i && downPart === "rnd" ? 1 : 0, ORANGE);
     paintBtn(b.lock, "LOCK", p.l, BLUE);
+    paintBtn(b.mute, "MUTE", p.m, RED);
+    // a muted pad: its name and sample greyed out
+    if (p.m) { col(BG, 0.55); g.rectangle(x, y, w, b.rnd[1] - y - 2); g.fill(); }
     if (fresh.indexOf(i) >= 0) {
         col(ORANGE, 0.25);
         g.rectangle(x, y, w, h);
@@ -206,7 +210,8 @@ function onclick(x, y) {
         var r = cellRect(i, sz[0], sz[1]);
         if (!inside(x, y, r)) continue;
         var b = buttons(r);
-        downPart = inside(x, y, b.rnd) ? "rnd" : (inside(x, y, b.lock) ? "lock" : (inside(x, y, b.heart) && D.pads[i].s ? "heart" : "hit"));
+        downPart = inside(x, y, b.rnd) ? "rnd" : (inside(x, y, b.lock) ? "lock" : (inside(x, y, b.mute) ? "mute" :
+                   (inside(x, y, b.heart) && D.pads[i].s ? "heart" : "hit")));
         down = i;
         mgraphics.redraw();
         outlet(0, downPart, i);

@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.15.0"
+VERSION = "v1.16.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -274,7 +274,7 @@ connect(mk_act, 0, make_b, 0)
 back_b = button("BACK", [582.0, 70.0, 76.0, 17.0], "btn_back",
                 info="Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the kit rack again.")
 on_press(back_b, core, "goback")
-for n_, line_ in enumerate(["3. Click a pad to", "hear it. RND = an-", "other sample. LOCK", "= keep it. Heart =", "favourite."]):
+for n_, line_ in enumerate(["3. Click a pad to", "hear it. RND = an-", "other sample. LOCK", "= keep it. MUTE =", "silent. Heart =", "favourite."]):
     comment(line_, [582.0, 96.0 + n_ * 10.5, 78.0, 12.0], var="hint_%d" % n_, size=8.0, bold=False, color=DIM)
 
 # ------------------------------------------------------------------ right panel: the kit and how it is made
