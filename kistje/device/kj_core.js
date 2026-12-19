@@ -127,7 +127,7 @@ function store() {
     var p = [], i;
     for (i = 0; i < NPADS; i++) p.push({ f: pads[i].f, d: pads[i].d, np: pads[i].np, mp: pads[i].mp, l: pads[i].l });
     kits[curKit] = snap();
-    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit }));
+    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig }));
     lastOut = s;
     outlet(2, s);
 }
@@ -162,6 +162,7 @@ function restore(sym) {
     }
     if (st.kits) kits = [st.kits[0] || null, st.kits[1] || null, st.kits[2] || null];
     if (st.k !== undefined) curKit = Number(st.k) || 0;
+    if (st.ks && st.ks.length === 3) kitSig = [st.ks[0] || null, st.ks[1] || null, st.ks[2] || null];
     folderText();
     if (ready) buildList();
     show();
@@ -345,7 +346,9 @@ samplesReady.local = 1;
 
 // ------------------------------------------------------------------ Live API helpers
 var api = null, why = "";
+var apiN = 0;
 function at(path) {
+    apiN++;
     if (!api) api = new LiveAPI(path);
     else api.path = path;
     return api;
@@ -1284,9 +1287,10 @@ function removeBus() { applyBus(1); }
 removeBus.local = 1;
 var busTask = new Task(function () {
     // after a pad changed: only when the kit's loudness (what the KIT SOUND is set from) changed
-    var lv = kitLevel();
-    if (Math.abs(lv - busLv) < 0.05) return;
+    var t0 = Date.now(), n0 = apiN, lv = kitLevel();
+    if (Math.abs(lv - busLv) < 0.05) { dlog("kit sound: level the same (" + (Date.now() - t0) + " ms, " + (apiN - n0) + " Live calls)"); return; }
     applyBus();
+    dlog("kit sound: set for level " + Math.round(lv * 10) / 10 + " dB (" + (Date.now() - t0) + " ms, " + (apiN - n0) + " Live calls)");
 });
 var busLv = -999;
 var amountTask = new Task(function () { applyBus(); });
@@ -2611,7 +2615,7 @@ function kit(i) {
         return;
     }
     later(function () {
-        var T = topRack(h), p, s, ch, sm, done = 0;
+        var T = topRack(h), p, s, ch, sm, done = 0, t0 = Date.now(), n0 = apiN, why2 = [];
         if (!T) return;
         if (!T.kits) T = toKits(h, T, from, src);  // a Drum Rack from before v1.13: made into KISTJE KITS once
         if (!T) return;
@@ -2621,16 +2625,27 @@ function kit(i) {
             s = target[p] || {};
             pads[p].f = s.f || ""; pads[p].d = s.d || ""; pads[p].np = s.np || ""; pads[p].mp = s.mp || "";
         }
-        // load only what the kit's Drum Rack does not have yet (a kit used for the first time)
+        // load only what the kit's Drum Rack does not have yet (a kit used for the first time); the pads' chains are
+        // read once
+        var nc = at(rack).getcount("chains"), byNote = {}, c;
+        for (c = 0; c < nc; c++) byNote[Number(get1(rack + " chains " + c, "in_note"))] = rack + " chains " + c;
         for (p = 0; p < NPADS; p++) {
             s = target[p];
             if (!s || !s.np) continue;
-            ch = padChain(rack, p, 0); sm = ch ? padSimpler(ch, 0) : null;
-            if (sm && sm.p && samplePath(sm.p) === s.np) continue;
+            ch = byNote[PADS[p].note] || ""; sm = ch ? padSimpler(ch, 0) : null;
+            var has = sm && sm.p ? samplePath(sm.p) : "";
+            if (has && samePath(has, s.np)) continue;
+            why2.push(PADS[p].n + ": rack has \"" + has + "\", kit wants \"" + s.np + "\"");
             if (putOn(rack, p, s, null)) done++;
         }
+        var t1 = Date.now(), n1 = apiN;
         kitChains(T, i);
-        if (mixReady && kitSig[i] !== sigNow()) prepareAll();
+        var prep = mixReady && kitSig[i] !== sigNow();
+        dlog("kit " + "ABC".charAt(i) + ": loaded " + done + " pads (" + (t1 - t0) + " ms, " + (n1 - n0) + " Live calls)" +
+             (prep ? ", MIX READY again (was " + kitSig[i] + ", now " + sigNow() + ")" : ""));
+        for (p = 0; p < why2.length; p++) dlog("  " + why2[p]);
+        if (prep) prepareAll();
+        dlog("  total " + (Date.now() - t0) + " ms, " + (apiN - n0) + " Live calls");
         busTask.cancel();
         busTask.schedule(300);
         store();
@@ -2638,6 +2653,36 @@ function kit(i) {
         show();
     }, "Kit " + "ABC".charAt(i));
 }
+// the same sample: the same path, or the same file name. Live copies the samples of a saved Set into the project
+// (Samples/Imported or Samples/Collected), and then the Simpler plays the copy, which is the same sound.
+function samePath(a, b) {
+    if (a === b) return 1;
+    var name = function (x) { return String(x).replace(/\\/g, "/").split("/").pop().toLowerCase(); };
+    return a && b && name(a) === name(b) ? 1 : 0;
+}
+samePath.local = 1;
+// a short log next to the device (kistje_debug.txt, the last 300 lines): what a kit switch did and how long it took
+var dlines = [], dTask = new Task(function () { dflush(); });
+function dlog(m) {
+    var d = new Date(), z = function (x) { return (x < 10 ? "0" : "") + x; };
+    dlines.push(z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()) + " " + m);
+    if (dlines.length > 300) dlines = dlines.slice(dlines.length - 300);
+    dTask.cancel();
+    dTask.schedule(1000);
+}
+dlog.local = 1;
+function dflush() {
+    var dd = deviceDir(), f, i;
+    if (!dd) return;
+    try {
+        f = new File(dd + "/kistje_debug.txt", "write", "TEXT");
+        if (!f.isopen) return;
+        f.eof = 0;
+        for (i = 0; i < dlines.length; i++) f.writeline(dlines[i]);
+        f.close();
+    } catch (e) { }
+}
+dflush.local = 1;
 // a Drum Rack from before v1.13 becomes KISTJE KITS: a new kit rack right after it, the kit that was playing loaded
 // into its chain, the old Drum Rack removed
 function toKits(h, T, k, src) {

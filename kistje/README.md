@@ -95,6 +95,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.14.2**: switching kits A / B / C no longer loads the samples again after the Set was saved. Live plays copies of the samples from the project folder then (Samples/Imported), and KISTJE now sees those as the same samples. The pads' places in the rack are read once per switch, and what a kit was last made MIX READY with is saved with the Set, so after opening a Set the first switch is quick too. A short log of what each switch did is kept in kistje_debug.txt next to the device.
 - **v1.14.1**: a long folder name is shortened to two lines, so it no longer runs over the number of samples.
 - **v1.14.0**: a helper does the heavy work in its own process next to Live: listening to samples (several at once, on more than one processor core), looking through a sample folder and mixing the WAV. Live and the device stay smooth while it works, and a new folder is listened to much faster. It gives exactly the same numbers as before. When the helper cannot read a file, or does not run, KISTJE does it itself; it also no longer waits between samples when it does.
 - **v1.13.0**: kits A, B and C are ready to play at the same time: each has its own Drum Rack inside one Instrument Rack, KISTJE KITS, and switching only turns the kit's chain on and the others off. No samples are loaded when you switch, so it is instant. MIX READY is only set again on a kit when the genre, the sound mode, the tempo or the key changed since. BACK works per kit.
