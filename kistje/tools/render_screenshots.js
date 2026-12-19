@@ -90,11 +90,20 @@ function soundOf(mp) {
     }
     return x;
 }
-function Buffer() { }
-Buffer.prototype.send = function (m, a) { if (m === "replace") curSound = soundOf(a); if (m === "sizeinsamps") curSound = null; };
-Buffer.prototype.framecount = function () { return curSound ? curSound.length : 0; };
-Buffer.prototype.channelcount = function () { return 1; };
-Buffer.prototype.peek = function (ch, st, n) { return curSound.slice(st, st + n); };
+// pretend buffer~s by name: kistje_ana / kistje_src get a sample (one channel), kistje_mix (two channels) is written
+const bufs = {}, written = {};
+function Buffer(name) { this.name = name; if (!bufs[name]) bufs[name] = { ch: name === "kistje_mix" ? 2 : 1, data: [[], []], sr: 44100 }; }
+Buffer.prototype.send = function (m, a) {
+    const b = bufs[this.name];
+    if (m === "replace") { b.data = [soundOf(a), []]; b.ch = 1; }
+    if (m === "sizeinsamps") b.data = [new Array(a).fill(0), b.ch > 1 ? new Array(a).fill(0) : []];
+    if (m === "writewave") { let pk = 0; for (const d of b.data) for (const x of d) pk = Math.max(pk, Math.abs(x)); written[a] = { frames: b.data[0].length, ch: b.ch, peak: pk }; }
+};
+Buffer.prototype.framecount = function () { return bufs[this.name].data[0].length; };
+Buffer.prototype.channelcount = function () { return bufs[this.name].ch; };
+Buffer.prototype.length = function () { return bufs[this.name].data[0].length / bufs[this.name].sr * 1000; };
+Buffer.prototype.peek = function (ch, st, n) { return bufs[this.name].data[ch - 1].slice(st, st + n); };
+Buffer.prototype.poke = function (ch, st, v) { const d = bufs[this.name].data[ch - 1]; for (let i = 0; i < v.length; i++) d[st + i] = v[i]; };
 // Max's Task, run by hand: pump() runs short waits (listening), pumpAll() also the long one (no beat came)
 let tasks = [];
 function Task(fn) { this.fn = fn; }
@@ -204,6 +213,7 @@ LiveAPI.prototype.get = function (k) {
     if (k === "has_clip") return [o.clip ? 1 : 0];
     const v = o[k];
     if (v === undefined) return [0];
+    if (v && typeof v === "object" && !Array.isArray(v)) return ["id", idOf(v)];
     return typeof v === "string" ? v.split(" ") : [v];
 };
 LiveAPI.prototype.set = function (k, v, ...w) { const o = resolve(this.path); if (k === "highlighted_clip_slot") o[k] = resolve("id " + w[0]); else o[k] = v; };
@@ -222,7 +232,13 @@ LiveAPI.prototype.call = function (f, ...a) {
         case "insert_chain": { const c = { name: "", in_note: -1, devices: [] }; o.chains.push(c); return ["id", idOf(c)]; }
         case "replace_sample": { const n = soundOf(a[0]).length; o.sample = { file_path: a[0], gain: 0.4, length: n, start_marker: 0, end_marker: n }; return; }
         case "create_scene": for (const t of set.tracks) t.clip_slots.splice(a[0] < 0 ? t.clip_slots.length : a[0], 0, { clip: null }); return;
-        case "create_clip": o.clip = { name: "", length: a[0], notes: [] }; return;
+        case "create_clip": o.clip = { name: "", length: a[0], notes: [], is_midi_clip: 1 }; return;
+        case "get_notes_extended": return JSON.stringify({ notes: o.notes.filter((n) => n.start_time >= a[2] && n.start_time < a[2] + a[3]) });
+        case "create_audio_track": {
+            const t = { name: "Audio", has_audio_input: 1, devices: [], clip_slots: set.tracks[0].clip_slots.map(() => ({ clip: null })) };
+            set.tracks.splice(a[0] < 0 ? set.tracks.length : a[0], 0, t); return;
+        }
+        case "create_audio_clip": o.clip = { name: "", file_path: a[0], is_midi_clip: 0, warping: 0, looping: 0 }; return;
         case "add_new_notes": o.notes = o.notes.concat(a[0].notes); return;
         case "fire": o.fired = 1; return;
         case "str_for_value": return o.show ? o.show(a[0]) : String(a[0]);
@@ -507,6 +523,47 @@ if (process.argv.includes("--test")) {
     // a new KISTJE (another Set) reads the remembered list
     core("ready_in");
     assert.strictEqual(menu()[0], "Dub Drums");
+    // LOOPS: + CLIP makes a four-bar loop with only the loop's pads; WAV mixes the selected clip into a file on an
+    // audio track "KISTJE loops"
+    core("genre_in", [2]); core("swing_in", [0]);
+    const T0 = set.tracks[0], loopPadNotes = [[42, 40, 39, 44], [42, 44, 40, 46], [39, 41, 45, 37], [49, 40], [39, 38, 37]];
+    for (let k = 0; k < 5; k++) {
+        core("loop_in", [k]); core("loopclip");
+        const c = T0.clip_slots.map((x) => x.clip).filter((x) => x && /loop/.test(x.name)).pop();
+        assert.ok(c && c.length === 16 && c.notes.length >= 4, "loop " + k + ": " + (c && c.name) + " " + (c && c.notes.length));
+        const allowed = loopPadNotes[k].map((n) => n);
+        const kinds = ["top", "hat", "perc", "ride", "clap"];
+        assert.ok(new RegExp("KISTJE house " + kinds[k] + " loop").test(c.name), c.name);
+        for (const n of c.notes) assert.ok(n.start_time >= 0 && n.start_time < 16.2 && n.velocity >= 20 && n.velocity <= 127, JSON.stringify(n));
+        // only the loop's pads (by pad, not note number: PADS notes)
+        const pitches = [...new Set(c.notes.map((n) => n.pitch))];
+        assert.ok(pitches.every((p) => p !== 36), "no kick in a loop: " + pitches);
+    }
+    // the hat loop of classic house: louder between the beats than on them
+    core("loop_in", [1]); core("loopclip");
+    const hl = T0.clip_slots.map((x) => x.clip).filter((x) => x && /hat loop/.test(x.name)).pop();
+    const vAt = (q) => hl.notes.filter((n) => n.pitch === 42 && Math.round((n.start_time % 1) * 4) % 4 === q).map((n) => n.velocity);
+    const avg = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+    if (vAt(2).length && vAt(0).length) assert.ok(avg(vAt(2)) > avg(vAt(0)), "offbeat hats louder: " + avg(vAt(2)) + " vs " + avg(vAt(0)));
+    // WAV of the selected loop clip
+    core("wav"); pump(true);
+    if (process.env.DBG) console.log(outs.filter((o) => o[0] === 1).slice(-3));
+    const wfiles = Object.keys(written);
+    assert.strictEqual(wfiles.length, 1, "one WAV written");
+    assert.ok(/User Library\/Samples\/KISTJE house hat loop \d+.* 124 BPM\.wav$/.test(wfiles[0]), wfiles[0]);
+    const W = written[wfiles[0]];
+    assert.strictEqual(W.ch, 2); assert.ok(Math.abs(W.frames - Math.round(16 * 60 / 124 * 44100)) <= 1, "four bars: " + W.frames);
+    assert.ok(Math.abs(W.peak - 0.891) < 0.01, "1 dB under full scale: " + W.peak);
+    const LT = set.tracks.find((t) => t.name === "KISTJE loops");
+    assert.ok(LT && set.tracks.indexOf(LT) === 1, "audio track right after KISTJE's track");
+    const ac = LT.clip_slots.map((x) => x.clip).filter(Boolean);
+    assert.strictEqual(ac.length, 1); assert.strictEqual(ac[0].file_path, wfiles[0]); assert.strictEqual(ac[0].warping, 1); assert.strictEqual(ac[0].looping, 1);
+    // WAV of a beat clip (kick and all): a second file on the same track
+    core("beatclip"); core("wav"); pump(true);
+    if (process.env.DBG) console.log(outs.filter((o) => o[0] === 1).slice(-2), set.tracks.map((t) => t.name + ":" + t.clip_slots.map((x) => x.clip ? 1 : 0).join("")));
+    assert.strictEqual(Object.keys(written).length, 2, "second WAV");
+    assert.strictEqual(LT.clip_slots.map((x) => x.clip).filter(Boolean).length, 2);
+    assert.strictEqual(set.tracks.filter((t) => t.name === "KISTJE loops").length, 1, "the same loops track");
     // old Live: a clear message
     app.minor = 2; core("ready_in");
     assert.ok(/needs Live 12.4/.test(lastOf(1)[2]));

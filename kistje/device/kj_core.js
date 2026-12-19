@@ -1387,6 +1387,368 @@ function makeBeat(quiet) {
 }
 makeBeat.local = 1;
 
+// ------------------------------------------------------------------ LOOPS: a top, hat, percussion, ride or clap loop
+// The patterns come from measuring thousands of drum loops of professional projects, per genre and kind of loop: how
+// often each 16th of the bar has a hit, how loud it is (dB under the loudest hit) and how late it comes (ms). Genres
+// without loops of their own (hip hop, trap, drum & bass, lo-fi) use all genres together.
+// + CLIP makes a MIDI clip with only the loop's pads. WAV mixes the selected clip of this track (or a new loop) into a
+// WAV file itself and puts it on an audio track "KISTJE loops".
+var LOOPKINDS = ["TOP", "HATS", "PERC", "RIDE", "CLAPS"];
+var LOOPNAMES = ["top loop", "hat loop", "perc loop", "ride loop", "clap loop"];
+var loopKind = 0, loopN = 0;
+//            per genre (as GENRES), per measured kind [top, hat, perc, ride, clap]: [hit % per 16th, dB per 16th, ms late per 16th]
+var LOOPDATA = [
+    [[[65,66,93,61,96,56,93,63,80,70,92,61,95,57,93,59],[-12,-14,-3,-9,-2,-13,-2,-10,-12,-13,-3,-10,-2,-13,-3,-10],[0,2,0,2,0,2,0,3,0,2,0,2,0,3,0,3]],
+     [[72,70,93,66,88,70,92,65,90,71,92,66,88,71,92,65],[-9,-12,-2,-8,-8,-11,-1,-9,-9,-11,-2,-8,-8,-11,-1,-8],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,2]],
+     [[56,49,64,63,65,50,70,57,63,54,66,60,64,50,71,51],[-6,-9,-4,-4,-6,-9,-4,-6,-7,-8,-4,-4,-6,-10,-4,-7],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1]],
+     [[71,37,75,44,80,37,79,40,81,39,75,42,79,38,76,40],[-5,-9,-1,-6,-5,-9,-1,-6,-5,-9,-1,-5,-5,-9,-1,-6],[0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1]],
+     [[13,9,12,16,87,10,15,16,15,15,14,16,86,9,16,13],[-2,-7,-6,-3,0,-7,-3,-6,-3,-6,-4,-4,0,-6,-3,-5],[0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1]]],   // any (all genres)
+    [[[68,69,93,57,91,63,92,54,77,70,91,60,92,62,91,54],[-10,-12,-2,-8,-2,-12,-2,-9,-11,-11,-2,-9,-2,-12,-2,-10],[0,0,0,1,0,1,0,0,0,1,0,1,0,1,0,0]],
+     [[67,79,95,71,94,85,93,68,90,83,94,71,93,83,91,68],[-8,-9,-1,-8,-7,-10,-1,-7,-8,-10,-1,-8,-8,-10,-1,-7],[0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1]],
+     [[69,63,69,69,69,59,73,65,70,66,74,60,68,63,73,58],[-4,-5,-3,-4,-4,-6,-2,-4,-5,-8,-4,-5,-4,-6,-3,-6],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],
+     [[68,25,82,32,77,25,83,27,76,27,83,28,78,25,82,31],[-5,-8,-1,-4,-5,-7,-1,-4,-5,-8,-1,-4,-5,-6,-1,-4],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],
+     [[24,18,22,23,91,21,23,24,23,22,23,21,86,20,22,22],[-1,-4,-3,-4,0,-4,-3,-4,-2,-3,-2,-4,0,-4,-2,-4],[0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0]]],   // techno
+    [[[64,52,99,51,100,38,100,59,76,57,99,50,99,45,99,50],[-12,-14,-3,-14,-1,-15,-3,-9,-11,-11,-3,-11,-1,-15,-3,-9],[0,15,1,15,0,15,1,16,1,7,1,14,0,15,1,16]],
+     [[70,54,97,41,86,54,96,60,85,58,95,41,83,53,96,58],[-11,-15,-1,-13,-10,-15,-1,-10,-10,-14,-1,-12,-10,-14,-1,-11],[0,13,0,11,0,10,0,14,0,12,0,10,0,10,0,16]],
+     [[56,44,68,76,75,42,86,68,64,56,65,68,64,42,86,60],[-7,-13,-4,-4,-6,-12,-3,-6,-7,-6,-4,-4,-7,-14,-2,-7],[0,10,0,10,0,10,0,11,0,10,0,12,0,9,0,12]],
+     [[71,37,75,44,80,37,79,40,81,39,75,42,79,38,76,40],[-5,-9,-1,-6,-5,-9,-1,-6,-5,-9,-1,-5,-5,-9,-1,-6],[0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1]],
+     [[4,3,12,19,100,9,2,15,11,21,13,16,100,2,15,7],[-5,-7,-7,-8,0,-2,-20,-8,-10,-5,-7,-6,0,-20,-7,-7],[-2,22,2,23,0,23,0,23,1,20,1,23,0,0,1,19]]],   // house
+    [[[65,66,93,61,96,56,93,63,80,70,92,61,95,57,93,59],[-12,-14,-3,-9,-2,-13,-2,-10,-12,-13,-3,-10,-2,-13,-3,-10],[0,2,0,2,0,2,0,3,0,2,0,2,0,3,0,3]],
+     [[72,70,93,66,88,70,92,65,90,71,92,66,88,71,92,65],[-9,-12,-2,-8,-8,-11,-1,-9,-9,-11,-2,-8,-8,-11,-1,-8],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,2]],
+     [[56,49,64,63,65,50,70,57,63,54,66,60,64,50,71,51],[-6,-9,-4,-4,-6,-9,-4,-6,-7,-8,-4,-4,-6,-10,-4,-7],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1]],
+     [[71,37,75,44,80,37,79,40,81,39,75,42,79,38,76,40],[-5,-9,-1,-6,-5,-9,-1,-6,-5,-9,-1,-5,-5,-9,-1,-6],[0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1]],
+     [[13,9,12,16,87,10,15,16,15,15,14,16,86,9,16,13],[-2,-7,-6,-3,0,-7,-3,-6,-3,-6,-4,-4,0,-6,-3,-5],[0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1]]],   // hip hop (all genres)
+    [[[65,66,93,61,96,56,93,63,80,70,92,61,95,57,93,59],[-12,-14,-3,-9,-2,-13,-2,-10,-12,-13,-3,-10,-2,-13,-3,-10],[0,2,0,2,0,2,0,3,0,2,0,2,0,3,0,3]],
+     [[72,70,93,66,88,70,92,65,90,71,92,66,88,71,92,65],[-9,-12,-2,-8,-8,-11,-1,-9,-9,-11,-2,-8,-8,-11,-1,-8],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,2]],
+     [[56,49,64,63,65,50,70,57,63,54,66,60,64,50,71,51],[-6,-9,-4,-4,-6,-9,-4,-6,-7,-8,-4,-4,-6,-10,-4,-7],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1]],
+     [[71,37,75,44,80,37,79,40,81,39,75,42,79,38,76,40],[-5,-9,-1,-6,-5,-9,-1,-6,-5,-9,-1,-5,-5,-9,-1,-6],[0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1]],
+     [[13,9,12,16,87,10,15,16,15,15,14,16,86,9,16,13],[-2,-7,-6,-3,0,-7,-3,-6,-3,-6,-4,-4,0,-6,-3,-5],[0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1]]],   // trap (all genres)
+    [[[62,62,100,75,100,50,100,83,92,67,100,83,100,50,100,83],[-14,-14,-1,-7,-3,-13,-2,-8,-14,-13,-2,-9,-4,-18,-2,-10],[-1,-1,-1,5,0,1,-1,-1,0,1,-1,-1,0,6,-1,0]],
+     [[79,83,96,85,82,88,92,79,92,79,96,83,81,91,92,72],[-18,-14,-1,-5,-17,-14,-1,-10,-17,-13,0,-5,-19,-14,-1,-10],[0,0,-2,3,0,0,-2,2,0,0,-3,2,0,0,-2,3]],
+     [[39,57,59,80,76,65,75,64,55,57,60,65,78,56,66,55],[-18,-9,-8,-5,-10,-10,-6,-9,-16,-9,-2,-7,-12,-11,-3,-11],[0,0,1,0,0,1,2,2,0,2,0,0,0,-1,0,1]],
+     [[71,37,75,44,80,37,79,40,81,39,75,42,79,38,76,40],[-5,-9,-1,-6,-5,-9,-1,-6,-5,-9,-1,-5,-5,-9,-1,-6],[0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1]],
+     [[10,17,10,17,96,9,17,15,9,13,16,7,92,14,9,17],[-20,-4,-14,-1,0,-8,-4,-8,-13,-21,0,-20,0,-15,0,-9],[0,1,0,2,0,11,1,1,0,2,0,0,0,1,1,6]]],   // dub techno
+    [[[65,66,93,61,96,56,93,63,80,70,92,61,95,57,93,59],[-12,-14,-3,-9,-2,-13,-2,-10,-12,-13,-3,-10,-2,-13,-3,-10],[0,2,0,2,0,2,0,3,0,2,0,2,0,3,0,3]],
+     [[72,70,93,66,88,70,92,65,90,71,92,66,88,71,92,65],[-9,-12,-2,-8,-8,-11,-1,-9,-9,-11,-2,-8,-8,-11,-1,-8],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,2]],
+     [[56,49,64,63,65,50,70,57,63,54,66,60,64,50,71,51],[-6,-9,-4,-4,-6,-9,-4,-6,-7,-8,-4,-4,-6,-10,-4,-7],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1]],
+     [[71,37,75,44,80,37,79,40,81,39,75,42,79,38,76,40],[-5,-9,-1,-6,-5,-9,-1,-6,-5,-9,-1,-5,-5,-9,-1,-6],[0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1]],
+     [[13,9,12,16,87,10,15,16,15,15,14,16,86,9,16,13],[-2,-7,-6,-3,0,-7,-3,-6,-3,-6,-4,-4,0,-6,-3,-5],[0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1]]],   // drum & bass (all genres)
+    [[[65,66,93,61,96,56,93,63,80,70,92,61,95,57,93,59],[-12,-14,-3,-9,-2,-13,-2,-10,-12,-13,-3,-10,-2,-13,-3,-10],[0,2,0,2,0,2,0,3,0,2,0,2,0,3,0,3]],
+     [[72,70,93,66,88,70,92,65,90,71,92,66,88,71,92,65],[-9,-12,-2,-8,-8,-11,-1,-9,-9,-11,-2,-8,-8,-11,-1,-8],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,2]],
+     [[56,49,64,63,65,50,70,57,63,54,66,60,64,50,71,51],[-6,-9,-4,-4,-6,-9,-4,-6,-7,-8,-4,-4,-6,-10,-4,-7],[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1]],
+     [[71,37,75,44,80,37,79,40,81,39,75,42,79,38,76,40],[-5,-9,-1,-6,-5,-9,-1,-6,-5,-9,-1,-5,-5,-9,-1,-6],[0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1]],
+     [[13,9,12,16,87,10,15,16,15,15,14,16,86,9,16,13],[-2,-7,-6,-3,0,-7,-3,-6,-3,-6,-4,-4,0,-6,-3,-5],[0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1]]],   // lo-fi (all genres)
+    [[[59,58,96,39,99,39,98,48,72,68,98,38,97,44,98,40],[-16,-16,-2,-11,-2,-16,-2,-9,-16,-14,-2,-11,-2,-15,-2,-11],[0,6,0,9,0,5,1,11,0,9,0,6,0,6,1,8]],
+     [[73,60,97,56,83,53,97,52,92,64,97,48,84,55,97,55],[-9,-15,-1,-9,-10,-14,-2,-9,-10,-14,-2,-8,-9,-14,-1,-9],[0,13,0,10,0,12,0,10,0,8,0,10,0,10,0,10]],
+     [[50,42,65,62,72,38,70,62,61,54,67,62,61,43,69,57],[-9,-9,-3,-6,-7,-12,-7,-5,-12,-7,-3,-3,-6,-10,-7,-8],[0,10,1,9,0,7,0,6,0,8,1,8,0,6,1,9]],
+     [[73,27,82,41,82,26,80,42,86,31,78,44,84,27,81,40],[-6,-13,-1,-8,-4,-10,-1,-8,-6,-13,-1,-8,-5,-11,-1,-9],[0,10,0,4,0,8,0,5,0,3,0,3,0,11,0,7]],
+     [[7,6,8,9,96,7,10,18,7,14,7,13,93,9,12,12],[-8,-7,-8,-7,0,-9,-9,-5,-7,-6,-5,-7,0,-6,-6,-3],[0,7,0,14,0,7,0,12,0,17,0,13,0,6,0,5]]],   // tech house
+    [[[67,77,96,70,99,60,96,68,85,75,97,66,98,61,95,63],[-15,-14,-3,-13,-1,-13,-4,-13,-15,-15,-3,-13,-1,-13,-4,-13],[0,2,1,2,0,2,1,2,0,2,1,3,0,3,1,2]],
+     [[72,80,91,72,93,81,90,70,90,78,92,70,92,83,89,68],[-8,-9,-2,-7,-8,-8,-2,-8,-8,-9,-2,-7,-8,-8,-2,-8],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],
+     [[52,46,56,59,62,49,57,52,59,50,59,48,52,47,53,41],[-5,-8,-3,-6,-7,-2,-6,-4,-6,-12,-6,-5,-8,-9,-6,-7],[0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1]],
+     [[78,39,68,45,81,36,74,35,84,43,66,45,73,40,75,36],[-4,-9,0,-6,-5,-9,0,-6,-2,-9,-1,-4,-6,-9,-1,-6],[0,0,0,2,0,2,0,2,0,0,0,0,0,1,0,1]],
+     [[15,12,14,16,83,12,17,14,16,15,16,17,82,13,16,15],[-2,-7,-4,-2,0,-8,-4,-6,-2,-7,-5,-3,0,-6,-4,-8],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]],   // melodic techno
+    [[[69,76,94,72,96,67,94,72,83,78,93,71,96,71,96,71],[-14,-16,-2,-12,-2,-16,-2,-11,-14,-16,-2,-12,-2,-15,-3,-12],[1,3,0,2,0,2,0,2,1,2,0,1,0,3,0,2]],
+     [[73,78,93,75,89,80,90,77,91,80,90,74,87,77,91,76],[-9,-11,-2,-8,-7,-9,-2,-8,-9,-10,-2,-7,-9,-10,-2,-8],[0,0,0,1,0,0,0,1,0,0,-1,1,0,0,-1,1]],
+     [[55,45,65,59,64,50,64,50,61,46,66,64,64,53,75,51],[-8,-8,-6,-4,-5,-8,-4,-6,-6,-8,-6,-6,-5,-12,-4,-9],[0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,0]],
+     [[71,42,65,52,80,49,73,45,82,45,67,47,83,44,68,43],[-3,-8,-2,-5,-6,-8,-1,-5,-3,-8,-2,-4,-4,-7,-2,-5],[0,-1,0,0,0,-1,0,0,0,-1,0,0,0,0,0,0]],
+     [[13,9,10,19,91,7,14,13,11,15,14,20,90,7,15,11],[-6,-8,-12,-8,0,-19,-8,-8,-2,-7,-12,-6,0,-16,-5,-4],[1,0,0,6,0,0,0,2,0,0,0,4,0,0,0,0]]],   // melodic house
+    [[[70,79,100,76,98,64,100,89,98,81,100,79,98,63,100,82],[-10,-9,-4,-5,-1,-15,-5,-8,-14,-10,-4,-11,-1,-10,-4,-8],[0,3,-1,5,0,1,-2,8,1,2,-2,4,0,19,-2,5]],
+     [[63,87,93,80,80,82,89,90,96,79,89,86,82,87,90,86],[-12,-11,-2,-9,-8,-12,-2,-8,-11,-8,-2,-8,-12,-10,-2,-11],[0,0,0,1,0,0,0,0,0,0,0,2,0,1,1,0]],
+     [[47,60,65,65,65,49,74,72,60,60,70,60,86,58,74,60],[-2,-8,-2,-2,-3,-11,-2,-6,-4,-6,-2,-4,-7,-6,-3,-6],[1,2,0,0,0,-2,-1,2,0,0,1,2,0,0,0,3]],
+     [[71,37,75,44,80,37,79,40,81,39,75,42,79,38,76,40],[-5,-9,-1,-6,-5,-9,-1,-6,-5,-9,-1,-5,-5,-9,-1,-6],[0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1]],
+     [[13,9,12,16,87,10,15,16,15,15,14,16,86,9,16,13],[-2,-7,-6,-3,0,-7,-3,-6,-3,-6,-4,-4,0,-6,-3,-5],[0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1]]],   // deep house
+    [[[75,72,98,90,97,74,96,84,88,77,95,89,99,74,96,80],[-8,-14,-4,-6,-7,-11,-2,-10,-9,-12,-4,-7,-6,-11,-2,-10],[0,1,0,1,0,2,0,2,0,2,0,1,0,2,0,2]],
+     [[76,78,91,81,86,77,92,74,91,76,90,83,84,78,92,75],[-6,-12,-2,-8,-6,-12,-2,-10,-7,-13,-2,-9,-6,-13,-2,-9],[0,1,0,1,0,2,0,2,0,2,0,1,0,2,0,2]],
+     [[62,44,54,65,54,50,71,43,62,51,54,55,65,38,68,43],[-4,-10,-6,-4,-6,-10,-2,-6,-5,-14,-3,-4,-4,-8,-3,-7],[0,0,-1,0,0,0,0,0,0,0,-1,0,0,0,0,0]],
+     [[67,34,73,39,73,33,78,43,76,34,72,41,82,39,71,39],[-7,-11,-2,-10,-6,-10,-2,-8,-7,-11,-1,-10,-6,-11,-2,-7],[0,2,0,5,0,6,0,3,0,1,0,4,0,4,0,4]],
+     [[29,8,13,38,55,8,41,17,17,14,17,30,65,7,38,8],[-2,-14,-6,0,0,-18,-1,-6,-2,-8,-3,-2,0,-17,-1,-2],[0,-1,0,0,0,-1,0,0,0,0,0,0,0,0,0,1]]],   // afro house
+    [[[61,91,98,43,95,66,92,54,74,89,96,51,93,65,91,51],[-13,-13,-2,-10,-1,-12,-2,-8,-14,-13,-3,-10,-1,-12,-2,-10],[1,1,1,0,0,1,1,3,2,0,0,1,0,0,1,2]],
+     [[66,85,96,57,92,87,99,52,94,81,96,61,94,87,99,52],[-8,-8,-1,-6,-7,-8,-1,-5,-8,-8,-1,-6,-7,-8,-1,-6],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],
+     [[67,40,67,54,68,40,79,72,53,70,84,60,68,44,82,39],[-1,-2,-7,-2,-4,-17,-3,-6,-4,-3,-2,-2,-2,-6,-3,-2],[1,4,-1,2,0,0,0,2,0,0,-2,1,0,3,0,0]],
+     [[71,37,75,44,80,37,79,40,81,39,75,42,79,38,76,40],[-5,-9,-1,-6,-5,-9,-1,-6,-5,-9,-1,-5,-5,-9,-1,-6],[0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1]],
+     [[14,0,16,0,100,0,0,2,16,0,2,12,94,0,12,12],[-20,-20,-27,-20,-2,-20,-20,-20,-10,-20,-20,-20,-2,-20,-20,-20],[0,0,-1,0,0,0,0,0,-1,0,0,0,0,0,0,0]]],   // trance
+    [[[72,55,87,67,97,46,89,62,83,58,90,61,95,49,90,63],[-9,-12,-2,-7,-3,-11,-2,-7,-11,-12,-2,-7,-4,-12,-2,-7],[0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0]],
+     [[74,43,94,49,91,44,96,49,99,45,96,46,94,51,96,51],[-7,-10,-1,-9,-5,-10,-1,-10,-6,-9,-2,-9,-6,-11,-1,-10],[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1]],
+     [[33,21,47,17,36,26,29,36,32,20,51,26,47,32,51,26],[-2,-15,-1,-3,-6,-10,-1,-2,-6,-9,-1,-3,-4,-4,-2,-1],[0,0,0,0,0,1,2,0,0,1,0,0,0,1,0,2]],
+     [[70,60,85,63,85,62,90,56,83,60,81,56,81,58,88,57],[-4,-10,-1,-6,-7,-15,-1,-8,-5,-10,-1,-4,-8,-14,-1,-5],[0,2,0,4,0,5,0,7,0,2,1,2,0,3,0,4]],
+     [[0,0,0,4,85,0,4,8,0,5,4,0,99,1,9,6],[-20,-20,-20,-20,0,-20,-20,-4,-20,-20,-20,-20,0,-20,-2,-20],[0,0,0,0,0,0,0,7,0,0,0,0,0,0,2,0]]],   // indie dance
+    [[[58,65,81,68,97,55,79,76,76,78,74,66,90,59,74,69],[-10,-17,-6,-14,-1,-16,-6,-11,-12,-13,-4,-10,-2,-16,-4,-13],[0,9,0,12,0,12,1,12,0,8,0,6,0,12,0,13]],
+     [[64,63,97,63,86,61,90,68,91,62,92,61,83,64,94,62],[-11,-16,-1,-10,-14,-14,-1,-12,-10,-16,-1,-11,-14,-16,-1,-11],[0,4,0,4,0,2,0,3,0,2,0,4,0,1,0,4]],
+     [[51,53,66,60,54,49,78,61,58,59,72,63,53,61,63,52],[-11,-8,-3,-2,-9,-11,-3,-3,-12,-8,-2,-5,-8,-6,-7,-7],[0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0]],
+     [[75,55,83,72,99,57,90,71,87,53,90,64,98,63,78,70],[-1,-9,-5,-10,-3,-10,-2,-8,-4,-6,-4,-9,-2,-11,-1,-7],[0,2,0,0,0,0,0,0,0,1,0,1,0,0,0,0]],
+     [[2,0,1,2,94,2,7,16,4,24,8,5,89,0,8,14],[-20,-20,-20,-20,0,-20,-1,-4,-20,-4,-1,-10,0,-20,-3,-5],[0,0,0,0,0,0,0,4,0,1,0,1,0,0,0,0]]]   // breaks
+];
+// the pads of each loop: pad, measured kind (0 top, 1 hat, 2 perc, 3 ride, 4 clap), how busy (x the hit chance),
+// how often the lane plays at all, off = only between the beats
+var LOOPLANES = [
+    [{ p: 4, k: 1, d: 1, use: 1 }, { p: 8, k: 0, d: 0.8, use: 0.8 }, { p: 5, k: 2, d: 0.5, use: 0.6 }, { p: 10, k: 0, d: 0.6, use: 0.5 }],
+    [{ p: 4, k: 1, d: 1, use: 1 }, { p: 10, k: 1, d: 0.7, use: 0.6 }, { p: 8, k: 0, d: 0.9, use: 0.7 }, { p: 6, k: 1, d: 0.6, use: 0.5, off: 1 }],
+    [{ p: 5, k: 2, d: 1, use: 1 }, { p: 9, k: 2, d: 0.8, use: 0.8 }, { p: 11, k: 2, d: 0.35, use: 0.4 }, { p: 1, k: 2, d: 0.3, use: 0.4 }],
+    [{ p: 7, k: 3, d: 1, use: 1 }, { p: 8, k: 1, d: 0.6, use: 0.6 }],
+    [{ p: 3, k: 4, d: 1, use: 1 }, { p: 2, k: 4, d: 0.5, use: 0.6 }, { p: 1, k: 4, d: 0.3, use: 0.4 }]];
+function loop_in(v) { loopKind = Math.max(0, Math.min(LOOPKINDS.length - 1, Number(v) || 0)); }
+// the notes of a new four-bar loop: [{p, t (beats), db}]; one bar is drawn from the measured chances, bars 2 and 3
+// repeat it, bar 4 changes a little
+function loopNotes() {
+    var D = LOOPDATA[genre] || LOOPDATA[0], r = Math.random, out = [], L = LOOPLANES[loopKind], i, s, b;
+    var B = BEATS[genre], bpm = tempo();
+    var swung = swingMode === 2 ? 1 : swingMode === 1 ? 0 : (r() < Math.max(B.swp, 0.5) ? 1 : 0);
+    for (i = 0; i < L.length; i++) {
+        var ln = L[i], M = D[ln.k], u = 0.3 + 0.5 * r(), bar = [], n = 0;
+        if (!pads[ln.p].np || (i > 0 && r() > ln.use)) continue;
+        for (s = 0; s < 16; s++) {
+            var P = M[0][s] / 100 * ln.d;
+            bar[s] = (!ln.off || s % 4 === 2) && P + (r() - 0.5) * 0.3 > u ? 1 : 0;
+            n += bar[s];
+        }
+        if (n < 2) for (s = 2; s < 16; s += 4) bar[s] = M[0][s] >= 50 ? 1 : bar[s];      // at least the offbeats it has
+        for (b = 0; b < 4; b++) for (s = 0; s < 16; s++) {
+            var on = bar[s];
+            if (b === 3 && on && r() < 0.15) on = 0;
+            if (b === 3 && !on && r() < 0.2 * M[0][s] / 100) on = 1;
+            if (!on) continue;
+            // late: the measured lateness (SWING Auto), the genre's swing (On) or none (Off)
+            var ms = swingMode === 1 ? 0 : M[2][s];
+            if (swingMode === 2 || (swingMode === 0 && swung)) ms = Math.max(ms, s % 2 ? (B.sw - 0.5) * 0.5 * 60000 / bpm : 0);
+            if (swingMode === 0 && !swung) ms = Math.min(ms, 3);
+            var t = b * 4 + s / 4 + Math.max(-0.06, Math.min(0.12, ms * bpm / 60000));
+            out.push({ p: ln.p, t: t, db: Math.max(-30, Math.min(0, M[1][s] + (r() - 0.5) * 2)) });
+        }
+    }
+    return { notes: out, swung: swung };
+}
+loopNotes.local = 1;
+function velOf(db) { return Math.max(20, Math.min(127, Math.round(118 + 3.2 * db))); }
+velOf.local = 1;
+function dbOf(v) { return Math.max(-30, Math.min(3, (v - 118) / 3.2)); }
+dbOf.local = 1;
+// put notes [{p, t, db}] into the next empty clip slot of KISTJE's track; returns {slot, name} or null
+function loopClip(L, quiet) {
+    var h = home(), s, n, slot = "", i, notes = [];
+    if (!h || !L.notes.length) { if (!quiet) status("Make a kit first (MAKE KIT): the loop needs samples on " + loopPads() + "."); return null; }
+    n = at(h.t).getcount("clip_slots");
+    for (s = 0; s < n; s++) if (Number(get1(h.t + " clip_slots " + s, "has_clip")) !== 1) { slot = h.t + " clip_slots " + s; break; }
+    if (!slot) { at("live_set").call("create_scene", -1); slot = h.t + " clip_slots " + n; }
+    for (i = 0; i < L.notes.length; i++) notes.push({ pitch: PADS[L.notes[i].p].note, start_time: L.notes[i].t, duration: 0.2, velocity: velOf(L.notes[i].db) });
+    at(slot).call("create_clip", 16);
+    var name = "KISTJE " + (genre ? GENRES[genre].toLowerCase() + " " : "") + LOOPNAMES[loopKind] + " " + (++loopN) + (L.swung ? " swing" : "");
+    at(slot + " clip").set("name", name);
+    at(slot + " clip").call("add_new_notes", { notes: notes });
+    at(slot).call("fire");
+    try { new LiveAPI("live_set view").set("highlighted_clip_slot", "id", Number(at(slot).id)); } catch (e) { }
+    return { slot: slot, name: name };
+}
+loopClip.local = 1;
+function loopPads() {
+    var L = LOOPLANES[loopKind], out = [];
+    for (var i = 0; i < L.length; i++) out.push(PADS[L[i].p].n);
+    return out.join(", ");
+}
+loopPads.local = 1;
+// + CLIP
+function loopclip() {
+    var c = loopClip(loopNotes(), 0);
+    if (c) status("New " + LOOPNAMES[loopKind] + ": \"" + c.name + "\". Only " + loopPads() + " play. WAV turns it into audio.");
+}
+
+// ------------------------------------------------------------------ WAV: KISTJE mixes a clip into an audio file
+// Each sample is read the way the pad plays it (MIX READY: its gain, low cut, tail and fade; the kick tuned to the key),
+// placed at its notes with the note's loudness, the open hat stopped by the closed hat, the tails of the last notes
+// wrapped to the start (so the loop runs on without a gap), the whole made 1 dB under full scale. The KIT SOUND devices
+// after the Drum Rack are not in it. Saved in User Library > Samples (or next to KISTJE), then put on an audio track.
+var wavJob = null, srcBuf = null, mixBuf = null;
+var wavTask = new Task(function () { wavPoll(); });
+function wav() {
+    if (wavJob) { status("WAV: still busy with the last one ..."); return; }
+    // the sample rate the file gets: the one of KISTJE's mix buffer (Live's audio rate)
+    try {
+        if (!mixBuf) mixBuf = new Buffer("kistje_mix");
+        mixBuf.send("sizeinsamps", 44100);
+        var bms = Number(mixBuf.length());
+        WAVSR = bms > 0 ? Math.round(44100 / (bms / 1000)) : 44100;
+    } catch (e) { WAVSR = 44100; }
+    var h = home(), sel = selectedClip(h), notes = [], len = 16, name, i;
+    if (sel) {
+        len = Math.max(1, Math.min(64, sel.len));
+        for (i = 0; i < sel.notes.length; i++) {
+            var p = padOfNote(sel.notes[i].pitch);
+            if (p >= 0 && pads[p].mp && sel.notes[i].start_time < len) notes.push({ p: p, t: sel.notes[i].start_time, db: dbOf(sel.notes[i].velocity) });
+        }
+        name = sel.name;
+    } else {
+        var L = loopNotes(), c = loopClip(L, 0);
+        if (!c) return;
+        notes = L.notes;
+        name = c.name;
+    }
+    if (!notes.length) { status("WAV: the selected clip plays none of KISTJE's pads."); return; }
+    var need = [];
+    for (i = 0; i < notes.length; i++) if (need.indexOf(notes[i].p) < 0) need.push(notes[i].p);
+    wavJob = { notes: notes, len: len, name: name, need: need, i: -1, snd: {}, bpm: tempo() };
+    status("WAV: mixing \"" + name + "\" ...");
+    wavNext();
+}
+// the clip selected in Session View when it is on KISTJE's track and holds notes: {name, len, notes}
+function selectedClip(h) {
+    if (!h) return null;
+    try {
+        var r = new LiveAPI("live_set view").get("highlighted_clip_slot"), id = r && r.length > 1 ? Number(r[1]) : 0;
+        if (!id) return null;
+        var sl = new LiveAPI("id " + id), path = String(sl.unquotedpath || sl.path || "").replace(/"/g, "");
+        if (path.indexOf(h.t + " clip_slots ") !== 0) return null;
+        if (Number(get1(path, "has_clip")) !== 1 || Number(get1(path + " clip", "is_midi_clip")) !== 1) return null;
+        var c = new LiveAPI(path + " clip"), len = Number(c.get("length")) || 16, raw = c.call("get_notes_extended", 0, 128, 0, len);
+        var d = JSON.parse(String(raw));
+        return { name: nameOf(path + " clip") || "clip", len: len, notes: d.notes || [] };
+    } catch (e) { return null; }
+}
+selectedClip.local = 1;
+function padOfNote(n) { for (var p = 0; p < NPADS; p++) if (PADS[p].note === Number(n)) return p; return -1; }
+padOfNote.local = 1;
+// load the next sample of the job into kistje_src; when all are read: mix
+function wavNext() {
+    var J = wavJob;
+    J.i++;
+    if (J.i >= J.need.length) { wavMix(); return; }
+    try {
+        if (!srcBuf) srcBuf = new Buffer("kistje_src");
+        srcBuf.send("sizeinsamps", 0);
+        srcBuf.send("replace", pads[J.need[J.i]].mp);
+    } catch (e) { }
+    J.t0 = Date.now();
+    wavTask.cancel();
+    wavTask.schedule(10);
+}
+wavNext.local = 1;
+function wavPoll() {
+    var J = wavJob, n = 0;
+    if (!J) return;
+    try { n = Number(srcBuf.framecount()); } catch (e) { n = 0; }
+    if (n <= 0 && Date.now() - J.t0 < 3000) { wavTask.schedule(20); return; }
+    if (n > 0) J.snd[J.need[J.i]] = readPad(J.need[J.i], n, J.bpm);
+    wavNext();
+}
+wavPoll.local = 1;
+var WAVSR = 44100;
+// the sound of pad p as it plays (from the samples in kistje_src): {L, R} at WAVSR
+function readPad(p, n, bpm) {
+    var ms = 0, sr = WAVSR, ch = 1, i;
+    try { ms = Number(srcBuf.length()); ch = Number(srcBuf.channelcount()); } catch (e) { }
+    if (ms > 0) sr = n / (ms / 1000);
+    var f = measure(srcBuf, n, sr), G = GEN[genre];
+    var gain = mixReady ? Math.max(-24, Math.min(24, TARGET + LEVEL[p] - f.loud)) : 0, st = 0;
+    if (p === 0 && mixReady && f.f0 > 0) {
+        st = ((keyRoot() - Math.round(69 + 12 * Math.log(f.f0 / 440) / Math.LN2)) % 12 + 12) % 12;
+        if (st > 6) st -= 12;
+    }
+    var rate = sr / WAVSR * Math.pow(2, st / 12);
+    var tailS = mixReady ? G.tail[p] * 60 / bpm : 4, lenS = Math.min(n / sr / Math.pow(2, st / 12), 4);
+    var cut = mixReady && lenS * 1000 > tailS * 1000 * 1.15, outLen = Math.floor((cut ? tailS : lenS) * WAVSR);
+    var a = buf2(1, n), b = ch > 1 ? buf2(2, n) : a, L = [], R = [], g = Math.pow(10, gain / 20);
+    for (i = 0; i < outLen; i++) {
+        var x = i * rate, k = Math.floor(x), fr = x - k;
+        if (k + 1 >= n) break;
+        L.push((a[k] + (a[k + 1] - a[k]) * fr) * g);
+        R.push((b[k] + (b[k + 1] - b[k]) * fr) * g);
+    }
+    // the fade at the end of a cut tail (as Simpler's Fade Out: the last 35 %)
+    if (cut) { var fl = Math.floor(L.length * 0.35); for (i = 0; i < fl; i++) { var w = i / fl; L[L.length - 1 - i] *= w; R[R.length - 1 - i] *= w; } }
+    // the low cut: two 12 dB high pass filters = 24 dB, as Simpler's filter
+    var hz = LOWCUT[genre] ? LOWCUT[genre][p] : HIPASS[p] * G.hp;
+    if (mixReady && hz > 0) { highpass(L, hz); highpass(L, hz); highpass(R, hz); highpass(R, hz); }
+    return { L: L, R: R };
+}
+readPad.local = 1;
+function buf2(c, n) { var out = [], k, s; for (k = 0; k < n; k += 65536) { s = srcBuf.peek(c, k, Math.min(65536, n - k)); out = out.concat(s.length !== undefined ? Array.prototype.slice.call(s) : [s]); } return out; }
+buf2.local = 1;
+function highpass(x, hz) {
+    var w = 2 * Math.PI * Math.min(hz, WAVSR * 0.45) / WAVSR, cs = Math.cos(w), al = Math.sin(w) / (2 * 0.7071);
+    var b0 = (1 + cs) / 2, b1 = -(1 + cs), b2 = (1 + cs) / 2, a0 = 1 + al, a1 = -2 * cs, a2 = 1 - al;
+    var x1 = 0, x2 = 0, y1 = 0, y2 = 0, i, y;
+    for (i = 0; i < x.length; i++) {
+        y = (b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+        x2 = x1; x1 = x[i]; y2 = y1; y1 = y; x[i] = y;
+    }
+}
+highpass.local = 1;
+function wavMix() {
+    var J = wavJob, N = Math.round(J.len * 60 / J.bpm * WAVSR), L = [], R = [], i, k, e;
+    for (i = 0; i < N; i++) { L.push(0); R.push(0); }
+    var ns = J.notes.slice().sort(function (a, b) { return a.t - b.t; });
+    for (i = 0; i < ns.length; i++) {
+        var nt = ns[i], snd = J.snd[nt.p];
+        if (!snd) continue;
+        var start = Math.round(nt.t * 60 / J.bpm * WAVSR), end = snd.L.length, g = Math.pow(10, nt.db / 20);
+        // the open hat stops when the closed hat (or the next open hat) plays
+        if (nt.p === 6 || nt.p === 4) for (k = i + 1; k < ns.length; k++) if ((ns[k].p === 4 || ns[k].p === 6) && ns[k].t > nt.t) { end = Math.min(end, Math.round((ns[k].t - nt.t) * 60 / J.bpm * WAVSR)); break; }
+        for (e = 0; e < end; e++) {
+            var w = end - e < 88 && end < snd.L.length ? (end - e) / 88 : 1, at2 = (start + e) % N;
+            L[at2] += snd.L[e] * g * w; R[at2] += snd.R[e] * g * w;
+        }
+    }
+    var pk = 0;
+    for (i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+    var norm = pk > 0 ? Math.pow(10, -1 / 20) / pk : 1;
+    for (i = 0; i < N; i++) { L[i] *= norm; R[i] *= norm; }
+    try {
+        if (!mixBuf) mixBuf = new Buffer("kistje_mix");
+        mixBuf.send("sizeinsamps", N);
+        for (k = 0; k < N; k += 16384) {
+            mixBuf.poke(1, k, L.slice(k, Math.min(N, k + 16384)));
+            mixBuf.poke(2, k, R.slice(k, Math.min(N, k + 16384)));
+        }
+        var file = wavPath(J.name);
+        mixBuf.send("writewave", file.mp);
+        wavJob = null;
+        var where = putWav(file.np, J.name);
+        status("WAV: \"" + file.name + "\" is saved in " + file.where + (where ? " and is on the track \"" + where + "\"." : ". Drag it onto an audio track."));
+    } catch (e2) {
+        wavJob = null;
+        status("WAV: could not write the file (" + e2 + ").");
+    }
+}
+wavMix.local = 1;
+// where the WAV goes: User Library > Samples when it is there, else next to KISTJE
+var nativeWant = null;
+function wavPath(name) {
+    var dd = deviceDir(), k = dd.indexOf("/User Library"), dir = dd, where = "the KISTJE folder";
+    if (k > 0) {
+        var ulib = dd.substr(0, k + "/User Library".length);
+        if (subfolders(ulib).indexOf("Samples") >= 0) { dir = ulib + "/Samples"; where = "User Library > Samples"; }
+    }
+    var fn = clean_label(name).replace(/[\/\\:*?"<>|]/g, " ") + " " + Math.round(tempo()) + " BPM.wav", mp = dir + "/" + fn, np = "";
+    nativeWant = function (p) { np = p; };
+    outlet(4, mp);
+    nativeWant = null;
+    return { mp: mp, np: np || mp, name: fn, where: where };
+}
+wavPath.local = 1;
+// the WAV on the audio track "KISTJE loops" (made right after KISTJE's track when it is not there), next empty slot
+function putWav(np, name) {
+    try {
+        var h = home(), n = at("live_set").getcount("tracks"), t = "", i, s;
+        for (i = 0; i < n; i++) if (nameOf("live_set tracks " + i) === "KISTJE loops" && Number(get1("live_set tracks " + i, "has_audio_input")) === 1) { t = "live_set tracks " + i; break; }
+        if (!t) {
+            var ti = h ? Number(/tracks (\d+)/.exec(h.t)[1]) + 1 : -1;
+            at("live_set").call("create_audio_track", ti);
+            t = "live_set tracks " + (ti < 0 ? at("live_set").getcount("tracks") - 1 : ti);
+            at(t).set("name", "KISTJE loops");
+        }
+        var m = at(t).getcount("clip_slots"), slot = "";
+        for (s = 0; s < m; s++) if (Number(get1(t + " clip_slots " + s, "has_clip")) !== 1) { slot = t + " clip_slots " + s; break; }
+        if (!slot) { at("live_set").call("create_scene", -1); slot = t + " clip_slots " + m; }
+        at(slot).call("create_audio_clip", np);
+        if (Number(get1(slot, "has_clip")) === 1) {
+            at(slot + " clip").set("name", name);
+            at(slot + " clip").set("warping", 1);
+            at(slot + " clip").set("looping", 1);
+        }
+        return "KISTJE loops";
+    } catch (e) { return ""; }
+}
+putWav.local = 1;
+
 // ------------------------------------------------------------------ favourites (hearts), for every Set
 var hearts = [];                    // {p, f, d, np, mp}
 function heartFile() { var d = deviceDir(); return d ? d + "/kistje_hearts.txt" : ""; }
@@ -1659,6 +2021,7 @@ function setFolder(a) {
 setFolder.local = 1;
 function nativeroot() {
     var a = arrayfromargs(arguments).join(" ");
+    if (nativeWant) { nativeWant(String(a).replace(/^"|"$/g, "")); return; }
     folder.np = String(a).replace(/^"|"$/g, "").replace(/[\/\\]+$/, "");
 }
 

@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.8.2"
+VERSION = "v1.9.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -369,8 +369,22 @@ comment("SWING", [868.0, 72.0, 72.0, 12.0], var="swing_head", size=8.5, color=DI
 menu("swing", "Swing", ["Auto", "Off", "On"], [868.0, 85.0, 72.0, 15.0], 0,
      "Swing in the starter beat (+ BEAT). Auto: as often as the genre usually swings (house and tech house often, "
      "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
-for k_, t_ in enumerate(["The genre sets the samples,", "tails, low end, glue", "and the beat."]):
-    comment(t_, [820.0, 124.0 + 12.0 * k_, 122.0, 12.0], var="style_hint%d" % k_, size=8.0, bold=False, color=DIM)
+# LOOPS: a top / hat / perc / ride / clap loop as a clip, and any clip of this track as a WAV
+comment("LOOP", [820.0, 125.0, 30.0, 12.0], var="loop_head", size=8.5, color=DIM)
+menu("loopkind", "Loop", ["Top", "Hats", "Perc", "Ride", "Claps"], [852.0, 123.0, 88.0, 15.0], 0,
+     "The kind of loop + CLIP makes, with the groove, swing and loud and soft hits measured in thousands of real drum "
+     "loops of the genre. Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, shaker. "
+     "Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim.", "loop_in")
+clip_b = button("+ CLIP", [820.0, 143.0, 58.0, 17.0], "btn_loopclip",
+                info="Makes a new four-bar loop of the kind chosen in LOOP, in the next empty clip slot on this track, "
+                     "and plays it. Only the loop's pads play.")
+on_press(clip_b, core, "loopclip")
+wav_b = button("WAV", [882.0, 143.0, 58.0, 17.0], "btn_wav",
+               info="Turns the selected clip of this track (a loop, a beat or your own) into a WAV file: KISTJE mixes the "
+                    "pads itself, the way they play with MIX READY. The file goes to User Library > Samples and onto an "
+                    "audio track \"KISTJE loops\". With no clip of this track selected it makes a new loop first. "
+                    "The KIT SOUND devices are not in the file.")
+on_press(wav_b, core, "wav")
 
 # where the beat is: a light tick on every beat, so changes while Live plays land on the next beat; the core turns it
 # on only while a change waits for the beat
@@ -381,6 +395,9 @@ connect(bmet, 0, bmsg, 0)
 connect(bmsg, 0, core, 0)
 # KISTJE listens to samples in this buffer (SIMILAR / OTHER / MIX READY)
 obj("buffer~ kistje_ana", 1, 2, ["float", "bang"])
+# WAV: a sample is read into kistje_src, the loop is mixed into kistje_mix (stereo) and written as a file
+obj("buffer~ kistje_src", 1, 2, ["float", "bang"])
+obj("buffer~ kistje_mix 1000 2", 1, 2, ["float", "bang"])
 
 # the right-hand columns sit right of the (wider) pads
 for bx in boxes:
@@ -392,7 +409,7 @@ for bx in boxes:
 params = {}
 for i, (ln, sn, _) in paramdict.items():
     params[i] = [ln, sn, 0]
-params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Beat"]}, "1": {"index": 1, "name": "Style", "parameters": ["Genre", "Kit Sound", "Amount", "Swing"]}}
+params["parameterbanks"] = {"0": {"index": 0, "name": "", "parameters": ["Btn Make Kit", "Btn Back", "Kit", "Rnd Gives", "Samples From", "Sound", "Pick", "Btn + Beat"]}, "1": {"index": 1, "name": "Style", "parameters": ["Genre", "Kit Sound", "Amount", "Swing", "Loop"]}}
 params["inherited_shortname"] = 1
 
 WIDTH = 948.0 + PADX
