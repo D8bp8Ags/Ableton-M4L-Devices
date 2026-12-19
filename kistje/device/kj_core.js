@@ -9,7 +9,7 @@
 //   RND GIVES      ANY = a random sample that fits; SIMILAR = one that sounds close to the one on the pad;
 //                  OTHER = one that sounds clearly different (KISTJE listens to the samples to know)
 //   SAMPLES FROM   FOLDER = the folder picked in the list; HEARTS = only your favourites, from all folders
-//   SOUND          MIX READY = kick and snare loudest and the rest balanced below them, the kick tuned to the key of
+//   SOUND          MIX READY = the kick loudest and the rest balanced below it as in the projects, the kick tuned to the key of
 //                  the Set, low end cut and tails cut to the genre, the open hat stops when the closed hat plays;
 //                  AS IS = the samples as they are
 //   GENRE          what the kit is for (Techno, House, Hip hop ...): which samples fit (KISTJE listens), how long
@@ -667,10 +667,12 @@ keyRoot.local = 1;
 var GENRES = ["ANY", "TECHNO", "HOUSE", "HIP HOP", "TRAP", "DUB TECHNO", "DRUM & BASS", "LO-FI",
               "TECH HOUSE", "MELODIC TECHNO", "MELODIC HOUSE", "DEEP HOUSE", "AFRO HOUSE", "TRANCE", "INDIE DANCE", "BREAKS"];
 //            pads:      KICK  RIM  SNARE CLAP CLHAT PERC OPHAT CYM   SHAKER PERC2 TOPHAT TOM
-var LEVEL =             [0,    -7,  -2,   -3,  -9,   -7,  -9,   -11,  -12,   -8,   -12,   -6];   // dB below the kick
+// dB below the kick: the middle value in the projects (sample loudness + Simpler volume + track volume, each drum
+// against the kick of the same project)
+var LEVEL =             [0,    -15, -12,  -12.5, -17, -16,  -14,  -15,  -20,   -14.5, -18,   -8];
 // low cut in Hz for the genres without project data (x GEN.hp)
 var HIPASS =            [30,   420, 200,  330, 2500, 500, 900,  1500, 1500,  500,  2500,  100];
-var ZCR =               [0,    3000, 6000, 7000, 14000, 2500, 12000, 10000, 12000, 3000, 14000, 1500];  // how bright each pad usually is
+var ZCR =               [0,    3500, 7400, 5500, 16800, 1900, 17000, 16000, 14000, 3000, 16800, 1500];  // how bright each pad usually is (measured in the projects' samples)
 // low cut in Hz per genre and pad: the middle value of the EQ Eight low cuts in the projects (where a genre had too
 // few tracks of a kind: the value of all projects together; TOP HAT = CL HAT). The kick keeps 30 Hz: in the projects the kick is often
 // cut higher because a separate sub or bass carries the low end, and a kit's kick needs its own. null = no data.
@@ -693,23 +695,23 @@ var LOWCUT = [
 var GEN = [
     // ks = KIT SOUND it suggests, tail = beats each pad may ring (from the sample lengths in the projects, at the
     // genre's tempo; percussion at most 1 beat, the afro clap at most 1.2), hp = low cut x (genres without LOWCUT),
-    // kf0 / klen = the kick it likes (pitch in Hz, length in s), br = brighter (>1) or darker (<1) than usual
+    // kf0 / klen = the kick it likes (pitch in Hz, length in s; measured in the kicks the projects use), br = brighter (>1) or darker (<1) than usual
     { ks: 1, tail: [0.8, 0.56, 0.8, 0.77, 0.52, 0.77, 0.79, 2.07, 0.63, 1, 0.52, 0.98],     hp: 1.0, kf0: 0,  klen: 0,    br: 1.0 },  // any
-    { ks: 2, tail: [1.05, 0.62, 1.09, 0.71, 0.83, 1.0, 0.71, 1.85, 0.7, 0.22, 0.83, 1],    hp: 1.0, kf0: 50, klen: 0.45, br: 1.1 },  // techno
-    { ks: 1, tail: [0.77, 0.57, 0.74, 0.99, 0.47, 0.87, 0.78, 1.81, 0.64, 1, 0.47, 0.99],   hp: 1.0, kf0: 55, klen: 0.35, br: 1.0 },  // house
+    { ks: 2, tail: [1.05, 0.62, 1.09, 0.71, 0.83, 1.0, 0.71, 1.85, 0.7, 0.22, 0.83, 1],    hp: 1.0, kf0: 47, klen: 0.46, br: 1.0 },  // techno
+    { ks: 1, tail: [0.77, 0.57, 0.74, 0.99, 0.47, 0.87, 0.78, 1.81, 0.64, 1, 0.47, 0.99],   hp: 1.0, kf0: 50, klen: 0.37, br: 0.95 },  // house
     { ks: 3, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 4, 0.5, 0.75, 0.25, 1],                  hp: 0.5, kf0: 58, klen: 0.5,  br: 0.75 }, // hip hop
     { ks: 2, tail: [2, 0.5, 0.75, 0.75, 0.25, 0.5, 0.75, 3, 0.5, 0.5, 0.25, 1],          hp: 0.6, kf0: 45, klen: 1.2,  br: 1.2 },  // trap
-    { ks: 3, tail: [0.61, 0.55, 0.77, 0.75, 0.42, 0.63, 0.77, 2.01, 0.62, 0.98, 0.42, 0.96],   hp: 1.0, kf0: 48, klen: 0.5,  br: 0.7 },  // dub techno
+    { ks: 3, tail: [0.61, 0.55, 0.77, 0.75, 0.42, 0.63, 0.77, 2.01, 0.62, 0.98, 0.42, 0.96],   hp: 1.0, kf0: 46, klen: 0.31, br: 0.95 },  // dub techno
     { ks: 2, tail: [0.5, 0.25, 0.75, 0.5, 0.25, 0.5, 0.5, 3, 0.25, 0.5, 0.25, 0.5],         hp: 0.8, kf0: 60, klen: 0.3,  br: 1.2 },  // drum & bass
     { ks: 3, tail: [1, 0.5, 1, 1, 0.25, 0.75, 1, 3, 0.5, 0.75, 0.25, 1],                  hp: 0.4, kf0: 55, klen: 0.4,  br: 0.6 },  // lo-fi
-    { ks: 2, tail: [0.78, 0.57, 0.92, 0.96, 0.59, 0.72, 0.8, 2.52, 0.26, 1, 0.59, 1],    hp: 1.0, kf0: 52, klen: 0.35, br: 1.0 },  // tech house
-    { ks: 2, tail: [0.77, 0.52, 0.74, 0.65, 0.47, 0.52, 0.68, 1.32, 0.37, 1, 0.47, 0.99],   hp: 1.0, kf0: 48, klen: 0.45, br: 0.95 }, // melodic techno
-    { ks: 1, tail: [0.72, 0.51, 0.86, 0.71, 0.5, 0.76, 0.61, 2.93, 0.65, 0.99, 0.5, 0.74],    hp: 1.0, kf0: 52, klen: 0.35, br: 0.95 }, // melodic house
-    { ks: 3, tail: [0.8, 0.56, 0.8, 0.55, 0.5, 0.7, 0.79, 2.07, 0.58, 1, 0.5, 0.98],       hp: 1.0, kf0: 55, klen: 0.35, br: 0.85 }, // deep house
-    { ks: 1, tail: [0.98, 0.88, 0.52, 1.2, 0.97, 1.0, 1.56, 2.94, 1, 0.74, 0.97, 0.99],     hp: 1.0, kf0: 55, klen: 0.35, br: 0.95 }, // afro house
-    { ks: 2, tail: [0.95, 0.62, 0.94, 1.0, 0.51, 0.77, 0.98, 2.21, 0.7, 1, 0.51, 0.82],    hp: 1.0, kf0: 50, klen: 0.4,  br: 1.1 },  // trance
-    { ks: 3, tail: [0.76, 0.57, 0.97, 0.66, 0.52, 0.44, 0.92, 1.57, 1, 1, 0.52, 1],   hp: 1.0, kf0: 55, klen: 0.3,  br: 0.9 },  // indie dance
-    { ks: 2, tail: [0.87, 0.57, 1.05, 0.79, 0.59, 0.8, 0.8, 2.1, 0.64, 1, 0.59, 1],      hp: 0.9, kf0: 58, klen: 0.3,  br: 1.0 }   // breaks
+    { ks: 2, tail: [0.78, 0.57, 0.92, 0.96, 0.59, 0.72, 0.8, 2.52, 0.26, 1, 0.59, 1],    hp: 1.0, kf0: 51, klen: 0.44, br: 0.9 },  // tech house
+    { ks: 2, tail: [0.77, 0.52, 0.74, 0.65, 0.47, 0.52, 0.68, 1.32, 0.37, 1, 0.47, 0.99],   hp: 1.0, kf0: 46, klen: 0.37, br: 1.0 }, // melodic techno
+    { ks: 1, tail: [0.72, 0.51, 0.86, 0.71, 0.5, 0.76, 0.61, 2.93, 0.65, 0.99, 0.5, 0.74],    hp: 1.0, kf0: 44, klen: 0.33, br: 1.0 }, // melodic house
+    { ks: 3, tail: [0.8, 0.56, 0.8, 0.55, 0.5, 0.7, 0.79, 2.07, 0.58, 1, 0.5, 0.98],       hp: 1.0, kf0: 49, klen: 0.36, br: 1.1 }, // deep house
+    { ks: 1, tail: [0.98, 0.88, 0.52, 1.2, 0.97, 1.0, 1.56, 2.94, 1, 0.74, 0.97, 0.99],     hp: 1.0, kf0: 46, klen: 0.43, br: 1.0 }, // afro house
+    { ks: 2, tail: [0.95, 0.62, 0.94, 1.0, 0.51, 0.77, 0.98, 2.21, 0.7, 1, 0.51, 0.82],    hp: 1.0, kf0: 51, klen: 0.25, br: 1.0 },  // trance
+    { ks: 3, tail: [0.76, 0.57, 0.97, 0.66, 0.52, 0.44, 0.92, 1.57, 1, 1, 0.52, 1],   hp: 1.0, kf0: 47, klen: 0.36, br: 1.1 },  // indie dance
+    { ks: 2, tail: [0.87, 0.57, 1.05, 0.79, 0.59, 0.8, 0.8, 2.1, 0.64, 1, 0.59, 1],      hp: 0.9, kf0: 46.5, klen: 0.42, br: 0.9 }   // breaks
 ];
 // the glue compressor on the drums per genre, as the projects have it on their drum group: threshold (dB), attack
 // (ms), release (s), makeup (dB); always 4:1 there. null = no data (the KIT SOUND's own settings).
@@ -1663,7 +1665,7 @@ function sound(v) {
     mixReady = Number(v) ? 1 : 0;
     if (ready && was !== mixReady) {
         prepareAll();
-        status(mixReady ? "MIX READY: kick and snare loudest, the rest balanced below; kick tuned to the key; low end cut and tails cut to the genre; open hat stops when the closed hat plays."
+        status(mixReady ? "MIX READY: kick loudest, the rest balanced below it; kick tuned to the key; low end cut and tails cut to the genre; open hat stops when the closed hat plays."
                         : "AS IS: the samples as they are.");
     }
 }
