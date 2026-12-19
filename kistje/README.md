@@ -129,6 +129,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.21.1**: the chosen tab of NOW | BEAT and OPEN HAT has dark text on orange, so it is easy to read.
 - **v1.21.0**: OPEN HAT CUT | RING in the CLIP section. CUT (normal) keeps the closed hat on the open hat, so the open hat is heard now and then; RING leaves it out there, so the open hat rings every time.
 - **v1.20.4**: the WAV now cuts the open hat off where a closed hat plays at the same moment, as Live does (before, the WAV let it ring).
 - **v1.20.3**: cleaner code: KISTJE no longer converts Sets or racks made by old versions (a plain Drum Rack from before KISTJE KITS, loose KIT SOUND devices, the very first save format). Put KISTJE on an empty MIDI track. The button parameters are named after their buttons.

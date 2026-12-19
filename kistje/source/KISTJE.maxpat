@@ -354,7 +354,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.21.0",
+     "text": "v1.21.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -1601,13 +1601,8 @@
       0.86,
       1.0
      ],
-     "colorselectedtext": [
-      0.07,
-      0.07,
-      0.07,
-      1.0
-     ],
-     "contrastactivetab": 0,
+     "colorselectedtext": 0,
+     "contrastactivetab": 1,
      "annotation": "When a change happens (MAKE KIT, RND, a kit switch). NOW: right away. BEAT: while Live plays, on the next beat, so the groove keeps going.",
      "annotation_name": "When",
      "id": "obj-57"
@@ -2793,13 +2788,8 @@
       0.86,
       1.0
      ],
-     "colorselectedtext": [
-      0.07,
-      0.07,
-      0.07,
-      1.0
-     ],
-     "contrastactivetab": 0,
+     "colorselectedtext": 0,
+     "contrastactivetab": 1,
      "annotation": "The open hat in new beats and loops. CUT: a closed hat often plays at the same moment and cuts it off (they stop each other, as a real hi-hat), so you hear it now and then. RING: no closed hat where the open hat plays, so it rings every time until the next closed hat.",
      "annotation_name": "Open Hat",
      "id": "obj-94"
