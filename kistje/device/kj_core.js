@@ -16,11 +16,11 @@
 //                  each pad rings (in beats, from the tempo), the low end cut per pad, the starter beat and its swing
 //   KIT SOUND      a finish on the whole kit, right after the Drum Rack: CLEAN, PUNCHY, DUSTY or WIDE (AMOUNT = how much)
 //   KIT A / B / C  three kits, each its own Drum Rack in the Instrument Rack KISTJE KITS; switching turns the kit on
-//   CLIP           what + MIDI and + WAV make: a starter beat or a loop (top, hats, perc, ride, claps)
-//   FROM           BEAT: a loop comes out of the beat clip you clicked (the line below shows which; it stays selected),
-//                  NEW: always a new clip with the genre's groove
-//   + MIDI         that as a MIDI clip in the next empty clip slot (Beat: always a new starter beat)
-//   + WAV          that as audio, on an audio track per genre (Beat + FROM BEAT: the clip you clicked as it is)
+//   FROM           where it comes from: BEAT = out of the beat clip you clicked (the line below shows which; it stays
+//                  selected), NEW = made new with the genre's groove
+//   CLIP           which part: Beat (the whole beat) or a loop (top, hats, perc, ride, claps)
+//   + MIDI         that as a MIDI clip in the next empty clip slot (grey with FROM BEAT and Beat: that beat exists)
+//   + WAV          that as audio, on an audio track per genre
 //   BACK           undoes the last change of samples (the first MAKE KIT: the Drum Rack it made goes again)
 // While Live plays, every change of samples waits for the next beat, so the groove keeps going.
 //
@@ -32,7 +32,7 @@
 // process next to Live (Node for Max), several samples at once. Without it KISTJE does it all itself, as before.
 autowatch = 0;
 inlets = 1;
-outlets = 14;
+outlets = 15;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
@@ -1855,12 +1855,15 @@ function loop_in(v) { loopKind = Math.max(0, Math.min(LOOPKINDS.length - 1, Numb
 // the CLIP menu: 0 = a starter beat, 1 ... 5 = a loop (top, hats, perc, ride, claps)
 var clipKind = 0;
 var CLIPWORDS = ["beat", "top", "hats", "perc", "ride", "claps"];
-function clipkind_in(v) { clipKind = Math.max(0, Math.min(LOOPKINDS.length, Number(v) || 0)); if (clipKind) loopKind = clipKind - 1; srcShow(); }
+function clipkind_in(v) { clipKind = Math.max(0, Math.min(LOOPKINDS.length, Number(v) || 0)); if (clipKind) loopKind = clipKind - 1; srcShow(); midiActive(); }
+// FROM says where it comes from, CLIP which part. + MIDI is grey with FROM BEAT and Beat: that beat is already there
+function midiActive() { outlet(14, "active", clipFrom || clipKind ? 1 : 0); }
+midiActive.local = 1;
 // FROM: 0 = BEAT (out of the clip you clicked), 1 = NEW (always a new clip with the genre's groove). Kept with the Set
 // (not a Live parameter, so older Sets keep their data)
 var clipFrom = 0, srcLast = "";
 var srcTask = new Task(function () { srcShow(); });
-function clipfrom(v) { clipFrom = Number(v) ? 1 : 0; if (ready) store(); srcShow(); }
+function clipfrom(v) { clipFrom = Number(v) ? 1 : 0; if (ready) store(); srcShow(); midiActive(); }
 // the line under FROM: which clip + MIDI and + WAV work from. It follows the clip you click: Live cannot report the
 // selected clip slot itself, so KISTJE listens to what changes with it (the clip shown below, the selected scene and
 // track); nothing is polled
@@ -1966,12 +1969,12 @@ function kindNotes(sel) {
     return { beat: beat, keep: keep };
 }
 kindNotes.local = 1;
-// + MIDI: Beat = a new starter beat. A loop kind, FROM BEAT: the beat clip you clicked (one with the kick in it) with
-// only the loop's pads, same notes; the beat stays selected, so the next kind can come out of it too. FROM NEW: a new
-// loop with the genre's groove.
+// + MIDI. FROM NEW: a new starter beat (Beat) or a new loop with the genre's groove. FROM BEAT, a loop kind: the beat
+// clip you clicked (one with the kick in it) with only the loop's pads, same notes; the beat stays selected, so the
+// next kind can come out of it too. FROM BEAT with Beat: nothing (the button is grey).
 function newclip() {
-    if (!clipKind) { beatclip(); return; }
-    if (clipFrom) { loopclip(""); return; }
+    if (clipFrom) { if (clipKind) loopclip(""); else beatclip(); return; }
+    if (!clipKind) { status("FROM BEAT with Beat: that beat is already there. + WAV makes audio of it; FROM NEW makes a new beat."); return; }
     var h = home(), sel = selectedClip(h), K = kindNotes(sel);
     if (!sel) { status("FROM BEAT: click a beat clip of this track first, or pick FROM NEW for a new " + LOOPNAMES[loopKind] + "."); return; }
     if (!K.beat) { status("\"" + sel.name + "\" is no beat (no kick in it): click a beat clip, or pick FROM NEW."); return; }
@@ -2575,6 +2578,7 @@ function ready_in() {
     // a Max tab shows no choice until it is told one
     outlet(11, "set", kitOnBeat);
     outlet(13, "set", clipFrom);
+    midiActive();
     srcWatch();
     buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;

@@ -91,8 +91,9 @@
      "maxclass": "newobj",
      "text": "js kj_core.js",
      "numinlets": 1,
-     "numoutlets": 14,
+     "numoutlets": 15,
      "outlettype": [
+      "",
       "",
       "",
       "",
@@ -352,7 +353,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.18.2",
+     "text": "v1.19.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2404,7 +2405,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      3.0,
+      49.0,
       100.0,
       12.0
      ],
@@ -2440,12 +2441,12 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      16.0,
+      62.0,
       120.0,
       15.0
      ],
      "varname": "clipkind",
-     "annotation": "What + MIDI and + WAV make. Beat: a four-bar starter beat for the whole kit in the genre's groove (+ WAV with a clip selected: that clip as it is). Top, Hats, Perc, Ride, Claps: a loop of only those pads (Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim). With a beat clip of this track selected, both take those pads out of it and the beat stays selected; with nothing selected they make a new loop with the groove of the genre.",
+     "annotation": "Which part. With FROM NEW: what is made new (Beat: a four-bar starter beat for the whole kit in the genre's groove; a loop kind: a loop of only those pads with the genre's groove). With FROM BEAT: what is taken out of the beat clip you clicked (Beat: the whole beat; a loop kind: only those pads, same notes; the beat stays selected). Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim.",
      "annotation_name": "Clip",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2503,7 +2504,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      35.0,
+      3.0,
       100.0,
       12.0
      ],
@@ -2539,7 +2540,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      48.0,
+      16.0,
       120.0,
       15.0
      ],
@@ -2607,7 +2608,7 @@
       0.0,
       0.0
      ],
-     "annotation": "Where a loop comes from. BEAT: out of the beat clip you clicked (the line below shows which). NEW: always a new loop with the genre's groove, whatever is selected.",
+     "annotation": "Where it comes from. BEAT: out of the beat clip you clicked (the line below shows which). NEW: made new with the genre's groove, whatever is selected.",
      "annotation_name": "From",
      "id": "obj-85"
     }
@@ -2645,7 +2646,7 @@
      "presentation": 1,
      "presentation_rect": [
       1172.0,
-      65.0,
+      33.0,
       120.0,
       12.0
      ],
@@ -2801,7 +2802,7 @@
        ]
       }
      },
-     "annotation": "Makes a MIDI clip of the kind chosen in CLIP in the next empty clip slot on this track and plays it. A loop kind with a beat clip selected: only those pads of that beat, same notes, and the beat stays selected for the next kind. The first MAKE KIT makes a beat by itself.",
+     "annotation": "Makes a MIDI clip in the next empty clip slot on this track and plays it. FROM NEW: a new beat or loop (CLIP). FROM BEAT: the part chosen in CLIP out of the beat you clicked; the beat stays selected for the next part. Grey with FROM BEAT and Beat: that beat is already there.",
      "annotation_name": "+ MIDI",
      "id": "obj-91"
     }
@@ -2900,6 +2901,24 @@
    },
    {
     "box": {
+     "maxclass": "newobj",
+     "text": "prepend active",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20,
+      500,
+      120,
+      22
+     ],
+     "id": "obj-97"
+    }
+   },
+   {
+    "box": {
      "maxclass": "live.text",
      "mode": 1,
      "text": "+ WAV",
@@ -2911,7 +2930,7 @@
       ""
      ],
      "patching_rect": [
-      20,
+      190,
       500,
       44,
       18
@@ -2942,9 +2961,9 @@
        ]
       }
      },
-     "annotation": "Makes a WAV file of the kind chosen in CLIP: KISTJE mixes the pads itself, the way they play with MIX READY. Beat: the selected clip of this track as it is (a beat, a loop or your own). A loop kind with a beat selected: only those pads of the beat, and the beat stays selected (Top, + WAV, Claps, + WAV ...). With no clip of this track selected it first makes a new clip of that kind. The file goes to User Library > Samples and onto an audio track per genre (\"KISTJE house loops\"). The KIT SOUND devices are not in the file.",
+     "annotation": "Makes a WAV file: KISTJE mixes the pads itself, the way they play with MIX READY. FROM BEAT: the part chosen in CLIP out of the clip you clicked (Beat: the whole clip as it is); the clip stays selected (Top, + WAV, Claps, + WAV ...). FROM NEW: a new beat or loop first. The file goes to User Library > Samples and onto an audio track per genre (\"KISTJE house loops\"). The KIT SOUND devices are not in the file.",
      "annotation_name": "+ WAV",
-     "id": "obj-97"
+     "id": "obj-98"
     }
    },
    {
@@ -2958,12 +2977,12 @@
       ""
      ],
      "patching_rect": [
-      190,
+      360,
       500,
       120,
       22
      ],
-     "id": "obj-98"
+     "id": "obj-99"
     }
    },
    {
@@ -2976,12 +2995,12 @@
       "bang"
      ],
      "patching_rect": [
-      360,
+      530,
       500,
       120,
       22
      ],
-     "id": "obj-99"
+     "id": "obj-100"
     }
    },
    {
@@ -2994,12 +3013,12 @@
       ""
      ],
      "patching_rect": [
-      530,
+      700,
       500,
       80,
       22
      ],
-     "id": "obj-100"
+     "id": "obj-101"
     }
    },
    {
@@ -3013,12 +3032,12 @@
       ""
      ],
      "patching_rect": [
-      700,
+      870,
       500,
       120,
       22
      ],
-     "id": "obj-101"
+     "id": "obj-102"
     }
    },
    {
@@ -3031,12 +3050,12 @@
       ""
      ],
      "patching_rect": [
-      870,
+      1040,
       500,
       80,
       22
      ],
-     "id": "obj-102"
+     "id": "obj-103"
     }
    },
    {
@@ -3049,12 +3068,12 @@
       "bang"
      ],
      "patching_rect": [
-      1040,
+      1210,
       500,
       120,
       22
      ],
-     "id": "obj-103"
+     "id": "obj-104"
     }
    },
    {
@@ -3067,12 +3086,12 @@
       ""
      ],
      "patching_rect": [
-      1210,
-      500,
+      20,
+      540,
       80,
       22
      ],
-     "id": "obj-104"
+     "id": "obj-105"
     }
    },
    {
@@ -3086,12 +3105,12 @@
       ""
      ],
      "patching_rect": [
-      20,
+      190,
       540,
       120,
       22
      ],
-     "id": "obj-105"
+     "id": "obj-106"
     }
    },
    {
@@ -3105,12 +3124,12 @@
       "bang"
      ],
      "patching_rect": [
-      190,
+      360,
       540,
       120,
       22
      ],
-     "id": "obj-106"
+     "id": "obj-107"
     }
    },
    {
@@ -3123,12 +3142,12 @@
       ""
      ],
      "patching_rect": [
-      360,
+      530,
       540,
       80,
       22
      ],
-     "id": "obj-107"
+     "id": "obj-108"
     }
    },
    {
@@ -3142,12 +3161,12 @@
       "bang"
      ],
      "patching_rect": [
-      530,
+      700,
       540,
       120,
       22
      ],
-     "id": "obj-108"
+     "id": "obj-109"
     }
    },
    {
@@ -3160,12 +3179,12 @@
       ""
      ],
      "patching_rect": [
-      700,
+      870,
       540,
       80,
       22
      ],
-     "id": "obj-109"
+     "id": "obj-110"
     }
    },
    {
@@ -3179,12 +3198,12 @@
       "bang"
      ],
      "patching_rect": [
-      870,
+      1040,
       540,
       120,
       22
      ],
-     "id": "obj-110"
+     "id": "obj-111"
     }
    }
   ],
@@ -4332,11 +4351,23 @@
    {
     "patchline": {
      "source": [
+      "obj-3",
+      14
+     ],
+     "destination": [
+      "obj-97",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
       "obj-97",
       0
      ],
      "destination": [
-      "obj-98",
+      "obj-91",
       0
      ]
     }
@@ -4372,7 +4403,7 @@
       0
      ],
      "destination": [
-      "obj-97",
+      "obj-101",
       0
      ]
     }
@@ -4380,11 +4411,11 @@
    {
     "patchline": {
      "source": [
-      "obj-97",
+      "obj-101",
       0
      ],
      "destination": [
-      "obj-101",
+      "obj-98",
       0
      ]
     }
@@ -4392,11 +4423,23 @@
    {
     "patchline": {
      "source": [
-      "obj-101",
+      "obj-98",
+      0
+     ],
+     "destination": [
+      "obj-102",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-102",
       1
      ],
      "destination": [
-      "obj-102",
+      "obj-103",
       0
      ]
     }
@@ -4404,7 +4447,7 @@
    {
     "patchline": {
      "source": [
-      "obj-102",
+      "obj-103",
       0
      ],
      "destination": [
@@ -4420,7 +4463,7 @@
       8
      ],
      "destination": [
-      "obj-103",
+      "obj-104",
       0
      ]
     }
@@ -4428,11 +4471,11 @@
    {
     "patchline": {
      "source": [
-      "obj-103",
+      "obj-104",
       0
      ],
      "destination": [
-      "obj-104",
+      "obj-105",
       0
      ]
     }
@@ -4440,7 +4483,7 @@
    {
     "patchline": {
      "source": [
-      "obj-104",
+      "obj-105",
       0
      ],
      "destination": [
@@ -4456,19 +4499,7 @@
       10
      ],
      "destination": [
-      "obj-105",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-105",
-      0
-     ],
-     "destination": [
-      "obj-3",
+      "obj-106",
       0
      ]
     }
@@ -4477,18 +4508,6 @@
     "patchline": {
      "source": [
       "obj-106",
-      1
-     ],
-     "destination": [
-      "obj-107",
-      0
-     ]
-    }
-   },
-   {
-    "patchline": {
-     "source": [
-      "obj-107",
       0
      ],
      "destination": [
@@ -4500,11 +4519,23 @@
    {
     "patchline": {
      "source": [
-      "obj-108",
+      "obj-107",
       1
      ],
      "destination": [
-      "obj-109",
+      "obj-108",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-108",
+      0
+     ],
+     "destination": [
+      "obj-3",
       0
      ]
     }
@@ -4513,6 +4544,18 @@
     "patchline": {
      "source": [
       "obj-109",
+      1
+     ],
+     "destination": [
+      "obj-110",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-110",
       0
      ],
      "destination": [
@@ -4598,7 +4641,7 @@
     "+ CLIP",
     0
    ],
-   "obj-97": [
+   "obj-98": [
     "Btn Wav",
     "WAV",
     0

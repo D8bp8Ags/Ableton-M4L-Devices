@@ -661,7 +661,15 @@ if (process.argv.includes("--test")) {
     const TT = set.tracks.find((t) => t.name === "KISTJE techno loops");
     assert.ok(TT && set.tracks.indexOf(TT) === 2, "techno loops track after the house one: " + set.tracks.map((t) => t.name));
     // CLIP menu: Beat + CLIP = a starter beat; Top with that beat selected = only the top pads of that beat, same notes
-    core("clipkind_in", [0]); core("newclip");
+    // FROM BEAT with Beat: + MIDI is grey and makes nothing (that beat is already there)
+    core("clipkind_in", [0]);
+    assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[2], 0, "+ MIDI grey with FROM BEAT + Beat");
+    const nBefore = T0.clip_slots.filter((x) => x.clip).length;
+    core("newclip"); assert.ok(/already there/.test(lastOf(1)[2]), lastOf(1)[2]);
+    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nBefore);
+    // FROM NEW with Beat: a new starter beat; then FROM BEAT again for taking parts out of it
+    core("clipfrom", [1]); assert.strictEqual(outs.filter((o) => o[0] === 14).pop()[2], 1);
+    core("newclip"); core("clipfrom", [0]);
     const bt = T0.clip_slots.map((x) => x.clip).filter(Boolean).pop();
     assert.ok(/KISTJE techno beat/.test(bt.name), "Beat: " + bt.name);
     core("clipkind_in", [1]); core("newclip");
@@ -869,7 +877,8 @@ core("rnd", [2]);          // another snare, so the last message is about the pa
     for (const [file, v, texts, vals] of shots) {
         await page.reload();
         const r = await page.evaluate((o) => render(o),
-            { patcher, sources, page: 0, scale: 2, setup: { view_pads: ["json(" + JSON.stringify(v) + ")"] }, texts, values: vals || {} });
+            { patcher, sources, page: 0, scale: 2, setup: { view_pads: ["json(" + JSON.stringify(v) + ")"] }, texts, values: vals || {},
+              inactive: outs.filter((o) => o[0] === 14).pop()[2] === 0 ? { btn_newclip: 1 } : {} });
         await page.setViewportSize({ width: r.w, height: r.h });
         await page.locator("#c").screenshot({ path: path.join(OUT, file) });
         console.log(file, r.w + "x" + r.h);
