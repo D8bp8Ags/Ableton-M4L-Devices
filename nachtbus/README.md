@@ -185,6 +185,7 @@ Why not MIDI channels? Live can't filter by channel when a track's "MIDI From" i
 
 ## Version history
 
+- **v2.11.0**: much lighter for Live and other Max for Live devices: the playhead, dancer, meters and sound displays only get values while Live plays (meters only on MASTER, each display only on its own page), the dancer's clock stops when she is at rest, the displays have no clocks of their own, and the transport is checked every 10 ms instead of 5.
 - **v2.10.6**: fix: v2.10.3 listened to Live's song time many times a second, which made Live slow. Now it only reads it when Play starts and once per bar.
 - **v2.10.5**: lighter on Live's screen: the dancer draws 20 times a second (was 30) and rests when Live is stopped; meters and sound displays only redraw when something changed and only on the page you see.
 - **v2.10.4**: OVERSTAP's NEXT menu can switch the pattern slot (A–H) of the NACHTBUS on the same Link Bus, at the end of the bar.

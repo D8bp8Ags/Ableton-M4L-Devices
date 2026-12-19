@@ -21,9 +21,9 @@ for (i = 0; i < NH; i++) trace.push(0);
 var peakNow = 0;
 var vals = {};
 var LY = 9;   // label baseline
-var timer = new Task(refresh, this);
-timer.interval = 90;   // ~11 times a second, and only for the page that is shown
-timer.repeat();
+// No clock of its own: the live trace moves on "lvl" values, which the patch only sends while Live plays and
+// this page is shown (every 30 ms; one trace step per 3 values = 11 steps a second). A knob change sends "bang".
+var lvlCount = 0;
 
 // find a knob by name on whichever page it lives (pg<N>_name); results are cached
 var found = {};
@@ -36,17 +36,7 @@ function knob(name) {
 }
 knob.local = 1;
 
-var used = {}, quiet = 0, lastKnobs = "";
-// the knob values this display drew with last time; a change means the curves must be redrawn
-function knobKey() {
-    var k = "", n;
-    for (n in used) { var o = knob(n); k += o ? o.getvalueof() + "," : ","; }
-    return k;
-}
-knobKey.local = 1;
-
 function v(name, dflt) {
-    used[name] = 1;
     var o = knob(name);
     if (!o) return dflt;
     var x = Number(o.getvalueof());
@@ -54,19 +44,16 @@ function v(name, dflt) {
 }
 v.local = 1;
 
-function lvl(x) { peakNow = Math.max(peakNow, Math.abs(Number(x))); }
+function lvl(x) {
+    peakNow = Math.max(peakNow, Math.abs(Number(x)));
+    if (++lvlCount >= 3) { lvlCount = 0; refresh(); }
+}
 
 function refresh() {
-    if (this.box && this.box.hidden) { peakNow = 0; return; }
     var db = peakNow > 0.00001 ? 20 * Math.log(peakNow) / Math.LN10 : -90;
-    var nv = Math.max(0, Math.min(1, (db + 48) / 48));
-    peakNow = 0;
-    // silence and an empty trace: nothing moves, so no redraw (knob changes still redraw the curves)
-    if (nv == 0 && trace[NH - 1] == 0 && quiet > NH) { if (knobKey() == lastKnobs) return; }
-    quiet = nv == 0 ? quiet + 1 : 0;
     trace.shift();
-    trace.push(nv);
-    lastKnobs = knobKey();
+    trace.push(Math.max(0, Math.min(1, (db + 48) / 48)));
+    peakNow = 0;
     mgraphics.redraw();
 }
 refresh.local = 1;
