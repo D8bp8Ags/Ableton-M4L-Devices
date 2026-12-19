@@ -575,17 +575,43 @@ if (process.argv.includes("--test")) {
     const kitA = rack().chains.map((c) => c.devices[0].sample.file_path).join("|");
     const KR = kitDevs()[1];
     assert.strictEqual(KR.name, "KISTJE KITS"); assert.strictEqual(KR.class_name, "InstrumentGroupDevice");
-    core("kit", [1]);
-    assert.strictEqual(KR.chains.length, 2, "kit B gets its own Drum Rack"); assert.deepStrictEqual(KR.chains.map((c) => c.mute), [1, 0]);
-    assert.strictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA, "B starts as a copy");
-    core("make");
-    assert.notStrictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA);
+    const nLoads = () => calls.filter((c) => /^replace_sample/.test(c)).length;
+    const pk = () => core("(function () { return playKit; })"), ck = () => core("(function () { return curKit; })");
+    core("kit", [0]);
+    { const l0 = nLoads(); core("kit", [1]);
+      // a new kit is a copy: nothing loaded, kit A's Drum Rack plays on
+      assert.strictEqual(nLoads(), l0, "a new kit loads nothing");
+      assert.strictEqual(KR.chains.filter((c) => c.devices.length).length, 1, "no Drum Rack for B yet");
+      assert.strictEqual(ck(), 1); assert.strictEqual(pk(), 0);
+      assert.ok(/copy of kit A/.test(lastOf(1)[2]), lastOf(1)[2]);
+      // C too, and back to A: nothing loaded
+      core("kit", [2]); core("kit", [0]); core("kit", [1]);
+      assert.strictEqual(nLoads(), l0, "switching between copies loads nothing");
+      // MAKE KIT on B: B gets its own Drum Rack, loaded once (only the new samples, plus locked pads); A plays until then
+      const locked = core("(function () { var n = 0; for (var p = 0; p < NPADS; p++) if (pads[p].l && pads[p].np) n++; return n; })");
+      core("make");
+      const loadsB = nLoads() - l0, newB = Number((lastOf(1)[2].match(/(\d+) pads? new/) || [])[1]);
+      assert.ok(newB > 0, lastOf(1)[2]);
+      assert.ok(loadsB <= 12 && locked >= 0, "MAKE KIT on a copy loads each pad once: " + loadsB + " (" + newB + " new)");
+      assert.strictEqual(pk(), 1); assert.deepStrictEqual(KR.chains.map((c) => c.mute), [1, 0], "B plays now");
+      assert.notStrictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA);
+      // BACK: B is a copy of A again, A plays
+      core("goback");
+      assert.strictEqual(pk(), 0); assert.deepStrictEqual(KR.chains.map((c) => c.mute), [0, 1]);
+      assert.strictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA, "BACK: A plays again");
+      core("make"); assert.strictEqual(pk(), 1); }
+    // MUTE on a copy (C): C gets its own Drum Rack first
+    { core("kit", [2]); assert.strictEqual(pk(), 0, "C is still a copy of A: A plays"); assert.deepStrictEqual(KR.chains.map((c) => c.mute), [0, 1]);
+      const l0 = nLoads(); core("mute", [2]);
+      assert.strictEqual(pk(), 2); assert.ok(nLoads() - l0 >= 10, "C loaded its copy once");
+      assert.strictEqual(chainOf(38).mute, 1); core("mute", [2]); assert.strictEqual(chainOf(38).mute, 0);
+      core("kit", [1]); }
     const loads0 = calls.filter((c) => /^replace_sample/.test(c)).length;
     { const g0 = gets, s0 = sets, c0 = calls.length; core("kit", [0]); pump(true);
       // a kit switch only changes what is different: no knob set to the value it already has, no text lookups again
       assert.ok(sets - s0 <= 30 && calls.slice(c0).filter((c) => /^str_for_value/.test(c)).length <= 2, "light kit switch: sets " + (sets - s0)); }
     assert.strictEqual(rack().chains.map((c) => c.devices[0].sample.file_path).join("|"), kitA, "kit A back");
-    assert.deepStrictEqual(KR.chains.map((c) => c.mute), [0, 1]);
+    assert.deepStrictEqual(KR.chains.map((c) => c.mute), [0, 1, 1]);
     assert.strictEqual(calls.filter((c) => /^replace_sample/.test(c)).length, loads0, "switching kits loads no samples");
     core("kit", [1]); core("kit", [0]);
     assert.strictEqual(calls.filter((c) => /^replace_sample/.test(c)).length, loads0, "switching back and forth loads nothing");
