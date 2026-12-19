@@ -627,6 +627,9 @@ if (process.argv.includes("--test")) {
     const nw = Object.keys(written).length; core("wav"); pump(true);
     assert.strictEqual(Object.keys(written).length, nw + 1, "WAV of a new beat");
     assert.ok(/KISTJE techno beat/.test(Object.keys(written).pop()), Object.keys(written).pop());
+    // MAKE KIT is greyed while KISTJE listens, and back when it is done
+    const act = outs.filter((o) => o[0] === 9);
+    assert.ok(act.length >= 2 && act.some((o) => o[1] === 0) && act[act.length - 1][1] === 1, "MAKE KIT greyed while listening: " + act.length);
     // a new KISTJE (or a Set saved by an older version, without its data) on this track: it starts with the folder
     // picked last and takes the pads from the Drum Rack
     assert.ok(files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_last.txt"], "last folder remembered");

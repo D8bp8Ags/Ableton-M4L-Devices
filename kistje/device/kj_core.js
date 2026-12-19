@@ -28,7 +28,7 @@
 // something (a light metro tells it where the beat is, and runs only while a change waits for the beat).
 autowatch = 0;
 inlets = 1;
-outlets = 9;
+outlets = 10;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
@@ -38,6 +38,8 @@ setoutletassist(4, "folder path to make native (conformpath)");
 setoutletassist(5, "note to play (audition)");
 setoutletassist(6, "the list of sample folders (umenu)");
 setoutletassist(7, "kit sound menu (set)");
+setoutletassist(8, "beat tick on / off");
+setoutletassist(9, "MAKE KIT active (0 while listening)");
 
 // the twelve pads: name, MIDI note (Live's names: 36 = C1), words in a file or folder name that say "this is one",
 // also = words that fit only when no file says it better (a conga on PERC when there is no "perc" file), not = pads
@@ -1116,6 +1118,12 @@ prepareAll.local = 1;
 // ------------------------------------------------------------------ SIMILAR / OTHER
 // listen to the sample on the pad and up to 16 choices, then take the closest (or the most different) one
 var LISTEN = 16;
+// while KISTJE listens, MAKE KIT waits (greyed) so a second press does not start it all again
+var listening = 0;
+function listenStart() { if (!listening++) outlet(9, 0); }
+listenStart.local = 1;
+function listenEnd() { if (listening > 0 && !--listening) outlet(9, 1); }
+listenEnd.local = 1;
 function bySound(p, other) {
     if (!samplesReady()) return;
     var free = freeChoices(p, []), i, j, t;
@@ -1125,8 +1133,10 @@ function bySound(p, other) {
     free = free.slice(0, LISTEN);
     status("Listening to " + free.length + " samples for " + PADS[p].n + " ...");
     var left = free.length + 1, mine = null, what = (other ? "OTHER " : "SIMILAR ") + PADS[p].n, want = pads[p].mp;
+    listenStart();
     function done() {
         if (--left > 0) return;
+        listenEnd();
         if (pads[p].mp !== want) return;           // the pad changed in the meantime
         var best = null, bd = other ? -1 : 1e9;
         for (var k = 0; k < free.length; k++) {
@@ -1171,8 +1181,10 @@ function byGenre(list, what) {
         left += cand[p].length;
     }
     status("Listening for " + GENRES[genre].toLowerCase() + " sounds ...");
+    listenStart();
     function done() {
         if (--left > 0) return;
+        listenEnd();
         fill(list, what, function (p, used) {
             var c = (cand[p] || []).filter(function (x) { return used.indexOf(x.np) < 0; });
             if (!c.length) return pickAny(p, used);
@@ -2301,6 +2313,7 @@ function amount_in(v) {
 }
 function make() {
     var list = [], i;
+    if (listening) { status("Still listening ... MAKE KIT works again in a moment."); return; }
     for (i = 0; i < NPADS; i++) if (!pads[i].l) list.push(i);
     if (!list.length) { status("All pads are locked. Unlock a pad (LOCK) to change it."); show(); return; }
     if (rndMode && pads[0].np) {

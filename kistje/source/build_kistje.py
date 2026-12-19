@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.12.2"
+VERSION = "v1.12.3"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -148,7 +148,7 @@ mo = obj("midiout", 1, 0, [])
 connect(mi, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
-core = obj("js kj_core.js", 1, 9)
+core = obj("js kj_core.js", 1, 10)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
@@ -256,7 +256,7 @@ make_b = button("2. MAKE KIT", [582.0, 5.0, 76.0, 60.0], "btn_make",
 # later, so you see the button light up before Live gets busy
 for bx in boxes:
     if bx["box"]["id"] == make_b:
-        bx["box"].update({"fontsize": 11.0, "bgcolor": ORANGE, "activebgcolor": ORANGE, "textcolor": [0.07, 0.07, 0.07, 1.0],
+        bx["box"].update({"fontsize": 11.0, "bgcolor": [0.3, 0.3, 0.3, 1.0], "activebgcolor": ORANGE, "textcolor": [0.6, 0.6, 0.6, 1.0],
                           "activetextcolor": [0.07, 0.07, 0.07, 1.0], "bgoncolor": [1.0, 1.0, 1.0, 1.0],
                           "activebgoncolor": [1.0, 1.0, 1.0, 1.0], "textoncolor": [0.07, 0.07, 0.07, 1.0],
                           "activetextoncolor": [0.07, 0.07, 0.07, 1.0]})
@@ -267,6 +267,10 @@ connect(make_b, 0, mk_sel, 0)
 connect(mk_sel, 1, mk_del, 0)
 connect(mk_del, 0, mk_msg, 0)
 connect(mk_msg, 0, core, 0)
+# greyed while KISTJE listens to samples (core outlet 9: 0 = wait, 1 = ready)
+mk_act = obj("prepend active", 1, 1)
+connect(core, 9, mk_act, 0)
+connect(mk_act, 0, make_b, 0)
 back_b = button("BACK", [582.0, 70.0, 76.0, 17.0], "btn_back",
                 info="Undoes the last MAKE KIT or RND (up to 20 steps). After the very first MAKE KIT it removes the Drum Rack again.")
 on_press(back_b, core, "goback")

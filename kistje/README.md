@@ -93,6 +93,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.12.3**: MAKE KIT is greyed out while KISTJE listens to samples, so a second press does not start it all over again.
 - **v1.12.2**: KISTJE remembers the folder you picked last (in `kistje_last.txt` next to the device). A new KISTJE, or a Set saved with an older version, starts with that folder instead of asking again, and takes the pads from the Drum Rack that is already there.
 - **v1.12.1**: lighter on Live when switching kits A / B / C (and with RND, MAKE KIT and KIT SOUND): knobs that already have the right value are left alone (every change is an undo step and a redraw in Live), choices in menus are looked up once, and the KIT SOUND is only set again when the kit's loudness changed. A switch now changes about 60 % fewer knobs. Fixed: two devices with a knob of the same name (Glue and Compressor Threshold) could share a worked-out value.
 - **v1.12.0**: the KIT SOUND devices sit together in one Audio Effect Rack, "KISTJE KIT SOUND", right after the Drum Rack. Kits from older versions get the rack the first time KIT SOUND is used.
