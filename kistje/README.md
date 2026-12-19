@@ -78,7 +78,8 @@ Normally a pad only takes samples whose file name or folder says what it is. Loo
 - A pad where you put your own instrument (not a Simpler) is left alone.
 - Each pad is a normal Simpler in one-shot mode. Tune, filter or shape it in Live as usual.
 - The folder, the pads, the locks and the three kits are saved with the Set. Live saves the samples with the Set too (use Collect All and Save to keep them together with the Set).
-- KISTJE does nothing in the background: it only talks to Live when you press something. A light clock only tells it where the beat is.
+- KISTJE does nothing in the background: it only talks to Live when you press something. A light clock tells it where the beat is, and only runs while a change waits for the next beat.
+- Every sample KISTJE listened to is remembered in `kistje_measured.txt` next to the device, so it is listened to only once, also after Live restarts. You may delete that file at any time.
 - Each change is also one step in Live's own undo (Ctrl/Cmd+Z), but BACK does a whole MAKE KIT in one click.
 
 ## Files
@@ -92,6 +93,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.8.1**: lighter on Live: KISTJE finds each knob of a kind of device once and remembers it (a MAKE KIT asks Live about ten times less), the beat clock only runs while a change waits for the beat, and measured samples are remembered after Live restarts. Fixed with the knob names of a real Live: tails are now cut with the sample's own start and end markers (Simpler has no Start / End knob), the glue's makeup goes on Glue's Output, and Drum Buss's compressor really switches on. `kistje_knobs.txt` is no longer written.
 - **v1.8.0**: the numbers now come from listening, not only from reading: about 11,000 drum loops and 5,800 drum samples of professional projects were measured. MIX READY balances the pads like those projects (everything but the kick much softer than before: snare 12 dB, closed hat 17 dB below the kick). Swing is softer, as measured in the loops. The kick a genre likes (pitch and length) and how bright each pad usually is are measured values now.
 - **v1.7.0**: fuller kits and beats, from a closer look at the notes of the projects. Twelve pads: SHAKER, PERC 2, TOP HAT and TOM join the eight (the device is wider; saved kits still load). Starter beats are four bars: extra layers per genre, the touch of the projects on hats and percussion (melodic techno hats loud on the offbeat and soft between, tech house percussion loud on the 8ths), a cymbal on the first beat, a changing fourth bar with a fill, classic house percussion a little late. PERC prefers the genre's kinds of percussion. A sample is never on two pads at once.
 - **v1.6.1**: checked against the projects again: with no genre, SWING on Auto now swings about 1 in 5 beats (as in all projects together), deep house almost never swings, and every techno groove has the clap on 2 and 4.

@@ -91,8 +91,9 @@
      "maxclass": "newobj",
      "text": "js kj_core.js",
      "numinlets": 1,
-     "numoutlets": 8,
+     "numoutlets": 9,
      "outlettype": [
+      "",
       "",
       "",
       "",
@@ -346,7 +347,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.8.0",
+     "text": "v1.8.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2487,7 +2488,7 @@
    {
     "box": {
      "maxclass": "newobj",
-     "text": "metro 4n @quantize 4n @active 1",
+     "text": "metro 4n @quantize 4n @active 0",
      "numinlets": 2,
      "numoutlets": 1,
      "outlettype": [
@@ -3533,6 +3534,18 @@
      ],
      "destination": [
       "obj-82",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-3",
+      8
+     ],
+     "destination": [
+      "obj-87",
       0
      ]
     }

@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.8.0"
+VERSION = "v1.8.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -148,7 +148,7 @@ mo = obj("midiout", 1, 0, [])
 connect(mi, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
-core = obj("js kj_core.js", 1, 8)
+core = obj("js kj_core.js", 1, 9)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
@@ -372,8 +372,10 @@ menu("swing", "Swing", ["Auto", "Off", "On"], [868.0, 85.0, 72.0, 15.0], 0,
 for k_, t_ in enumerate(["The genre sets the samples,", "tails, low end, glue", "and the beat."]):
     comment(t_, [820.0, 124.0 + 12.0 * k_, 122.0, 12.0], var="style_hint%d" % k_, size=8.0, bold=False, color=DIM)
 
-# where the beat is: a light tick on every beat, so changes while Live plays land on the next beat
-bmet = obj("metro 4n @quantize 4n @active 1", 2, 1, ["bang"])
+# where the beat is: a light tick on every beat, so changes while Live plays land on the next beat; the core turns it
+# on only while a change waits for the beat
+bmet = obj("metro 4n @quantize 4n @active 0", 2, 1, ["bang"])
+connect(core, 8, bmet, 0)
 bmsg = msg("beat")
 connect(bmet, 0, bmsg, 0)
 connect(bmsg, 0, core, 0)

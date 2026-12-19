@@ -23,10 +23,10 @@
 // Samples are loaded with the Live API: insert_device / insert_chain / in_note / Simpler replace_sample (Live 12.4+).
 // The folder, the pads, the locks and the three kits are stored as one hidden Live parameter. Favourites are in
 // kistje_hearts.txt next to the device, for every Set. No polling of Live: KISTJE only talks to Live when you press
-// something (a light metro only tells it where the beat is).
+// something (a light metro tells it where the beat is, and runs only while a change waits for the beat).
 autowatch = 0;
 inlets = 1;
-outlets = 8;
+outlets = 9;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
@@ -454,6 +454,7 @@ var late = new Task(function () { beat(); });
 function later(fn, what) {
     if (Number(get1("live_set", "is_playing")) === 1) {
         pending.push(fn);
+        outlet(8, 1);                  // the beat tick runs only while something waits for it
         status(what + " on the next beat ...");
         late.cancel();
         late.schedule(1500);           // in case no beat arrives (the transport clock stands still)
@@ -463,10 +464,11 @@ function later(fn, what) {
 }
 later.local = 1;
 function beat() {
-    if (!pending.length) return;
+    if (!pending.length) { outlet(8, 0); return; }
     var list = pending;
     pending = [];
     late.cancel();
+    outlet(8, 0);
     for (var i = 0; i < list.length; i++) list[i]();
 }
 
@@ -523,7 +525,49 @@ sourceName.local = 1;
 var feats = {};                     // mp -> {loud, zcr, dec, len, f0} (or null when it could not be read)
 var anaQ = [], anaJob = null, anaT0 = 0, anaBuf = null;
 var anaTask = new Task(function () { anaPoll(); });
+// what was measured is kept in kistje_measured.txt next to the device, so a sample is listened to only once, also
+// after Live restarts (the newest MEASURED_MAX samples; "m1" = the way of measuring, a new way starts afresh)
+var MEASURED_MAX = 8000, measuredRead = 0, measuredNew = 0, measuredOrder = [];
+var saveTask = new Task(function () { writeMeasured(); });
+function measuredFile() { var d = deviceDir(); return d ? d + "/kistje_measured.txt" : ""; }
+measuredFile.local = 1;
+function readMeasured() {
+    measuredRead = 1;
+    var fn = measuredFile(), f, w;
+    if (!fn) return;
+    try {
+        f = new File(fn, "read");
+        if (!f.isopen) return;
+        while (f.position < f.eof) {
+            w = String(f.readline(4096) || "").replace(/[\r\n]+$/, "").split("\t");
+            if (w.length === 7 && w[0] === "m1" && feats[w[1]] === undefined) {
+                feats[w[1]] = { loud: Number(w[2]), zcr: Number(w[3]), dec: Number(w[4]), len: Number(w[5]), f0: Number(w[6]) };
+                measuredOrder.push(w[1]);
+            }
+        }
+        f.close();
+    } catch (e) { }
+}
+readMeasured.local = 1;
+function writeMeasured() {
+    var fn = measuredFile(), f, i, k, r = function (x) { return Math.round(x * 1000) / 1000; };
+    if (!fn || !measuredNew) return;
+    measuredNew = 0;
+    if (measuredOrder.length > MEASURED_MAX) measuredOrder = measuredOrder.slice(measuredOrder.length - MEASURED_MAX);
+    try {
+        f = new File(fn, "write", "TEXT");
+        if (!f.isopen) return;
+        f.eof = 0;
+        for (i = 0; i < measuredOrder.length; i++) {
+            k = feats[measuredOrder[i]];
+            if (k) f.writeline(["m1", measuredOrder[i], r(k.loud), Math.round(k.zcr), r(k.dec), r(k.len), r(k.f0)].join("\t"));
+        }
+        f.close();
+    } catch (e) { }
+}
+writeMeasured.local = 1;
 function analyze(mp, cb) {
+    if (!measuredRead) readMeasured();
     if (feats[mp] !== undefined) { cb(feats[mp]); return; }
     anaQ.push({ mp: mp, cb: cb });
     if (!anaJob) anaNext();
@@ -551,6 +595,7 @@ function anaPoll() {
     var f = null;
     try { if (n > 0) f = measure(anaBuf, n, sampleRateOf(anaJob.mp)); } catch (e) { f = null; }
     feats[anaJob.mp] = f;
+    if (f) { measuredOrder.push(anaJob.mp); measuredNew++; saveTask.cancel(); saveTask.schedule(3000); }
     var j = anaJob;
     anaJob = null;
     j.cb(f);
@@ -646,11 +691,7 @@ function gainValue(db) {
     return 1;
 }
 gainValue.local = 1;
-function param(dev, name) {
-    var n = at(dev).getcount("parameters"), i;
-    for (i = 0; i < n; i++) if (clean(get1(dev + " parameters " + i, "name") || "") === name) return dev + " parameters " + i;
-    return "";
-}
+function param(dev, name) { return findParam(dev, new RegExp("^" + name + "$")); }
 param.local = 1;
 function keyRoot() {
     var r = get1("live_set", "root_note");
@@ -765,44 +806,26 @@ shown.local = 1;
 function nameOf(path) { var r = at(path).get("name"); return r ? clean(r.join(" ")) : ""; }
 nameOf.local = 1;
 // the parameter of device dev whose name matches re ("" when it has none)
+// where a knob sits is the same in every device of a kind, so it is looked up by name once (per kind) and remembered
+var knobAt = {}, knobRange = {};
 function findParam(dev, re) {
-    var n = at(dev).getcount("parameters"), i;
-    for (i = 0; i < n; i++) if (re.test(nameOf(dev + " parameters " + i))) return dev + " parameters " + i;
-    return "";
+    var cls = clean(get1(dev, "class_name") || ""), key = cls + "|" + re.source, i, n;
+    if (cls && knobAt[key] !== undefined) return knobAt[key] < 0 ? "" : dev + " parameters " + knobAt[key];
+    n = at(dev).getcount("parameters");
+    for (i = 0; i < n && !re.test(nameOf(dev + " parameters " + i)); i++) { }
+    if (cls) knobAt[key] = i < n ? i : -1;
+    return i < n ? dev + " parameters " + i : "";
 }
 findParam.local = 1;
-// once per kind of device: its knobs (name = what it shows) go to kistje_knobs.txt next to KISTJE, to check by hand
-var dumped = {};
-function dumpKnobs(dev) {
-    var cls = clean(get1(dev, "class_name") || ""), d = deviceDir(), n, i, f, par;
-    if (!cls || dumped[cls] || !d) return;
-    dumped[cls] = 1;
-    try {
-        var old = [], r = new File(d + "/kistje_knobs.txt", "read");
-        if (r.isopen) { while (r.position < r.eof) old.push(String(r.readline(512))); r.close(); }
-        for (i = 0; i < old.length; i++) if (old[i] === "== " + cls) return;
-        f = new File(d + "/kistje_knobs.txt", "write", "TEXT");
-        if (!f.isopen) return;
-        f.eof = 0;
-        for (i = 0; i < old.length; i++) f.writeline(old[i]);
-        f.writeline("== " + cls);
-        n = at(dev).getcount("parameters");
-        for (i = 0; i < n; i++) {
-            par = dev + " parameters " + i;
-            f.writeline(nameOf(par) + " = " + shown(par, Number(at(par).get("value"))) + "  [" + at(par).get("min") + " .. " + at(par).get("max") + "]");
-        }
-        f.close();
-    } catch (e) { }
-}
-dumpKnobs.local = 1;
 var solved = {};
 // set: {show: number} = the value that shows it; {x: 0..1} = that far along; {item: re} = the choice whose text
 // matches; {raw: v} = that value
 function setParam(dev, re, how) {
-    dumpKnobs(dev);
     var par = findParam(dev, re);
     if (!par) return 0;
-    var lo = Number(at(par).get("min")), hi = Number(at(par).get("max")), v;
+    var rk = clean(get1(dev, "class_name") || "") + "|" + re.source, rg = knobRange[rk];
+    if (!rg) knobRange[rk] = rg = [Number(at(par).get("min")), Number(at(par).get("max"))];
+    var lo = rg[0], hi = rg[1], v;
     if (how.raw !== undefined) v = how.raw;
     else if (how.x !== undefined) v = lo + (hi - lo) * Math.max(0, Math.min(1, how.x));
     else if (how.item) {
@@ -858,13 +881,16 @@ function prepare(p, simpler, chain) {
         } else setParam(simpler, /^f on$/i, { raw: 0 });
         // tail: a number of beats at the tempo of the Set; the end of the sample fades out (no click)
         var ms = G.tail[p] * 60000 / tempo(), lenMs = f.len * 1000;
-        // one-shot: the End marker of the sample (from Start = 0) and a Fade Out
+        // the sample's own start and end markers (in sample frames; Simpler has no Start / End knob) and a Fade Out
+        var smp = at(simpler + " sample").id ? simpler + " sample" : "", frames = smp ? Number(get1(smp, "length")) || 0 : 0;
         if (mixReady && lenMs > ms * 1.15) {
-            setParam(simpler, /^start$/i, { x: 0 });
-            setParam(simpler, /^end$/i, { x: Math.max(0.01, ms / lenMs) });
+            if (frames > 0) {
+                at(smp).set("start_marker", 0);
+                at(smp).set("end_marker", Math.max(64, Math.round(frames * Math.min(1, ms / lenMs))));
+            }
             setParam(simpler, /^fade out$/i, { show: Math.max(5, ms * 0.35) });
         } else {
-            setParam(simpler, /^end$/i, { x: 1 });
+            if (frames > 0) at(smp).set("end_marker", frames);
             setParam(simpler, /^fade out$/i, { x: 0 });
         }
     });
@@ -890,7 +916,7 @@ relRe.local = 1;
 function glue(th, ratio, att, mk, rel) {
     return { ins: "Glue Compressor", cls: "GlueCompressor", label: "Glue", sets: [
         [/^threshold$/i, { show: th }], [/^ratio$/i, { item: ratio }], [/^attack$/i, { item: att }],
-        [/^release$/i, { item: rel || /auto|^a$/i }], [/^makeup$/i, { show: mk }], [/^dry\/wet$/i, { x: 1 }]] };
+        [/^release$/i, { item: rel || /auto|^a$/i }], [/^(makeup|output)$/i, { show: mk }], [/^dry\/wet$/i, { x: 1 }]] };
 }
 glue.local = 1;
 // the genre's own glue (as on the drum group in the projects), AMOUNT moves the threshold 5 dB either way
@@ -907,7 +933,7 @@ function bus(ks, a) {
     var buss = function (drive, crunch, damp, boom, trans) {
         return { ins: "Drum Buss", cls: "DrumBuss", label: "Buss", sets: [
             [/^drive$/i, { x: drive }], [/^drive type$/i, { item: crunch }], [/^crunch$/i, { x: drive * 0.6 }],
-            [/^compressor$/i, { raw: 1 }], [/^damping freq$/i, { show: damp }], [/^transients$/i, { x: trans }],
+            [/^compressor( on)?$/i, { raw: 1 }], [/^damping freq$/i, { show: damp }], [/^transients$/i, { x: trans }],
             [/^boom amt$/i, { x: boom }], [/^boom freq$/i, { show: keyHz() }], [/^boom decay$/i, { x: 0.4 }],
             [/^dry\/wet$/i, { x: 1 }]] };
     };

@@ -118,18 +118,41 @@ const hz = (lo, hi) => (v) => { const f = lo * Math.pow(hi / lo, v); return f >=
 const pct = (k) => (v) => (v * k).toFixed(1) + " %", db = (v) => v.toFixed(1) + " dB";
 const ms = (v) => { const t = 2000 * v * v; return t >= 1000 ? (t / 1000).toFixed(2) + " s" : t.toFixed(1) + " ms"; };
 const DEVS = {
-    "Simpler": () => ({ name: "Simpler", class_name: "OriginalSimpler", type: 1, can_have_drum_pads: 0, playback_mode: 0, sample: { file_path: "", gain: 0.4 },
-        parameters: [P("Volume", -36, 6, 0, db), P("Transpose", -48, 48, 0, String), P("Gain", 0, 1, 0.6, (v) => db(-36 + 60 * v)),
-                     P("Start", 0, 1, 0, pct(100)), P("End", 0, 1, 1, pct(100)), P("S Start", 0, 1, 0, pct(100)), P("S Length", 0, 1, 1, pct(100)),
-                     P("Fade Out", 0, 1, 0, ms), items("F On", ["Off", "On"], 0), items("Filter Type", ["Lowpass", "Highpass", "Bandpass", "Notch", "Morph"], 0),
-                     P("Filter Freq", 0, 1, 1, hz(30, 22000))] }),
+    // the knobs as Live 12.4 really names them (from KISTJE's own list of a real Simpler, Glue and Drum Buss)
+    "Simpler": () => ({ name: "Simpler", class_name: "OriginalSimpler", type: 1, can_have_drum_pads: 0, playback_mode: 0,
+        sample: { file_path: "", gain: 0.4, length: 0, start_marker: 0, end_marker: 0 },
+        parameters: [items("Device On", ["Off", "On"], 1), items("Snap", ["Off", "On"], 1), P("Sample Selector", 0, 127, 0, String),
+                     P("S Start", 0, 1, 0, pct(100)), P("S Length", 0, 1, 1, pct(100)), items("S Loop On", ["Off", "On"], 0),
+                     P("S Loop Length", 0, 1, 1, pct(100)), P("S Loop Fade", 0, 1, 0, pct(100)), P("Spread", 0, 100, 0, String),
+                     items("Glide Mode", ["Off", "Glide", "Portamento"], 0), P("Glide Time", 0, 1, 0.5, ms),
+                     P("Transpose", -48, 48, 0, (v) => Math.round(v) + " st"), P("Detune", -50, 50, 0, (v) => Math.round(v) + " ct"),
+                     P("Pitch < LFO", 0, 1, 0, pct(100)), items("Pe On", ["Off", "On"], 1), P("Pe < Env", -48, 48, 0, String),
+                     P("Pe Attack", 0, 1, 0, ms), P("Pe Decay", 0, 1, 0.5, ms), P("Pe Sustain", -1, 1, 0, pct(100)), P("Pe Release", 0, 1, 0.2, ms),
+                     P("Volume", -36, 36, -12, db), P("Vol < Vel", 0, 1, 0.35, pct(100)), P("Vol < LFO", 0, 1, 0, pct(100)), P("Pan", -1, 1, 0, String),
+                     P("Pan < Rnd", 0, 1, 0, pct(100)), P("Pan < LFO", 0, 1, 0, pct(100)), P("Ve Attack", 0, 1, 0, ms), P("Ve Decay", 0, 1, 0.5, ms),
+                     P("Ve Sustain", 0, 1, 1, pct(100)), P("Ve Release", 0, 1, 0.2, ms), items("Ve Mode", ["None", "Loop", "Beat", "Sync", "Trigger"], 0),
+                     P("Ve Loop", 0, 1, 0.2, ms), P("Ve Retrig", 0, 14, 0, String), P("Fade In", 0, 1, 0, ms),
+                     items("Trigger Mode", ["Trigger", "Gate"], 0), P("Fade Out", 0, 1, 0, ms), items("F On", ["Off", "On"], 0),
+                     items("Filter Type", ["Lowpass", "Highpass", "Bandpass", "Notch", "Morph"], 0), items("Filter Circuit - LP/HP", ["Clean", "OSR", "MS2", "SMP", "PRD"], 0),
+                     items("Filter Circuit - BP/NO/Morph", ["Clean", "OSR"], 0), items("Filter Slope", ["12 dB", "24 dB"], 1),
+                     P("Filter Freq", 0, 1, 1, hz(30, 22000)), P("Filter Res", 0, 1.25, 0, pct(100)), P("Filter Morph", 0, 1, 0, String),
+                     P("Filter Drive", 0, 24, 0, db), items("Fe On", ["Off", "On"], 1), P("Fe < Env", -72, 72, 0, String), P("Fe Attack", 0, 1, 0, ms),
+                     P("Fe Decay", 0, 1, 0.5, ms), P("Fe Sustain", 0, 1, 0, pct(100)), P("Fe Release", 0, 1, 0.2, ms), P("Filt < Key", 0, 1, 1, pct(100)),
+                     P("Filt < Vel", 0, 1, 0, pct(100)), P("Filt < LFO", 0, 24, 0, String), items("L On", ["Off", "On"], 1),
+                     items("L Wave", ["Sine", "Square", "Triangle", "Saw Down", "Saw Up", "Random"], 0), items("L Sync", ["Free", "Sync"], 0),
+                     P("L Rate", 0, 1, 0.3, String), P("L Sync Rate", 0, 21, 0, String), P("L R < Key", 0, 1, 0, pct(100)), P("L Attack", 0, 1, 0, ms),
+                     items("L Retrig", ["Off", "On"], 1), P("L Offset", 0, 360, 0, String)] }),
     "Glue Compressor": () => ({ name: "Glue Compressor", class_name: "GlueCompressor", type: 2, parameters: [
-        P("Threshold", -40, 0, 0, db), items("Ratio", ["2", "4", "10"], 0), items("Attack", ["0.01", "0.1", "0.3", "1", "3", "10", "30"], 0),
-        items("Release", ["0.1", "0.2", "0.4", "0.6", "0.8", "1.2", "A"], 0), P("Makeup", 0, 20, 0, db), P("Dry/Wet", 0, 1, 1, pct(100))] }),
+        items("Device On", ["Off", "On"], 1), P("Threshold", -40, 0, 0, db), P("Range", 0, 70, 70, db), P("Output", 0, 20, 0, db),
+        items("Attack", ["0.01", "0.1", "0.3", "1", "3", "10", "30"], 3), items("Ratio", ["2", "4", "10"], 1),
+        items("Release", ["0.1", "0.2", "0.4", "0.6", "0.8", "1.2", "A"], 3), P("Dry/Wet", 0, 1, 1, pct(100)), items("Peak Clip In", ["Off", "On"], 0),
+        items("S/C On", ["Off", "On"], 0), P("S/C Gain", 0, 1, 0, db), P("S/C Mix", 0, 1, 1, pct(100))] }),
     "Drum Buss": () => ({ name: "Drum Buss", class_name: "DrumBuss", type: 2, parameters: [
-        P("Drive", 0, 1, 0, pct(100)), items("Drive Type", ["Soft", "Medium", "Hard"], 0), P("Crunch", 0, 1, 0, pct(100)), items("Compressor", ["Off", "On"], 0),
-        P("Damping Freq", 0, 1, 1, hz(500, 20000)), P("Transients", -1, 1, 0, pct(100)), P("Boom Amt", 0, 1, 0, pct(100)), P("Boom Freq", 0, 1, 0.5, hz(30, 90)),
-        P("Boom Decay", 0, 1, 0.5, pct(100)), P("Dry/Wet", 0, 1, 1, pct(100))] }),
+        items("Device On", ["Off", "On"], 1), items("Compressor On", ["Off", "On"], 0), P("Drive", 0, 1, 0, pct(100)),
+        items("Drive Type", ["Soft", "Medium", "Hard"], 0), P("Crunch", 0, 1, 0, pct(100)), P("Damping Freq", 0, 1, 1, hz(500, 20000)),
+        P("Transients", -1, 1, 0, pct(100)), P("Boom Freq", 0, 1, 0.5, hz(30, 90)), P("Boom Amt", 0, 1, 0, pct(100)),
+        P("Boom Decay", 0, 1, 0.5, pct(100)), items("Boom Audition", ["Off", "On"], 0), P("Trim", 0, 1, 0, db), P("Output", 0, 1, 0, db),
+        P("Dry/Wet", 0, 1, 1, pct(100))] }),
     "Saturator": () => ({ name: "Saturator", class_name: "Saturator", type: 2, parameters: [
         items("Type", ["Analog Clip", "Soft Sine", "Medium Curve"], 1), P("Drive", -36, 36, 0, db), P("Output", -36, 0, 0, db), P("Dry/Wet", 0, 1, 1, pct(100))] }),
     "Utility": () => ({ name: "Utility", class_name: "StereoGain", type: 2, parameters: [
@@ -174,7 +197,9 @@ const calls = [];
 function LiveAPI(p) { this.path = p; }
 Object.defineProperty(LiveAPI.prototype, "id", { get() { const o = resolve(this.path); return o ? idOf(o) : 0; } });
 Object.defineProperty(LiveAPI.prototype, "unquotedpath", { get() { const o = resolve(this.path); return o === app ? "live_app" : pathOf(o); } });
+let gets = 0;
 LiveAPI.prototype.get = function (k) {
+    gets++;
     const o = resolve(this.path);
     if (k === "has_clip") return [o.clip ? 1 : 0];
     const v = o[k];
@@ -195,7 +220,7 @@ LiveAPI.prototype.call = function (f, ...a) {
             return ["id", idOf(d)];
         }
         case "insert_chain": { const c = { name: "", in_note: -1, devices: [] }; o.chains.push(c); return ["id", idOf(c)]; }
-        case "replace_sample": o.sample = { file_path: a[0], gain: 0.4 }; return;
+        case "replace_sample": { const n = soundOf(a[0]).length; o.sample = { file_path: a[0], gain: 0.4, length: n, start_marker: 0, end_marker: n }; return; }
         case "create_scene": for (const t of set.tracks) t.clip_slots.splice(a[0] < 0 ? t.clip_slots.length : a[0], 0, { clip: null }); return;
         case "create_clip": o.clip = { name: "", length: a[0], notes: [] }; return;
         case "add_new_notes": o.notes = o.notes.concat(a[0].notes); return;
@@ -311,12 +336,11 @@ if (process.argv.includes("--test")) {
     // MIX READY (on by default): hats choke each other, gain set from the loudness, kick tuned to the key (D)
     const chainOf = (note) => rack().chains.find((c) => c.in_note === note);
     assert.strictEqual(chainOf(42).choke_group, 1); assert.strictEqual(chainOf(46).choke_group, 1);
-    const gainDb = (note) => { const q = chainOf(note).devices[0].parameters.find((x) => x.name === "Gain"); return parseFloat(q.show(q.value)); };
-    assert.ok(rack().chains.some((c) => c.devices[0].parameters && Math.abs(c.devices[0].parameters[2].value - 0.6) > 0.01), "loudness matched with Simpler's Gain");
-    const kickSim = chainOf(36).devices[0], tp = kickSim.parameters[1].value;
+    assert.ok(rack().chains.some((c) => c.devices[0].sample && Math.abs(c.devices[0].sample.gain - 0.4) > 0.01), "loudness matched with the sample's gain");
+    const kickSim = chainOf(36).devices[0], tpKnob = () => kickSim.parameters.find((x) => x.name === "Transpose"), tp = tpKnob().value;
     assert.ok(Math.abs(tp) <= 6, "kick transposed by at most 6 st: " + tp);
     core("sound", [0]);
-    assert.strictEqual(chainOf(42).choke_group, 0); assert.strictEqual(kickSim.parameters[1].value, 0);
+    assert.strictEqual(chainOf(42).choke_group, 0); assert.strictEqual(tpKnob().value, 0);
     core("sound", [1]);
     // MIX READY per pad: low end cut on all but the kick, tails cut to beats at the tempo (124 BPM)
     const prm = (dev, n) => dev.parameters.find((x) => x.name === n);
@@ -329,7 +353,8 @@ if (process.argv.includes("--test")) {
     assert.ok(Math.abs(parseFloat(shownAs(hh, "Filter Freq")) - 1.38) <= 0.03, "hat low cut " + shownAs(hh, "Filter Freq"));
     const oh = chainOf(46).devices[0];
     if (/Long|Open/.test(oh.sample.file_path)) {        // 0.9 s long, 0.79 beat at 124 = 382 ms -> 42.5 %
-        assert.ok(Math.abs(parseFloat(shownAs(oh, "End")) - 42.5) < 1, "open hat tail " + shownAs(oh, "End"));
+        assert.ok(Math.abs(oh.sample.end_marker / oh.sample.length * 100 - 42.5) < 1, "open hat tail " + oh.sample.end_marker + " of " + oh.sample.length);
+        assert.strictEqual(oh.sample.start_marker, 0);
         assert.ok(parseFloat(shownAs(oh, "Fade Out")) > 100, "fade out " + shownAs(oh, "Fade Out"));
     }
     // GENRE techno: KIT SOUND becomes PUNCHY (Drum Buss tuned to the key + Glue), picks by listening, its own beat
@@ -338,10 +363,11 @@ if (process.argv.includes("--test")) {
     assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE Buss", "KISTJE Glue"]);
     const buss = kitDevs()[2];
     assert.ok(Math.abs(parseFloat(shownAs(buss, "Boom Freq")) - 73.4) < 1.5, "boom on D: " + shownAs(buss, "Boom Freq"));
-    assert.strictEqual(shownAs(buss, "Drive Type"), "Soft"); assert.strictEqual(prm(buss, "Compressor").value, 1);
+    assert.strictEqual(shownAs(buss, "Drive Type"), "Soft"); assert.strictEqual(prm(buss, "Compressor On").value, 1);
     assert.ok(prm(buss, "Boom Amt").value > 0.2);
     // the glue as on the drums of techno projects: 4:1, 3 ms, 0.4 s, threshold about -15 dB
     assert.strictEqual(shownAs(kitDevs()[3], "Ratio"), "4"); assert.strictEqual(shownAs(kitDevs()[3], "Release"), "0.4");
+    assert.ok(parseFloat(shownAs(kitDevs()[3], "Output")) > 0, "glue makeup on Output: " + shownAs(kitDevs()[3], "Output"));
     assert.strictEqual(shownAs(kitDevs()[3], "Attack"), "3");
     assert.ok(Math.abs(parseFloat(shownAs(kitDevs()[3], "Threshold")) + 15) < 0.3, shownAs(kitDevs()[3], "Threshold"));
     // techno: hats cut from about 960 Hz
@@ -484,7 +510,7 @@ if (process.argv.includes("--test")) {
     // old Live: a clear message
     app.minor = 2; core("ready_in");
     assert.ok(/needs Live 12.4/.test(lastOf(1)[2]));
-    console.log("core test ok;", calls.length, "Live API calls");
+    console.log("core test ok;", calls.length, "Live API calls,", gets, "reads");
     process.exit(0);
 }
 
