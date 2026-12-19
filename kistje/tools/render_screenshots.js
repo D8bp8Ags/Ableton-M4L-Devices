@@ -627,6 +627,16 @@ if (process.argv.includes("--test")) {
     const nw = Object.keys(written).length; core("wav"); pump(true);
     assert.strictEqual(Object.keys(written).length, nw + 1, "WAV of a new beat");
     assert.ok(/KISTJE techno beat/.test(Object.keys(written).pop()), Object.keys(written).pop());
+    // a new KISTJE (or a Set saved by an older version, without its data) on this track: it starts with the folder
+    // picked last and takes the pads from the Drum Rack
+    assert.ok(files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_last.txt"], "last folder remembered");
+    const fresh = new Function(...Object.keys(env), "var inlet = 0, messagename = '';" + sources["kj_core.js"] +
+        ";return function (fn, args) { messagename = fn; return eval(fn).apply(null, args || []); };")(...Object.values(env));
+    fresh("ready_in"); pump(true);
+    const st = fresh("(function () { return [folder.mp, pads[0].np, pads[0].f]; })");
+    assert.strictEqual(st[0], files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_last.txt"][0]);
+    assert.strictEqual(st[1], chainOf(36).devices[0].sample.file_path, "kick taken from the rack");
+    assert.ok(/Ready/.test(lastOf(1)[2]), lastOf(1)[2]);
     // a Set from before v1.12: loose KISTJE devices after the Drum Rack are swapped for the rack
     core("kitsound", [0]); kitDevs().splice(2);
     const og = DEVS["Glue Compressor"](); og.name = "KISTJE Glue"; const ob = DEVS["Drum Buss"](); ob.name = "KISTJE Buss"; kitDevs().push(ob, og);

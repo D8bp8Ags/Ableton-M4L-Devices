@@ -2001,6 +2001,36 @@ function deviceDir() {
 }
 deviceDir.local = 1;
 function listFile() { var d = deviceDir(); return d ? d + "/kistje_folders.txt" : ""; }
+// the folder picked last, next to the device too: a KISTJE that has none of its own (a new one, or a Set saved by an
+// older version) starts with it
+function lastFile() { var d = deviceDir(); return d ? d + "/kistje_last.txt" : ""; }
+function writeLast() {
+    var fn = lastFile(), f;
+    if (!fn || !folder.mp) return;
+    try { f = new File(fn, "write", "TEXT"); if (!f.isopen) return; f.eof = 0; f.writeline(folder.mp); f.close(); } catch (e) { }
+}
+writeLast.local = 1;
+function readLast() {
+    var fn = lastFile(), f, line = "";
+    if (!fn) return "";
+    try { f = new File(fn, "read"); if (!f.isopen) return ""; line = String(f.readline(4096) || "").replace(/[\r\n]+$/, ""); f.close(); } catch (e) { }
+    return line;
+}
+readLast.local = 1;
+// pads that know nothing while the Drum Rack has samples (a Set saved by an older version): take them from the rack
+function adoptRack() {
+    var h = home(), rack = h ? findRack(h) : "", p, n = 0;
+    if (!rack) return 0;
+    for (p = 0; p < NPADS; p++) if (pads[p].np) return 0;
+    for (p = 0; p < NPADS; p++) {
+        var ch = padChain(rack, p, 0), sm = ch ? padSimpler(ch, 0) : null, np = sm && sm.p ? samplePath(sm.p) : "";
+        if (!np) continue;
+        pads[p].np = np; pads[p].mp = maxOf(np); pads[p].f = stem(np); pads[p].d = lastPart(parentOf(np)); n++;
+    }
+    if (n) store();
+    return n;
+}
+adoptRack.local = 1;
 listFile.local = 1;
 function readMine() {
     var fn = listFile(), f, line;
@@ -2171,6 +2201,7 @@ function setFolder(a) {
     folder.name = lastPart(folder.mp);
     folder.np = "";
     outlet(4, folder.mp);               // conformpath answers right away with nativeroot <path>
+    writeLast();
     var n = scan();
     folderText();
     store();
@@ -2193,6 +2224,11 @@ function ready_in() {
     ready = 1;
     readMine();
     readHearts();
+    if (!folder.mp) {
+        var last = readLast();
+        if (last) { folder.mp = last; folder.name = lastPart(last); folder.np = ""; pool = []; outlet(4, folder.mp); }
+    }
+    adoptRack();
     buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;
     try { maj = Number(v.call("get_major_version")); min = Number(v.call("get_minor_version")); } catch (e) { }
