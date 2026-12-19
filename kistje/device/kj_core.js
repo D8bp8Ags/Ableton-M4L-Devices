@@ -269,10 +269,16 @@ needPool.local = 1;
 
 function folderText() {
     // two lines: Live does not wrap comment text, so the name and the count each get their own line
-    outlet(3, "name", "set", folder.mp ? folder.name : "");
+    outlet(3, "name", "set", folder.mp ? shortName(folder.name) : "");
     outlet(3, "count", "set", folder.mp ? (scanning ? "reading ..." : (pool.length ? pool.length + " samples" : "")) : "pick in the list");
 }
 folderText.local = 1;
+// a long folder name in two short lines at most (Live wraps it), the start and the end of it
+function shortName(n) {
+    n = String(n);
+    return n.length <= 26 ? n : n.substr(0, 12).replace(/\s+$/, "") + " ... " + n.substr(n.length - 11).replace(/^\s+/, "");
+}
+shortName.local = 1;
 
 // ------------------------------------------------------------------ which samples may go on a pad
 function relObj(rel) {

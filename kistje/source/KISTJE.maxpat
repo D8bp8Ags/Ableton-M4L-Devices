@@ -349,7 +349,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.14.0",
+     "text": "v1.14.1",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -707,7 +707,7 @@
       6.0,
       86.0,
       86.0,
-      13.0
+      26.0
      ],
      "fontsize": 9.0,
      "fontface": 1,
@@ -736,7 +736,7 @@
      "presentation": 1,
      "presentation_rect": [
       6.0,
-      100.0,
+      114.0,
       86.0,
       13.0
      ],

@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.14.0"
+VERSION = "v1.14.1"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -216,8 +216,8 @@ on_press(add_b, dlg, "bang")
 connect(dlg, 0, pfold, 0)
 froute = obj("route name count", 1, 3)
 connect(core, 3, froute, 0)
-fname = comment("", [6.0, 86.0, 86.0, 13.0], var="folder_name", size=9.0, bold=True, color=TXT)
-fcount = comment("", [6.0, 100.0, 86.0, 13.0], var="folder_count", size=8.5, bold=False, color=DIM)
+fname = comment("", [6.0, 86.0, 86.0, 26.0], var="folder_name", size=9.0, bold=True, color=TXT)
+fcount = comment("", [6.0, 114.0, 86.0, 13.0], var="folder_count", size=8.5, bold=False, color=DIM)
 connect(froute, 0, fname, 0)
 connect(froute, 1, fcount, 0)
 # how pads pick: two choices side by side, so you always see which one is on

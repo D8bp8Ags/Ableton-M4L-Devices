@@ -95,6 +95,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.14.1**: a long folder name is shortened to two lines, so it no longer runs over the number of samples.
 - **v1.14.0**: a helper does the heavy work in its own process next to Live: listening to samples (several at once, on more than one processor core), looking through a sample folder and mixing the WAV. Live and the device stay smooth while it works, and a new folder is listened to much faster. It gives exactly the same numbers as before. When the helper cannot read a file, or does not run, KISTJE does it itself; it also no longer waits between samples when it does.
 - **v1.13.0**: kits A, B and C are ready to play at the same time: each has its own Drum Rack inside one Instrument Rack, KISTJE KITS, and switching only turns the kit's chain on and the others off. No samples are loaded when you switch, so it is instant. MIX READY is only set again on a kit when the genre, the sound mode, the tempo or the key changed since. BACK works per kit.
 - **v1.12.3**: MAKE KIT is greyed out while KISTJE listens to samples, so a second press does not start it all over again.
