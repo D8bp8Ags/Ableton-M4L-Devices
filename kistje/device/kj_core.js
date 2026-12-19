@@ -30,7 +30,7 @@
 // process next to Live (Node for Max), several samples at once. Without it KISTJE does it all itself, as before.
 autowatch = 0;
 inlets = 1;
-outlets = 11;
+outlets = 12;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
@@ -43,6 +43,7 @@ setoutletassist(7, "kit sound menu (set)");
 setoutletassist(8, "beat tick on / off");
 setoutletassist(9, "MAKE KIT active (0 while listening)");
 setoutletassist(10, "to the helper (node.script kj_helper.js)");
+setoutletassist(11, "kit switch NOW / BEAT (set)");
 
 // the twelve pads: name, MIDI note (Live's names: 36 = C1), words in a file or folder name that say "this is one",
 // also = words that fit only when no file says it better (a conga on PERC when there is no "perc" file), not = pads
@@ -127,7 +128,7 @@ function store() {
     var p = [], i;
     for (i = 0; i < NPADS; i++) p.push({ f: pads[i].f, d: pads[i].d, np: pads[i].np, mp: pads[i].mp, l: pads[i].l });
     kits[curKit] = snap();
-    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig }));
+    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig, kb: kitOnBeat }));
     lastOut = s;
     outlet(2, s);
 }
@@ -162,6 +163,7 @@ function restore(sym) {
     }
     if (st.kits) kits = [st.kits[0] || null, st.kits[1] || null, st.kits[2] || null];
     if (st.k !== undefined) curKit = Number(st.k) || 0;
+    if (st.kb !== undefined) { kitOnBeat = Number(st.kb) ? 1 : 0; outlet(11, "set", kitOnBeat); }
     if (st.ks && st.ks.length === 3) kitSig = [st.ks[0] || null, st.ks[1] || null, st.ks[2] || null];
     folderText();
     if (ready) buildList();
@@ -519,6 +521,8 @@ function later(fn, what) {
     fn();
 }
 later.local = 1;
+function now(fn) { fn(); }
+now.local = 1;
 function beat() {
     if (!pending.length) { outlet(8, 0); return; }
     var list = pending;
@@ -2593,6 +2597,10 @@ function beatclip() {
 // the settings a kit's pads were last made MIX READY with (this session): switching to a kit sets them again only
 // when something changed since (the genre, MIX READY / AS IS, the tempo, the key)
 var kitSig = [null, null, null];
+// switching kits: right away (0, NOW) or on the next beat while Live plays (1, BEAT); kept with the Set (not a Live
+// parameter, so older Sets keep their data)
+var kitOnBeat = 0;
+function kitwhen(v) { kitOnBeat = Number(v) ? 1 : 0; if (ready) store(); }
 function sigNow() { return [mixReady, genre, Math.round(tempo() * 10), keyRoot()].join("|"); }
 sigNow.local = 1;
 // KIT A / B / C: each kit has its own Drum Rack in KISTJE KITS; switching turns its chain on and the others off.
@@ -2614,7 +2622,7 @@ function kit(i) {
         show();
         return;
     }
-    later(function () {
+    (kitOnBeat ? later : now)(function () {
         var T = topRack(h), p, s, ch, sm, done = 0, t0 = Date.now(), n0 = apiN, why2 = [];
         if (!T) return;
         if (!T.kits) T = toKits(h, T, from, src);  // a Drum Rack from before v1.13: made into KISTJE KITS once

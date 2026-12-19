@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.14.2"
+VERSION = "v1.14.3"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -148,7 +148,7 @@ mo = obj("midiout", 1, 0, [])
 connect(mi, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
-core = obj("js kj_core.js", 1, 11)
+core = obj("js kj_core.js", 1, 12)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
@@ -298,10 +298,26 @@ def tab(key, label, items, rect, initial, info, target):
     return t_
 
 
-comment("KIT", [666.0, 4.0, 60.0, 12.0], var="kit_head", size=8.5, color=DIM)
+comment("KIT", [666.0, 4.0, 30.0, 12.0], var="kit_head", size=8.5, color=DIM)
+# when a kit switch happens: NOW, or on the next BEAT while Live plays. Not a Live parameter (so Sets made before keep
+# their stored data): the core keeps it with the Set and sets it back
+kw = add({"maxclass": "live.tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["", "", "float"],
+          "parameter_enable": 0, "patching_rect": prect(70, 13), "presentation": 1,
+          "presentation_rect": [728.0, 3.0, 80.0, 13.0], "varname": "kit_when", "num_lines_presentation": 1,
+          "num_lines_patching": 1, "fontsize": 7.0,
+          "annotation": "When a kit switch happens. NOW: right away. BEAT: on the next beat while Live plays.",
+          "annotation_name": "Kit Switch",
+          "saved_attribute_attributes": {"valueof": {
+              "parameter_longname": "Kit Switch", "parameter_shortname": "Kit Switch", "parameter_type": 2,
+              "parameter_enum": ["NOW", "BEAT"], "parameter_mmax": 1.0,
+              "parameter_initial_enable": 1, "parameter_initial": [0.0]}}})
+pkw = obj("prepend kitwhen", 1, 1)
+connect(kw, 0, pkw, 0)
+connect(pkw, 0, core, 0)
+connect(core, 11, kw, 0)
 tab("kit_abc", "Kit", ["A", "B", "C"], [666.0, 17.0, 142.0, 18.0], 0,
     "Three kits. Switch to B or C and it starts as a copy of this kit; change it with RND or MAKE KIT. "
-    "Each kit has its own Drum Rack, so switching loads nothing: it only turns the other kit on (on the next beat while Live plays).", "kit")
+    "Each kit has its own Drum Rack, so switching loads nothing: it only turns the other kit on, right away (NOW) or on the next beat while Live plays (BEAT).", "kit")
 comment("RND GIVES", [666.0, 44.0, 100.0, 12.0], var="rnd_head", size=8.5, color=DIM)
 tab("rnd_mode", "Rnd Gives", ["ANY", "SIMILAR", "OTHER"], [666.0, 57.0, 142.0, 18.0], 0,
     "What RND (and MAKE KIT) gives a pad. ANY: a random sample that fits. SIMILAR: one that sounds close to the "

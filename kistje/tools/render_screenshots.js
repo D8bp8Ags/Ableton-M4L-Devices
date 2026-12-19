@@ -533,6 +533,10 @@ if (process.argv.includes("--test")) {
     assert.ok(/next beat/.test(lastOf(1)[2]));
     core("beat");
     assert.notStrictEqual(chainOf(38).devices[0].sample.file_path, s0, "changed on the beat");
+    // a kit switch happens right away (NOW), or on the beat with BEAT
+    core("kit", [1]); assert.ok(!/next beat/.test(lastOf(1)[2]), "kit NOW: " + lastOf(1)[2]);
+    core("kitwhen", [1]); core("kit", [0]); assert.ok(/Kit A on the next beat/.test(lastOf(1)[2]), lastOf(1)[2]);
+    core("beat"); core("kitwhen", [0]);
     set.is_playing = 0;
     // hearts: a favourite is remembered in a file; SAMPLES FROM HEARTS uses only favourites
     core("heart", [0]);
