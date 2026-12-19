@@ -95,7 +95,7 @@ const bufs = {}, written = {};
 function Buffer(name) { this.name = name; if (!bufs[name]) bufs[name] = { ch: name === "kistje_mix" ? 2 : 1, data: [[], []], sr: 44100 }; }
 Buffer.prototype.send = function (m, a) {
     const b = bufs[this.name];
-    if (m === "replace") { b.data = [soundOf(a), []]; b.ch = 1; }
+    if (m === "replace") { b.data = [soundOf(a), []]; b.ch = 1; b.reads = (b.reads || 0) + 1; }
     if (m === "sizeinsamps") b.data = [new Array(a).fill(0), b.ch > 1 ? new Array(a).fill(0) : []];
     if (m === "writewave") { let pk = 0; for (const d of b.data) for (const x of d) pk = Math.max(pk, Math.abs(x)); written[a] = { frames: b.data[0].length, ch: b.ch, peak: pk }; }
 };
@@ -666,6 +666,94 @@ if (process.argv.includes("--test")) {
     const og = DEVS["Glue Compressor"](); og.name = "KISTJE Glue"; const ob = DEVS["Drum Buss"](); ob.name = "KISTJE Buss"; kitDevs().push(ob, og);
     core("kitsound", [2]);
     assert.deepStrictEqual(kitDevs().slice(2).map((d) => d.name), ["KISTJE KIT SOUND"]); assert.deepStrictEqual(onNames(), ["KISTJE Comp", "KISTJE Saturator"]);
+    // ---- with the helper (kj_helper.js, run here in this process): the same samples, the same numbers
+    {
+        const H = require(path.join(DEV, "kj_helper.js"));
+        const os = require("os");
+        // the pretend folder as real (empty) files, for the helper to look through
+        const real = fs.mkdtempSync(path.join(os.tmpdir(), "kj-dub-"));
+        (function mk(n, dir) {
+            fs.mkdirSync(dir, { recursive: true });
+            if (Array.isArray(n)) { for (const f of n) fs.writeFileSync(path.join(dir, f), ""); return; }
+            for (const k of Object.keys(n)) { if (k === "") for (const f of n[k]) fs.writeFileSync(path.join(dir, f), ""); else mk(n[k], path.join(dir, k)); }
+        })(node(ROOTDIR), real);
+        const toMp = (np) => np.replace(real, ROOTDIR);
+        H.readAudio = (np) => { const x = soundOf(toMp(np)); return { sr: 44100, ch: 1, frames: x.length, L: x, R: x }; };
+        let wrote = null;
+        H.writeWav = (np, L, R, sr) => { wrote = { np, L, R, sr }; };
+        const hq = [], sent = [];
+        let hc0 = null;
+        const env2 = Object.assign({}, env, {
+            patcher: { filepath: "Disk:/Other/KISTJE/KISTJE.amxd" },      // its own kistje_measured.txt
+            outlet: (...a) => {
+                outs.push(a);
+                if (a[0] === 4) hc0("nativeroot", [a[1].replace(ROOTDIR, real).replace(/^Disk:/, "")]);   // conformpath
+                if (a[0] === 10) { hq.push(a.slice(1)); sent.push(a[1]); }
+            } });
+        hc0 = new Function(...Object.keys(env2), "var inlet = 0, messagename = '';" + sources["kj_core.js"] +
+            ";return function (fn, args) { messagename = fn; return eval(fn).apply(null, args || []); };")(...Object.values(env2));
+        const dec = decodeURIComponent;
+        // what node.script does with each message (the Max part of kj_helper.js does the same)
+        const serve = (m) => {
+            if (m[0] === "hello") hc0("h_ready", [1, 3]);
+            if (m[0] === "measure") { const f = H.measureFile(dec(m[2])); if (f) hc0("h_feat", [m[1], f.loud, f.zcr, f.dec, f.len, f.f0]); else hc0("h_nofeat", [m[1]]); }
+            if (m[0] === "scan") { const r = H.scanDir(dec(m[2]), m[3], m[4], m[5]); for (let i = 0; i < r.files.length; i += 40) hc0("h_files", [m[1]].concat(r.files.slice(i, i + 40).map(encodeURIComponent))); hc0("h_scandone", [m[1], r.full, r.files.length]); }
+            if (m[0] === "wav") { const why = H.wavJob(JSON.parse(dec(m[2]))); if (why) hc0("h_wavfail", [m[1], encodeURIComponent(why)]); else hc0("h_wavdone", [m[1]]); }
+        };
+        const hpump = () => { for (let g = 0; g < 10000; g++) { pump(); if (!hq.length) return; serve(hq.shift()); } };
+        const hc = (fn, args) => { const r = hc0(fn, args); hpump(); return r; };
+        const anaReads = () => (bufs.kistje_ana ? bufs.kistje_ana.reads || 0 : 0);
+        hc("ready_in");
+        assert.ok(sent.includes("hello"), "asks for the helper");
+        hc("folder_in", [ROOTDIR + "/"]);
+        assert.ok(sent.includes("scan"), "the helper looks through the folder");
+        const relsH = hc0("(function () { return pool.map(function (x) { return x.rel; }); })");
+        const relsC = hc0("(function () { var keep = pool, r; scan(); r = pool.map(function (x) { return x.rel; }); pool = keep; return r; })");   // the old way
+        assert.deepStrictEqual(relsH, relsC, "the same samples found");
+        assert.ok(/Step 2: press MAKE KIT/.test(lastOf(1)[2]), lastOf(1)[2]);
+        // MAKE KIT with a genre: all listening goes to the helper, none through buffer~
+        const before = anaReads();
+        hc("genre_in", [1]); hc("sound", [1]); hc("make");
+        const fH = hc0("(function () { return feats; })");
+        assert.ok(Object.keys(fH).length >= 12, "listened: " + Object.keys(fH).length);
+        assert.strictEqual(anaReads(), before, "nothing read into buffer~");
+        // the same numbers as buffer~ + measure() in KISTJE itself
+        for (const mp of Object.keys(fH)) {
+            const ref = core0("(function (mp) { var b = new Buffer('kistje_ana'); b.send('replace', mp); return measure(b, b.framecount(), 44100); })", [mp]);
+            assert.deepStrictEqual(fH[mp], ref, mp);
+        }
+        assert.ok(!/Listening/.test(lastOf(1)[2]) && outs.filter((o) => o[0] === 9).pop()[1] === 1, "done listening");
+        // a file the helper cannot read: KISTJE listens to it itself
+        const keep = H.measureFile; H.measureFile = () => null;
+        hc0("(function () { feats = {}; })");
+        hc("rndmode", [1]); hc("rnd", [0]);
+        H.measureFile = keep;
+        assert.ok(anaReads() > before, "buffer~ used for what the helper cannot read");
+        // WAV: the helper mixes it; the same sound as KISTJE's own mix
+        set.view.highlighted_clip_slot = null; hc("clipkind_in", [0]);
+        wrote = null;
+        hc("wav"); hpump();
+        assert.ok(wrote && wrote.np.indexOf(" BPM.wav") > 0, "the helper wrote the WAV");
+        assert.ok(/WAV: .* is saved/.test(lastOf(1)[2]), lastOf(1)[2]);
+        hc0("(function () { helper = 0; })");
+        hc("wav"); pump(true);
+        const mix = bufs.kistje_mix.data;
+        assert.strictEqual(mix[0].length, wrote.L.length);
+        let d = 0; for (let i = 0; i < mix[0].length; i++) d = Math.max(d, Math.abs(mix[0][i] - wrote.L[i]), Math.abs(mix[1][i] - wrote.R[i]));
+        assert.ok(d < 1e-9, "same mix: " + d);
+        // the helper stops answering: KISTJE takes over after 8 s
+        hc0("(function () { helper = 1; feats = {}; })");
+        const t0 = Date.now, rb = anaReads();
+        hq.length = 0;
+        hc0("rnd", [2]);
+        hq.length = 0;                                   // these never come back
+        Date.now = () => t0() + 9000;
+        pump(true);
+        Date.now = t0;
+        assert.strictEqual(hc0("(function () { return helper; })"), 0, "helper off");
+        assert.ok(anaReads() > rb, "listened itself");
+        fs.rmSync(real, { recursive: true, force: true });
+    }
     // old Live: a clear message
     app.minor = 2; core("ready_in");
     assert.ok(/needs Live 12.4/.test(lastOf(1)[2]));

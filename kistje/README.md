@@ -79,20 +79,23 @@ Normally a pad only takes samples whose file name or folder says what it is. Loo
 - Each pad is a normal Simpler in one-shot mode. Tune, filter or shape it in Live as usual.
 - The folder, the pads, the locks and the three kits are saved with the Set. Live saves the samples with the Set too (use Collect All and Save to keep them together with the Set).
 - KISTJE does nothing in the background: it only talks to Live when you press something. A light clock tells it where the beat is, and only runs while a change waits for the next beat.
+- The listening (to pick samples by sound or genre, and for MIX READY), looking through a folder and mixing a WAV are done by a small helper, `kj_helper.js`, that runs in its own process next to Live (Node for Max, part of Max for Live). It listens to several samples at once, so Live stays smooth. It reads wav and aiff files; other files (mp3, flac, ogg, m4a) KISTJE listens to itself, as it does everything when the helper does not run.
 - Every sample KISTJE listened to is remembered in `kistje_measured.txt` next to the device, so it is listened to only once, also after Live restarts. You may delete that file at any time.
 - Each change is also one step in Live's own undo (Ctrl/Cmd+Z), but BACK does a whole MAKE KIT in one click.
 
 ## Files
 
 ```
-device/   KISTJE.amxd, kj_core.js (the logic), kj_view.js (the pads display)
+device/   KISTJE.amxd, kj_core.js (the logic), kj_view.js (the pads display), kj_helper.js (the helper: listening, folders, WAV)
 source/   build_kistje.py (builds the .amxd from code), KISTJE.maxpat
-tools/    render_screenshots.js + render.html (the images, and a test against a pretend Live Set: node render_screenshots.js --test)
+tools/    render_screenshots.js + render.html (the images, and a test against a pretend Live Set: node render_screenshots.js --test),
+          test_helper.js (a test of the helper with real wav / aiff files: node test_helper.js)
 images/   kistje.png, kistje-start.png
 ```
 
 ## Versions
 
+- **v1.14.0**: a helper does the heavy work in its own process next to Live: listening to samples (several at once, on more than one processor core), looking through a sample folder and mixing the WAV. Live and the device stay smooth while it works, and a new folder is listened to much faster. It gives exactly the same numbers as before. When the helper cannot read a file, or does not run, KISTJE does it itself; it also no longer waits between samples when it does.
 - **v1.13.0**: kits A, B and C are ready to play at the same time: each has its own Drum Rack inside one Instrument Rack, KISTJE KITS, and switching only turns the kit's chain on and the others off. No samples are loaded when you switch, so it is instant. MIX READY is only set again on a kit when the genre, the sound mode, the tempo or the key changed since. BACK works per kit.
 - **v1.12.3**: MAKE KIT is greyed out while KISTJE listens to samples, so a second press does not start it all over again.
 - **v1.12.2**: KISTJE remembers the folder you picked last (in `kistje_last.txt` next to the device). A new KISTJE, or a Set saved with an older version, starts with that folder instead of asking again, and takes the pads from the Drum Rack that is already there.

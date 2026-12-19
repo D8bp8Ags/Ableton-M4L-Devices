@@ -91,8 +91,9 @@
      "maxclass": "newobj",
      "text": "js kj_core.js",
      "numinlets": 1,
-     "numoutlets": 10,
+     "numoutlets": 11,
      "outlettype": [
+      "",
       "",
       "",
       "",
@@ -348,7 +349,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.13.0",
+     "text": "v1.14.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2690,12 +2691,12 @@
    {
     "box": {
      "maxclass": "newobj",
-     "text": "buffer~ kistje_ana",
+     "text": "node.script kj_helper.js @autostart 1 @watch 0",
      "numinlets": 1,
      "numoutlets": 2,
      "outlettype": [
-      "float",
-      "bang"
+      "",
+      ""
      ],
      "patching_rect": [
       1210,
@@ -2709,7 +2710,7 @@
    {
     "box": {
      "maxclass": "newobj",
-     "text": "buffer~ kistje_src",
+     "text": "buffer~ kistje_ana",
      "numinlets": 1,
      "numoutlets": 2,
      "outlettype": [
@@ -2727,6 +2728,61 @@
    },
    {
     "box": {
+     "maxclass": "message",
+     "text": "anadone",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      190,
+      500,
+      80,
+      22
+     ],
+     "id": "obj-98"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "newobj",
+     "text": "buffer~ kistje_src",
+     "numinlets": 1,
+     "numoutlets": 2,
+     "outlettype": [
+      "float",
+      "bang"
+     ],
+     "patching_rect": [
+      360,
+      500,
+      120,
+      22
+     ],
+     "id": "obj-99"
+    }
+   },
+   {
+    "box": {
+     "maxclass": "message",
+     "text": "srcdone",
+     "numinlets": 2,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      530,
+      500,
+      80,
+      22
+     ],
+     "id": "obj-100"
+    }
+   },
+   {
+    "box": {
      "maxclass": "newobj",
      "text": "buffer~ kistje_mix 1000 2",
      "numinlets": 1,
@@ -2736,12 +2792,12 @@
       "bang"
      ],
      "patching_rect": [
-      190,
+      700,
       500,
       120,
       22
      ],
-     "id": "obj-98"
+     "id": "obj-101"
     }
    }
   ],
@@ -3921,6 +3977,78 @@
       0
      ]
     }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-3",
+      10
+     ],
+     "destination": [
+      "obj-96",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-96",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-97",
+      1
+     ],
+     "destination": [
+      "obj-98",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-98",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-99",
+      1
+     ],
+     "destination": [
+      "obj-100",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "source": [
+      "obj-100",
+      0
+     ],
+     "destination": [
+      "obj-3",
+      0
+     ]
+    }
    }
   ],
   "parameters": {
@@ -4043,6 +4171,13 @@
    },
    {
     "name": "kj_view.js",
+    "bootpath": "",
+    "patcherrelativepath": ".",
+    "type": "TEXT",
+    "implicit": 1
+   },
+   {
+    "name": "kj_helper.js",
     "bootpath": "",
     "patcherrelativepath": ".",
     "type": "TEXT",

@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.13.0"
+VERSION = "v1.14.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -148,7 +148,7 @@ mo = obj("midiout", 1, 0, [])
 connect(mi, 0, mo, 0)
 
 # ------------------------------------------------------------------ core
-core = obj("js kj_core.js", 1, 10)
+core = obj("js kj_core.js", 1, 11)
 thisdev = obj("live.thisdevice", 1, 3, ["bang", "int", "int"])
 tdev = obj("t b b b", 1, 3, ["bang", "bang", "bang"])
 connect(thisdev, 0, tdev, 0)
@@ -397,10 +397,22 @@ connect(core, 8, bmet, 0)
 bmsg = msg("beat")
 connect(bmet, 0, bmsg, 0)
 connect(bmsg, 0, core, 0)
-# KISTJE listens to samples in this buffer (SIMILAR / OTHER / MIX READY)
-obj("buffer~ kistje_ana", 1, 2, ["float", "bang"])
-# WAV: a sample is read into kistje_src, the loop is mixed into kistje_mix (stereo) and written as a file
-obj("buffer~ kistje_src", 1, 2, ["float", "bang"])
+# The helper: kj_helper.js runs in its own process next to Live (Node for Max). It listens to samples (several at
+# once), looks through folders and mixes the WAV; KISTJE talks to it with messages (outlet 10 in, h_... back).
+helper = obj("node.script kj_helper.js @autostart 1 @watch 0", 1, 2)
+connect(core, 10, helper, 0)
+connect(helper, 0, core, 0)
+# KISTJE listens to samples in this buffer when the helper cannot (SIMILAR / OTHER / MIX READY); it says when it
+# has read the file
+ana = obj("buffer~ kistje_ana", 1, 2, ["float", "bang"])
+anad = msg("anadone")
+connect(ana, 1, anad, 0)
+connect(anad, 0, core, 0)
+# WAV without the helper: a sample is read into kistje_src, the loop is mixed into kistje_mix (stereo) and written
+src = obj("buffer~ kistje_src", 1, 2, ["float", "bang"])
+srcd = msg("srcdone")
+connect(src, 1, srcd, 0)
+connect(srcd, 0, core, 0)
 obj("buffer~ kistje_mix 1000 2", 1, 2, ["float", "bang"])
 
 # the right-hand columns sit right of the (wider) pads
@@ -430,7 +442,8 @@ patcher = {"patcher": {
     "boxes": boxes, "lines": lines, "parameters": params,
     "dependency_cache": [
         {"name": "kj_core.js", "bootpath": "", "patcherrelativepath": ".", "type": "TEXT", "implicit": 1},
-        {"name": "kj_view.js", "bootpath": "", "patcherrelativepath": ".", "type": "TEXT", "implicit": 1}],
+        {"name": "kj_view.js", "bootpath": "", "patcherrelativepath": ".", "type": "TEXT", "implicit": 1},
+        {"name": "kj_helper.js", "bootpath": "", "patcherrelativepath": ".", "type": "TEXT", "implicit": 1}],
     "project": {"version": 1, "creationdate": 3590052493, "modificationdate": 3590052493,
                 "viewrect": [0.0, 0.0, 300.0, 500.0], "autoorganize": 1, "hideprojectwindow": 1,
                 "showdependencies": 1, "autolocalize": 0, "contents": {"patchers": {}}, "layout": {},

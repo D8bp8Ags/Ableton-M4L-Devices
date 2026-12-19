@@ -26,9 +26,11 @@
 // The folder, the pads, the locks and the three kits are stored as one hidden Live parameter. Favourites are in
 // kistje_hearts.txt next to the device, for every Set. No polling of Live: KISTJE only talks to Live when you press
 // something (a light metro tells it where the beat is, and runs only while a change waits for the beat).
+// The heavy work (listening to samples, looking through a folder, mixing a WAV) is done by kj_helper.js in its own
+// process next to Live (Node for Max), several samples at once. Without it KISTJE does it all itself, as before.
 autowatch = 0;
 inlets = 1;
-outlets = 10;
+outlets = 11;
 setinletassist(0, "messages");
 setoutletassist(0, "display data (jsui)");
 setoutletassist(1, "status text");
@@ -40,6 +42,7 @@ setoutletassist(6, "the list of sample folders (umenu)");
 setoutletassist(7, "kit sound menu (set)");
 setoutletassist(8, "beat tick on / off");
 setoutletassist(9, "MAKE KIT active (0 while listening)");
+setoutletassist(10, "to the helper (node.script kj_helper.js)");
 
 // the twelve pads: name, MIDI note (Live's names: 36 = C1), words in a file or folder name that say "this is one",
 // also = words that fit only when no file says it better (a conga on PERC when there is no "perc" file), not = pads
@@ -259,7 +262,7 @@ function scan() {
 }
 scan.local = 1;
 function needPool() {
-    if (!pool.length && folder.mp) scan();
+    if (!pool.length && folder.mp && !scanning) scan();
     return pool.length;
 }
 needPool.local = 1;
@@ -267,7 +270,7 @@ needPool.local = 1;
 function folderText() {
     // two lines: Live does not wrap comment text, so the name and the count each get their own line
     outlet(3, "name", "set", folder.mp ? folder.name : "");
-    outlet(3, "count", "set", folder.mp ? (pool.length ? pool.length + " samples" : "") : "pick in the list");
+    outlet(3, "count", "set", folder.mp ? (scanning ? "reading ..." : (pool.length ? pool.length + " samples" : "")) : "pick in the list");
 }
 folderText.local = 1;
 
@@ -328,6 +331,7 @@ function samplesReady() {
         return 1;
     }
     if (!folder.mp) { status("Pick your samples in the list first (left)."); return 0; }
+    if (scanning) { status("Still looking through \"" + folder.name + "\" ... one moment."); return 0; }
     if (!needPool()) { status("No samples in \"" + folder.name + "\". Pick another folder in the list."); return 0; }
     return 1;
 }
@@ -609,9 +613,19 @@ function writeMeasured() {
     } catch (e) { }
 }
 writeMeasured.local = 1;
-function analyze(mp, cb) {
+function analyze(mp, cb, np) {
     if (!measuredRead) readMeasured();
     if (feats[mp] !== undefined) { cb(feats[mp]); return; }
+    if (hByMp[mp]) { hByMp[mp].cbs.push(cb); return; }
+    if (helper && !np) np = nativeOfMp(mp);
+    if (helper && np) {
+        var id = ++hId, j = { mp: mp, cbs: [cb] };
+        hJobs[id] = j;
+        hByMp[mp] = j;
+        hMark();
+        outlet(10, "measure", id, hEnc(np));
+        return;
+    }
     anaQ.push({ mp: mp, cb: cb });
     if (!anaJob) anaNext();
 }
@@ -620,14 +634,15 @@ function anaNext() {
     anaJob = anaQ.shift() || null;
     if (!anaJob) return;
     if (feats[anaJob.mp] !== undefined) { var j = anaJob; anaJob = null; j.cb(feats[j.mp]); anaNext(); return; }
+    // the poll is a spare: buffer~ says when the file is read (anadone)
+    anaT0 = Date.now();
+    anaTask.cancel();
+    anaTask.schedule(10);
     try {
         if (!anaBuf) anaBuf = new Buffer("kistje_ana");
         anaBuf.send("sizeinsamps", 0);
         anaBuf.send("replace", anaJob.mp);
     } catch (e) { }
-    anaT0 = Date.now();
-    anaTask.cancel();
-    anaTask.schedule(10);
 }
 anaNext.local = 1;
 function anaPoll() {
@@ -645,6 +660,135 @@ function anaPoll() {
     anaNext();
 }
 anaPoll.local = 1;
+// buffer~ kistje_ana has read its file: measure it now instead of at the next poll
+function anadone() { if (anaJob) { anaTask.cancel(); anaTask.schedule(1); } }
+
+// ------------------------------------------------------------------ the helper (kj_helper.js in node.script)
+// It says h_ready when it runs. KISTJE then sends it the samples to listen to (all at once; it measures several at
+// the same time), the folder to look through and the WAV to mix. When it cannot read a file (mp3, flac, ...) KISTJE
+// listens to that one itself; when it stops answering, KISTJE does everything itself again.
+var helper = 0, hId = 0, hJobs = {}, hByMp = {}, hLast = 0;
+var hWatch = new Task(function () { helperWatch(); });
+function hEnc(s) { return encodeURIComponent(String(s)); }
+hEnc.local = 1;
+function hDec(s) { try { return decodeURIComponent(String(s)); } catch (e) { return String(s); } }
+hDec.local = 1;
+function helperBusy() {
+    for (var k in hJobs) if (hJobs.hasOwnProperty(k)) return 1;
+    return scanning || (wavJob && wavJob.hid) ? 1 : 0;
+}
+helperBusy.local = 1;
+// before each message to the helper: start the clock when it had nothing to do
+function hMark() {
+    if (!helperBusy()) hLast = Date.now();
+    hWatch.cancel();
+    hWatch.schedule(1000);
+}
+hMark.local = 1;
+function helperWatch() {
+    if (!helperBusy()) return;
+    if (Date.now() - hLast < 8000) { hWatch.schedule(1000); return; }
+    helperDown();
+}
+helperWatch.local = 1;
+// no answer for 8 s: KISTJE takes over what was still open
+function helperDown() {
+    helper = 0;
+    var k, i, j;
+    for (k in hJobs) if (hJobs.hasOwnProperty(k)) { j = hJobs[k]; for (i = 0; i < j.cbs.length; i++) anaQ.push({ mp: j.mp, cb: j.cbs[i] }); }
+    hJobs = {};
+    hByMp = {};
+    if (scanning) { scanning = 0; scan(); afterScan(scanTell); }
+    if (wavJob && wavJob.hid) { wavJob.hid = 0; wavNext(); }
+    if (anaQ.length && !anaJob) anaNext();
+}
+helperDown.local = 1;
+function h_ready() {
+    var was = helper;
+    helper = 1;
+    hLast = Date.now();
+    if (!was && ready && folder.mp && !pool.length && !scanning) scanStart(0);
+}
+function h_feat(id, loud, zcr, dec, len, f0) {
+    hLast = Date.now();
+    var j = hJobs[id], i;
+    if (!j) return;
+    delete hJobs[id];
+    delete hByMp[j.mp];
+    var f = { loud: Number(loud), zcr: Number(zcr), dec: Number(dec), len: Number(len), f0: Number(f0) };
+    feats[j.mp] = f;
+    measuredOrder.push(j.mp);
+    measuredNew++;
+    saveTask.cancel();
+    saveTask.schedule(3000);
+    for (i = 0; i < j.cbs.length; i++) j.cbs[i](f);
+}
+// the helper cannot read this file: listen to it the old way
+function h_nofeat(id) {
+    hLast = Date.now();
+    var j = hJobs[id], i;
+    if (!j) return;
+    delete hJobs[id];
+    delete hByMp[j.mp];
+    for (i = 0; i < j.cbs.length; i++) anaQ.push({ mp: j.mp, cb: j.cbs[i] });
+    if (!anaJob) anaNext();
+}
+// a sample in the folder the helper looks through (rel, ...) and the end of the list
+var scanning = 0, scanId = 0, scanAcc = [], scanTell = 0, scanMp = "";
+function scanStart(tell) {
+    if (!helper || !folder.np) return 0;
+    hMark();
+    scanning = 1;
+    scanTell = tell;
+    scanAcc = [];
+    scanMp = folder.mp;
+    pool = [];
+    scanId++;
+    outlet(10, "scan", scanId, hEnc(folder.np), MAXFILES, MAXDEPTH, MAXDIRS);
+    return 1;
+}
+scanStart.local = 1;
+function h_files(id) {
+    hLast = Date.now();
+    if (Number(id) !== scanId || !scanning) return;
+    var a = arrayfromargs(arguments), i;
+    for (i = 1; i < a.length; i++) scanAcc.push(hDec(a[i]));
+}
+function h_scandone(id, full) {
+    hLast = Date.now();
+    if (Number(id) !== scanId || !scanning) return;
+    scanning = 0;
+    if (scanMp !== folder.mp) { scanAcc = []; return; }
+    pool = [];
+    for (var i = 0; i < scanAcc.length; i++) pool.push({ rel: scanAcc[i], sc: scores(scanAcc[i]) });
+    scanAcc = [];
+    scanFull = Number(full) ? 1 : 0;
+    pool.sort(function (a, b) { return a.rel < b.rel ? -1 : (a.rel > b.rel ? 1 : 0); });
+    afterScan(scanTell);
+}
+// the WAV is written by the helper / could not be made there (then KISTJE mixes it itself)
+function h_wavdone(id) {
+    hLast = Date.now();
+    var J = wavJob;
+    if (!J || J.hid !== Number(id)) return;
+    wavJob = null;
+    var where = putWav(J.file.np, J.name);
+    status("WAV: \"" + J.file.name + "\" is saved in " + J.file.where + (where ? " and is on the track \"" + where + "\"." : ". Drag it onto an audio track."));
+}
+function h_wavfail(id) {
+    hLast = Date.now();
+    var J = wavJob;
+    if (!J || J.hid !== Number(id)) return;
+    J.hid = 0;
+    wavNext();
+}
+// the native path of a sample in the folder in use ("" when it is elsewhere)
+function nativeOfMp(mp) {
+    var r = folder.mp + "/", p;
+    for (p = 0; p < NPADS; p++) if (pads[p].mp === mp && pads[p].np) return pads[p].np;
+    return folder.np && String(mp).indexOf(r) === 0 ? nativeOf(String(mp).substr(r.length)) : "";
+}
+nativeOfMp.local = 1;
 // the sample rate from the file header (wav and aiff); 44100 when it cannot be read
 function sampleRateOf(mp) {
     var sr = 44100, f, b;
@@ -1187,8 +1331,8 @@ function bySound(p, other) {
         if (!best) best = free[0];
         fill([p], what, function () { return best; });
     }
-    analyze(pads[p].mp, function (f) { mine = f; done(); });
-    for (i = 0; i < free.length; i++) analyze(free[i].mp, function () { done(); });
+    analyze(pads[p].mp, function (f) { mine = f; done(); }, pads[p].np);
+    for (i = 0; i < free.length; i++) analyze(free[i].mp, function () { done(); }, free[i].np);
 }
 bySound.local = 1;
 
@@ -1233,7 +1377,7 @@ function byGenre(list, what) {
             return c[Math.random() < 0.6 || c.length < 2 ? 0 : 1];
         });
     }
-    for (k = 0; k < list.length; k++) for (i = 0; i < cand[list[k]].length; i++) analyze(cand[list[k]][i].mp, done);
+    for (k = 0; k < list.length; k++) for (i = 0; i < cand[list[k]].length; i++) analyze(cand[list[k]][i].mp, done, cand[list[k]][i].np);
     done();
 }
 byGenre.local = 1;
@@ -1792,10 +1936,35 @@ function wav() {
     if (!notes.length) { status("WAV: the selected clip plays none of KISTJE's pads."); return; }
     var need = [];
     for (i = 0; i < notes.length; i++) if (need.indexOf(notes[i].p) < 0) need.push(notes[i].p);
-    wavJob = { notes: notes, len: len, name: name, need: need, i: -1, snd: {}, bpm: tempo() };
+    wavJob = { notes: notes, len: len, name: name, need: need, i: -1, snd: {}, bpm: tempo(), hid: 0 };
     status("WAV: mixing \"" + name + "\" ...");
+    if (helper && wavHelper(wavJob)) return;
     wavNext();
 }
+// the helper mixes and writes it: what each pad plays (as readPad() works it out) and where the file goes
+function wavHelper(J) {
+    var pp = {}, i, p, q;
+    for (i = 0; i < J.need.length; i++) {
+        p = J.need[i];
+        if (!pads[p].np) return 0;
+        q = padPlay(p, J.bpm);
+        q.np = pads[p].np;
+        pp[p] = q;
+    }
+    J.file = wavPath(J.name);
+    if (!J.file.np || J.file.np === J.file.mp) return 0;          // no native path: KISTJE writes it itself
+    J.hid = ++hId;
+    hMark();
+    outlet(10, "wav", J.hid, hEnc(JSON.stringify({ sr: WAVSR, bpm: J.bpm, len: J.len, notes: J.notes, pads: pp, out: J.file.np })));
+    return 1;
+}
+wavHelper.local = 1;
+function padPlay(p, bpm) {
+    var G = GEN[genre];
+    return { mix: mixReady ? 1 : 0, lvl: TARGET + LEVEL[p], kick: p === 0 ? 1 : 0, key: keyRoot(),
+             tail: mixReady ? G.tail[p] * 60 / bpm : 4, hz: mixReady ? (LOWCUT[genre] ? LOWCUT[genre][p] : HIPASS[p] * G.hp) : 0 };
+}
+padPlay.local = 1;
 // the clip selected in Session View when it is on KISTJE's track and holds notes: {name, len, notes}
 function selectedClip(h) {
     if (!h) return null;
@@ -1818,14 +1987,14 @@ function wavNext() {
     var J = wavJob;
     J.i++;
     if (J.i >= J.need.length) { wavMix(); return; }
+    J.t0 = Date.now();
+    wavTask.cancel();
+    wavTask.schedule(10);
     try {
         if (!srcBuf) srcBuf = new Buffer("kistje_src");
         srcBuf.send("sizeinsamps", 0);
         srcBuf.send("replace", pads[J.need[J.i]].mp);
     } catch (e) { }
-    J.t0 = Date.now();
-    wavTask.cancel();
-    wavTask.schedule(10);
 }
 wavNext.local = 1;
 function wavPoll() {
@@ -1837,6 +2006,8 @@ function wavPoll() {
     wavNext();
 }
 wavPoll.local = 1;
+// buffer~ kistje_src has read its file
+function srcdone() { if (wavJob && !wavJob.hid && wavJob.i >= 0) { wavTask.cancel(); wavTask.schedule(1); } }
 var WAVSR = 44100;
 // the sound of pad p as it plays (from the samples in kistje_src): {L, R} at WAVSR
 function readPad(p, n, bpm) {
@@ -2254,17 +2425,24 @@ function setFolder(a) {
     folder.np = "";
     outlet(4, folder.mp);               // conformpath answers right away with nativeroot <path>
     writeLast();
-    var n = scan();
-    folderText();
     store();
-    var fits = 0, p, i;
+    if (scanStart(1)) { folderText(); status("Looking through \"" + folder.name + "\" ..."); show(); return; }
+    scan();
+    afterScan(1);
+}
+setFolder.local = 1;
+// the folder is read: the count, and (after picking it) how many pads have a sample that fits
+function afterScan(tell) {
+    var n = pool.length, fits = 0, p, i;
+    folderText();
+    if (!tell) { show(); return; }
     for (p = 0; p < NPADS; p++) for (i = 0; i < pool.length; i++) if (pool[i].sc[p] > 0) { fits++; break; }
     if (!n) status("No samples found in \"" + folder.name + "\" (wav, aif, flac, mp3, ogg). Pick another folder in the list.");
     else status("Step 2: press MAKE KIT. " + n + " samples in \"" + folder.name + "\"" + (scanFull ? " (the first " + MAXFILES + ")" : "") +
                 ", " + fits + " of " + NPADS + " pads have a sample that fits." + (fits < NPADS ? " A bigger folder (a whole pack) fits more pads." : ""));
     show();
 }
-setFolder.local = 1;
+afterScan.local = 1;
 function nativeroot() {
     var a = arrayfromargs(arguments).join(" ");
     if (nativeWant) { nativeWant(String(a).replace(/^"|"$/g, "")); return; }
@@ -2280,6 +2458,8 @@ function ready_in() {
         var last = readLast();
         if (last) { folder.mp = last; folder.name = lastPart(last); folder.np = ""; pool = []; outlet(4, folder.mp); }
     }
+    outlet(10, "hello");                // the helper answers h_ready when it runs
+    if (helper && folder.mp && !pool.length && !scanning) scanStart(0);
     adoptRack();
     buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;
