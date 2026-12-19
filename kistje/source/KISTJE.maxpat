@@ -354,7 +354,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.21.1",
+     "text": "v1.22.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2757,9 +2757,10 @@
      "varname": "open_hat",
      "tabs": [
       "CUT",
-      "RING"
+      "RING",
+      "BOTH"
      ],
-     "fontsize": 8.0,
+     "fontsize": 7.0,
      "fontface": 1,
      "rounded": 0.0,
      "spacing_x": 1.0,
@@ -2790,7 +2791,7 @@
      ],
      "colorselectedtext": 0,
      "contrastactivetab": 1,
-     "annotation": "The open hat in new beats and loops. CUT: a closed hat often plays at the same moment and cuts it off (they stop each other, as a real hi-hat), so you hear it now and then. RING: no closed hat where the open hat plays, so it rings every time until the next closed hat.",
+     "annotation": "The open hat. CUT: closed and open hat stop each other (as a real hi-hat); a closed hat often plays at the same moment and cuts the open hat off, so you hear it now and then. RING: new beats and loops leave the closed hat out where the open hat plays, so it rings until the next closed hat. BOTH: they do not stop each other; closed and open hat play together and the open hat rings out.",
      "annotation_name": "Open Hat",
      "id": "obj-94"
     }

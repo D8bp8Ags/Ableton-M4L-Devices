@@ -220,7 +220,7 @@ function mixJob(J) {
         if (!s) continue;
         const start = Math.round(nt.t * 60 / J.bpm * SR), g = Math.pow(10, nt.db / 20);
         let end = s.L.length;
-        if (nt.p === 6 || nt.p === 4) for (k = 0; k < ns.length; k++) if (k !== i && (ns[k].p === 4 || ns[k].p === 6) && (ns[k].t > nt.t || (ns[k].t === nt.t && nt.p === 6 && ns[k].p === 4))) { end = Math.min(end, Math.round((ns[k].t - nt.t) * 60 / J.bpm * SR)); break; }
+        if (J.choke && (nt.p === 6 || nt.p === 4)) for (k = 0; k < ns.length; k++) if (k !== i && (ns[k].p === 4 || ns[k].p === 6) && (ns[k].t > nt.t || (ns[k].t === nt.t && nt.p === 6 && ns[k].p === 4))) { end = Math.min(end, Math.round((ns[k].t - nt.t) * 60 / J.bpm * SR)); break; }
         for (e = 0; e < end; e++) {
             const w = end - e < 88 && end < s.L.length ? (end - e) / 88 : 1, at2 = (start + e) % N;
             L[at2] += s.L[e] * g * w; R[at2] += s.R[e] * g * w;

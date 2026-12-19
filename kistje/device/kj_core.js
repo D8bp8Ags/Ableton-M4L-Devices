@@ -132,7 +132,7 @@ function store() {
     var p = [], i;
     for (i = 0; i < NPADS; i++) p.push({ f: pads[i].f, d: pads[i].d, np: pads[i].np, mp: pads[i].mp, l: pads[i].l });
     kits[curKit] = snap();
-    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig, kb: kitOnBeat, pk: playKit, bk: built, oh: openRing }));
+    var s = "kj2" + enc(JSON.stringify({ mp: folder.mp, np: folder.np, pads: p, kits: kits, k: curKit, ks: kitSig, kb: kitOnBeat, pk: playKit, bk: built, oh: openMode }));
     lastOut = s;
     outlet(2, s);
 }
@@ -163,8 +163,8 @@ function restore(sym) {
     if (st.bk) built = [st.bk[0] ? 1 : 0, st.bk[1] ? 1 : 0, st.bk[2] ? 1 : 0];
     kitOnBeat = Number(st.kb) ? 1 : 0;
     outlet(11, "set", kitOnBeat);
-    openRing = Number(st.oh) ? 1 : 0;
-    outlet(13, "set", openRing);
+    openMode = Math.max(0, Math.min(2, Number(st.oh) || 0));
+    outlet(13, "set", openMode);
     if (st.ks) kitSig = [st.ks[0] || null, st.ks[1] || null, st.ks[2] || null];
     folderText();
     if (ready) buildList();
@@ -1211,7 +1211,7 @@ function setIf(path, prop, v) { if (Math.abs(Number(get1(path, prop)) - v) > 1e-
 setIf.local = 1;
 function prepare(p, simpler, chain) {
     var mp = pads[p].mp;
-    if (p === 4 || p === 6) setIf(chain, "choke_group", mixReady ? 1 : 0);
+    if (p === 4 || p === 6) setIf(chain, "choke_group", hatsChoke() ? 1 : 0);
     if (!mp) return;
     analyze(mp, function (f) {
         if (!f || pads[p].mp !== mp) return;
@@ -2022,14 +2022,27 @@ function loopNotes() {
     return { notes: openHatRoom(out, function (n) { return n.p; }, function (n) { return n.t; }), swung: swung };
 }
 loopNotes.local = 1;
-// the closed hat and the open hat stop each other (one choke group, as a real hi-hat): a closed hat at the same
-// moment as an open hat cuts it off at once. OPEN HAT CUT (0): left like that, the open hat is heard now and then
-// (where bar 4 leaves a closed hat out); RING (1): no closed hat there, the open hat rings until the next hat
-var openRing = 0;
-function openhat(v) { openRing = Number(v) ? 1 : 0; if (ready) store(); }
+// OPEN HAT. With MIX READY the closed hat and the open hat stop each other (one choke group, as a real hi-hat): a
+// closed hat at the same moment as an open hat cuts it off at once. CUT (0): left like that, the open hat is heard now
+// and then (where bar 4 leaves a closed hat out). RING (1): new beats and loops have no closed hat there, so the open
+// hat rings until the next hat. BOTH (2): no choke group, closed and open hat play together and the open hat rings out.
+var openMode = 0;
+function openhat(v) {
+    openMode = Math.max(0, Math.min(2, Number(v) || 0));
+    if (!ready) return;
+    store();
+    var h = home(), rack = h ? findRack(h) : "", p, ch;
+    if (rack) for (p = 4; p <= 6; p += 2) { ch = padChain(rack, p, 0); if (ch) setIf(ch, "choke_group", hatsChoke() ? 1 : 0); }
+    if (kitSig[playKit]) kitSig[playKit] = sigNow();
+    status("OPEN HAT " + ["CUT: a closed hat at the same moment cuts the open hat off.", "RING: new beats and loops leave the closed hat out where the open hat plays.",
+           "BOTH: closed and open hat play together; the open hat rings out."][openMode]);
+}
+// closed and open hat stop each other (MIX READY, not OPEN HAT BOTH)
+function hatsChoke() { return mixReady && openMode !== 2 ? 1 : 0; }
+hatsChoke.local = 1;
 function openHatRoom(notes, padOf, timeOf) {
     var opens = [], out = [], i, k, hit;
-    if (!openRing) return notes;
+    if (openMode !== 1) return notes;
     for (i = 0; i < notes.length; i++) if (padOf(notes[i]) === 6) opens.push(timeOf(notes[i]));
     if (!opens.length) return notes;
     for (i = 0; i < notes.length; i++) {
@@ -2173,7 +2186,7 @@ function wavDo() {
     if (!notes.length) { status("WAV: the selected clip plays none of KISTJE's pads."); return; }
     var need = [];
     for (i = 0; i < notes.length; i++) if (need.indexOf(notes[i].p) < 0) need.push(notes[i].p);
-    wavJob = { notes: notes, len: len, name: name, need: need, i: -1, snd: {}, bpm: tempo(), hid: 0 };
+    wavJob = { notes: notes, len: len, name: name, need: need, i: -1, snd: {}, bpm: tempo(), hid: 0, choke: hatsChoke() };
     status("WAV: mixing \"" + name + "\" ...");
     if (helper && wavHelper(wavJob)) return;
     wavNext();
@@ -2192,7 +2205,7 @@ function wavHelper(J) {
     if (!J.file.np || J.file.np === J.file.mp) return 0;          // no native path: KISTJE writes it itself
     J.hid = ++hId;
     hMark();
-    outlet(10, "wav", J.hid, hEnc(JSON.stringify({ sr: WAVSR, bpm: J.bpm, len: J.len, notes: J.notes, pads: pp, out: J.file.np })));
+    outlet(10, "wav", J.hid, hEnc(JSON.stringify({ sr: WAVSR, bpm: J.bpm, len: J.len, notes: J.notes, pads: pp, out: J.file.np, choke: J.choke })));
     return 1;
 }
 wavHelper.local = 1;
@@ -2300,9 +2313,9 @@ function wavMix() {
         var nt = ns[i], snd = J.snd[nt.p];
         if (!snd) continue;
         var start = Math.round(nt.t * 60 / J.bpm * WAVSR), end = snd.L.length, g = Math.pow(10, nt.db / 20);
-        // the open hat stops when the closed hat (or the next open hat) plays; a closed hat at the same moment cuts
-        // it off at once, as in Live
-        if (nt.p === 6 || nt.p === 4) for (k = 0; k < ns.length; k++) if (k !== i && (ns[k].p === 4 || ns[k].p === 6) && (ns[k].t > nt.t || (ns[k].t === nt.t && nt.p === 6 && ns[k].p === 4))) { end = Math.min(end, Math.round((ns[k].t - nt.t) * 60 / J.bpm * WAVSR)); break; }
+        // as the hats play in Live (MIX READY, not OPEN HAT BOTH): the open hat stops when the closed hat (or the next
+        // open hat) plays; a closed hat at the same moment cuts it off at once
+        if (J.choke && (nt.p === 6 || nt.p === 4)) for (k = 0; k < ns.length; k++) if (k !== i && (ns[k].p === 4 || ns[k].p === 6) && (ns[k].t > nt.t || (ns[k].t === nt.t && nt.p === 6 && ns[k].p === 4))) { end = Math.min(end, Math.round((ns[k].t - nt.t) * 60 / J.bpm * WAVSR)); break; }
         for (e = 0; e < end; e++) {
             var w = end - e < 88 && end < snd.L.length ? (end - e) / 88 : 1, at2 = (start + e) % N;
             L[at2] += snd.L[e] * g * w; R[at2] += snd.R[e] * g * w;
@@ -2710,7 +2723,7 @@ function ready_in() {
     readMutes(hm ? findRack(hm) : "");
     // a Max tab shows no choice until it is told one
     outlet(11, "set", kitOnBeat);
-    outlet(13, "set", openRing);
+    outlet(13, "set", openMode);
     srcWatch();
     buildList();
     var v = new LiveAPI("live_app"), maj = 0, min = 0;
@@ -2866,7 +2879,7 @@ var kitSig = [null, null, null];
 // switching kits: right away (0, NOW) or on the next beat while Live plays (1, BEAT); kept with the Set
 var kitOnBeat = 0;
 function kitwhen(v) { kitOnBeat = Number(v) ? 1 : 0; if (ready) store(); }
-function sigNow() { return [mixReady, genre, Math.round(tempo() * 10), keyRoot()].join("|"); }
+function sigNow() { return [mixReady, genre, Math.round(tempo() * 10), keyRoot(), openMode].join("|"); }
 sigNow.local = 1;
 // KIT A / B / C: each kit has its own Drum Rack in KISTJE KITS; switching turns its chain on and the others off.
 // A kit used for the first time is a copy of the one you were on: it gets its own Drum Rack when you change it.

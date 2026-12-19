@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.21.1"
+VERSION = "v1.22.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -401,13 +401,14 @@ menu("swing", "Swing", ["Auto", "Off", "On"], [1006.0, 58.0, 66.0, 15.0], 0,
 comment("OPEN HAT", [952.0, 79.0, 54.0, 12.0], var="openhat_head", size=8.5, color=DIM)
 oh = add({"maxclass": "tab", "numinlets": 1, "numoutlets": 3, "outlettype": ["int", "", ""],
           "parameter_enable": 0, "patching_rect": prect(70, 15), "presentation": 1,
-          "presentation_rect": [1006.0, 77.0, 66.0, 15.0], "varname": "open_hat", "tabs": ["CUT", "RING"],
-          "fontsize": 8.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
+          "presentation_rect": [1006.0, 77.0, 66.0, 15.0], "varname": "open_hat", "tabs": ["CUT", "RING", "BOTH"],
+          "fontsize": 7.0, "fontface": 1, "rounded": 0.0, "spacing_x": 1.0, "spacing_y": 0.0,
           "bgcolor": [0.0, 0.0, 0.0, 0.0], "tabcolor": [0.3, 0.3, 0.3, 1.0], "htabcolor": ORANGE,
           "textcolor": [0.86, 0.86, 0.86, 1.0], "colorselectedtext": 0, "contrastactivetab": 1,
-          "annotation": "The open hat in new beats and loops. CUT: a closed hat often plays at the same moment and cuts it "
-                        "off (they stop each other, as a real hi-hat), so you hear it now and then. RING: no closed hat "
-                        "where the open hat plays, so it rings every time until the next closed hat.",
+          "annotation": "The open hat. CUT: closed and open hat stop each other (as a real hi-hat); a closed hat often "
+                        "plays at the same moment and cuts the open hat off, so you hear it now and then. RING: new beats "
+                        "and loops leave the closed hat out where the open hat plays, so it rings until the next closed "
+                        "hat. BOTH: they do not stop each other; closed and open hat play together and the open hat rings out.",
           "annotation_name": "Open Hat"})
 poh = obj("prepend openhat", 1, 1)
 connect(oh, 0, poh, 0)

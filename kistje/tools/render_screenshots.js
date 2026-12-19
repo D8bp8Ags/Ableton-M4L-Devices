@@ -716,6 +716,11 @@ if (process.argv.includes("--test")) {
       core("openhat", [0]);
       const r0 = core("(function () { return openHatRoom([{p: 6, t: 0.5}, {p: 4, t: 0.5}], function (n) { return n.p; }, function (n) { return n.t; }).length; })");
       assert.strictEqual(r0, 2, "CUT: as it is");
+      // BOTH: no choke group, closed and open hat play together; CUT: back in one group
+      const ck = (n) => rack().chains.find((c) => c.in_note === n).choke_group;
+      core("openhat", [2]); assert.strictEqual(ck(46), 0); assert.strictEqual(ck(42), 0);
+      assert.strictEqual(core("(function () { return JSON.parse(dec(lastOut.slice(3))).oh; })"), 2);
+      core("openhat", [0]); assert.strictEqual(ck(46), 1); assert.strictEqual(ck(42), 1);
       new LiveAPI("live_set view").set("highlighted_clip_slot", "id", idOf(btSlot)); pump(true); }
     pump(true);
     assert.strictEqual(srcNow(), bt.name.length > 24 ? srcNow() : bt.name, "CLICKED CLIP line: the new beat");
