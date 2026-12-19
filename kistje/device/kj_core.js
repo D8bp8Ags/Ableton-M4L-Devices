@@ -1826,6 +1826,7 @@ function makeBeat(quiet) {
         if (tomOn && r() < 0.5) { add(11, when(58), VG); add(11, when(60), VO); add(11, when(62), VX); }
         else { add(back, when(61), VG); add(back, when(62), Math.round((VG + VO) / 2)); add(back, when(63), VO); }
     }
+    notes = openHatRoom(notes, function (n) { return padOfNote(n.pitch); }, function (n) { return n.start_time; });
     if (!notes.length) { if (!quiet) status("Make a kit first (MAKE KIT), then + NEW CLIP."); return ""; }
     var name = "KISTJE " + (genre ? GENRES[genre].toLowerCase() + " " : "") + "beat " + (++beatN) + (swung && sw > 0.5 ? " swing" : "");
     n = at(h.t).getcount("clip_slots");
@@ -2016,9 +2017,23 @@ function loopNotes() {
             out.push({ p: ln.p, t: t, db: Math.max(-30, Math.min(0, M[1][s] + (r() - 0.5) * 2)) });
         }
     }
-    return { notes: out, swung: swung };
+    return { notes: openHatRoom(out, function (n) { return n.p; }, function (n) { return n.t; }), swung: swung };
 }
 loopNotes.local = 1;
+// the closed hat and the open hat stop each other (one choke group, as a real hi-hat): a closed hat at the same
+// moment as an open hat would cut it off at once, so it is left out there and the open hat rings until the next hat
+function openHatRoom(notes, padOf, timeOf) {
+    var opens = [], out = [], i, k, hit;
+    for (i = 0; i < notes.length; i++) if (padOf(notes[i]) === 6) opens.push(timeOf(notes[i]));
+    if (!opens.length) return notes;
+    for (i = 0; i < notes.length; i++) {
+        hit = 0;
+        if (padOf(notes[i]) === 4) for (k = 0; k < opens.length && !hit; k++) if (Math.abs(opens[k] - timeOf(notes[i])) < 0.07) hit = 1;
+        if (!hit) out.push(notes[i]);
+    }
+    return out;
+}
+openHatRoom.local = 1;
 function velOf(db) { return Math.max(20, Math.min(127, Math.round(118 + 3.2 * db))); }
 velOf.local = 1;
 function dbOf(v) { return Math.max(-30, Math.min(3, (v - 118) / 3.2)); }
@@ -2279,8 +2294,9 @@ function wavMix() {
         var nt = ns[i], snd = J.snd[nt.p];
         if (!snd) continue;
         var start = Math.round(nt.t * 60 / J.bpm * WAVSR), end = snd.L.length, g = Math.pow(10, nt.db / 20);
-        // the open hat stops when the closed hat (or the next open hat) plays
-        if (nt.p === 6 || nt.p === 4) for (k = i + 1; k < ns.length; k++) if ((ns[k].p === 4 || ns[k].p === 6) && ns[k].t > nt.t) { end = Math.min(end, Math.round((ns[k].t - nt.t) * 60 / J.bpm * WAVSR)); break; }
+        // the open hat stops when the closed hat (or the next open hat) plays; a closed hat at the same moment cuts
+        // it off at once, as in Live
+        if (nt.p === 6 || nt.p === 4) for (k = 0; k < ns.length; k++) if (k !== i && (ns[k].p === 4 || ns[k].p === 6) && (ns[k].t > nt.t || (ns[k].t === nt.t && nt.p === 6 && ns[k].p === 4))) { end = Math.min(end, Math.round((ns[k].t - nt.t) * 60 / J.bpm * WAVSR)); break; }
         for (e = 0; e < end; e++) {
             var w = end - e < 88 && end < snd.L.length ? (end - e) / 88 : 1, at2 = (start + e) % N;
             L[at2] += snd.L[e] * g * w; R[at2] += snd.R[e] * g * w;

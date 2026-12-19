@@ -128,6 +128,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.20.4**: open hat fixes. The closed and open hat stop each other (as a real hi-hat), so a closed hat at the same moment cut the open hat off in Live while the WAV let it ring. The WAV now does what Live does, and new beats and loops leave the closed hat out where the open hat plays, so the open hat is heard.
 - **v1.20.3**: cleaner code: KISTJE no longer converts Sets or racks made by old versions (a plain Drum Rack from before KISTJE KITS, loose KIT SOUND devices, the very first save format). Put KISTJE on an empty MIDI track. The button parameters are named after their buttons.
 - **v1.20.2**: a kit switch that has to load samples loads them one pad at a time while the old kit plays on (Live froze before). A kit whose chain you deleted starts again as a copy (instant). Kits are found by their chain name (Kit A / B / C), so deleting or moving a chain does not mix them up.
 - **v1.20.1**: a new kit (B or C) is a copy until you change it: switching to it is instant and loads nothing, and MAKE KIT on it loads each pad only once (before, the copy was loaded first and then loaded again).
