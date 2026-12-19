@@ -213,9 +213,11 @@ const observers = [];
 function LiveAPI(a, b) {
     if (typeof a === "function") { this.cb = a; this.path = b; observers.push(this); } else this.path = a;
 }
-// Live calls an observer back when its property changes
+// Live calls an observer back when its property changes (highlighted_clip_slot itself cannot be observed)
 function notify(o, k) {
-    for (const ob of observers) if (ob.property === k && resolve(ob.path) === o) ob.cb([k, "id", o[k] ? idOf(o[k]) : 0]);
+    // clicking a clip slot: Live reports the clip shown and the selected scene (not the slot itself)
+    const told = k === "highlighted_clip_slot" ? ["detail_clip", "selected_scene"] : [k];
+    for (const ob of observers) if (told.includes(ob.property) && resolve(ob.path) === o) ob.cb([ob.property, "id", 1]);
 }
 Object.defineProperty(LiveAPI.prototype, "id", { get() { const o = resolve(this.path); return o ? idOf(o) : 0; } });
 Object.defineProperty(LiveAPI.prototype, "unquotedpath", { get() { const o = resolve(this.path); return o === app ? "live_app" : pathOf(o); } });

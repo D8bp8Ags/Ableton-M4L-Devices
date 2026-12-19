@@ -1858,16 +1858,22 @@ var CLIPWORDS = ["beat", "top", "hats", "perc", "ride", "claps"];
 function clipkind_in(v) { clipKind = Math.max(0, Math.min(LOOPKINDS.length, Number(v) || 0)); if (clipKind) loopKind = clipKind - 1; srcShow(); }
 // FROM: 0 = BEAT (out of the clip you clicked), 1 = NEW (always a new clip with the genre's groove). Kept with the Set
 // (not a Live parameter, so older Sets keep their data)
-var clipFrom = 0, srcApi = null, srcLast = "";
+var clipFrom = 0, srcLast = "";
 var srcTask = new Task(function () { srcShow(); });
 function clipfrom(v) { clipFrom = Number(v) ? 1 : 0; if (ready) store(); srcShow(); }
-// the line under FROM: which clip + MIDI and + WAV work from. It follows the clip you click (Live tells KISTJE when
-// the selected clip slot changes; nothing is polled)
+// the line under FROM: which clip + MIDI and + WAV work from. It follows the clip you click: Live cannot report the
+// selected clip slot itself, so KISTJE listens to what changes with it (the clip shown below, the selected scene and
+// track); nothing is polled
+var srcApis = [];
 function srcWatch() {
-    try {
-        srcApi = new LiveAPI(function (a) { if (a && String(a[0]) === "highlighted_clip_slot") { srcTask.cancel(); srcTask.schedule(30); } }, "live_set view");
-        srcApi.property = "highlighted_clip_slot";
-    } catch (e) { }
+    var props = ["detail_clip", "selected_scene", "selected_track"], i;
+    for (i = 0; i < props.length; i++) {
+        try {
+            var a = new LiveAPI(function () { srcTask.cancel(); srcTask.schedule(30); }, "live_set view");
+            a.property = props[i];
+            srcApis.push(a);
+        } catch (e) { }
+    }
     srcShow();
 }
 srcWatch.local = 1;

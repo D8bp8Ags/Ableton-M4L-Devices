@@ -98,6 +98,7 @@ images/   kistje.png, kistje-start.png
 
 ## Versions
 
+- **v1.18.2**: the line under FROM now follows the clip you click.
 - **v1.18.1**: NOW | BEAT and FROM show their choice as soon as the Set opens. Shorter texts in the device and this README.
 - **v1.18.0**: the clip tools have a section of their own at the right, in the order you use them: CLIP, **FROM BEAT | NEW** (out of the beat you clicked, or always new; a line shows which clip it works from), SWING, and bigger + MIDI and + WAV buttons. AMOUNT is now called KIT SOUND AMOUNT. KISTJE is a little wider.
 - **v1.17.0**: the CLIP menu is for both buttons, now called **+ MIDI** and **+ WAV**. With a beat selected and a loop kind in the menu, + WAV makes the audio of only those pads straight away (no MIDI clip needed), and after + MIDI or + WAV the beat stays selected, so you can take one kind after the other out of the same beat.
