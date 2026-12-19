@@ -615,6 +615,25 @@ if (process.argv.includes("--test")) {
     assert.strictEqual(calls.filter((c) => /^replace_sample/.test(c)).length, loads0, "switching kits loads no samples");
     core("kit", [1]); core("kit", [0]);
     assert.strictEqual(calls.filter((c) => /^replace_sample/.test(c)).length, loads0, "switching back and forth loads nothing");
+    // you delete kit B's chain: C is still found by its name; B starts again as a copy (instant, nothing loaded)
+    { KR.chains.splice(KR.chains.findIndex((c) => c.name === "Kit B"), 1);
+      const l0 = nLoads();
+      core("kit", [2]); assert.strictEqual(pk(), 2, "C by its name"); assert.deepStrictEqual(KR.chains.map((c) => c.mute), [1, 0]);
+      core("kit", [1]); assert.ok(/was removed/.test(lastOf(1)[2]), lastOf(1)[2]); assert.strictEqual(pk(), 2, "B = a copy of C");
+      assert.strictEqual(nLoads(), l0, "nothing loaded");
+      // B changed while C plays on: B's own Drum Rack is filled pad by pad, then it plays
+      const pk0 = () => core0("(function () { return playKit; })");
+      core0("rnd", [2]);
+      assert.strictEqual(pk0(), 2, "C plays while B loads");
+      pump(); assert.strictEqual(pk(), 1); assert.strictEqual(KR.chains.find((c) => c.name === "Kit B").mute, 0);
+      // a kit whose Drum Rack lacks samples: switching loads them pad by pad, the kit that plays goes on until then
+      core("kit", [0]);
+      const rb = KR.chains.find((c) => c.name === "Kit B").devices[0];
+      rb.chains.forEach((c) => { c.devices[0].sample.file_path = ""; });
+      core0("kit", [1]);
+      assert.ok(/Kit B: 1 of \d+ pads/.test(lastOf(1)[2]), lastOf(1)[2]); assert.strictEqual(pk0(), 0, "A plays while B loads"); assert.ok(/Kit B: 1 of \d+ pads/.test(lastOf(1)[2]), lastOf(1)[2]);
+      pump(); assert.strictEqual(pk(), 1); assert.ok(/Kit B: \d+ pads loaded/.test(lastOf(1)[2]), lastOf(1)[2]);
+      core("kit", [0]); }
     core("kit", [1]); core("kit", [0]);
     pump(true);
     const dbg = files["Disk:/Music/Ableton/User Library/MaxforLive/KISTJE/kistje_debug.txt"] || [];
