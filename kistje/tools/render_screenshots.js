@@ -723,9 +723,16 @@ if (process.argv.includes("--test")) {
     assert.strictEqual(core("(function () { return JSON.parse(dec(lastOut.slice(3))).cf; })"), 1, "FROM kept with the Set");
     // FROM NEW and Beat: + WAV makes a new beat first, then the file
     core("clipkind_in", [0]);
-    const nw = Object.keys(written).length; core("wav"); pump(true);
+    const nw = Object.keys(written).length, nMidi = T0.clip_slots.filter((x) => x.clip).length; core("wav"); pump(true);
     assert.strictEqual(Object.keys(written).length, nw + 1, "WAV of a new beat");
     assert.ok(/KISTJE techno beat/.test(Object.keys(written).pop()), Object.keys(written).pop());
+    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nMidi, "FROM NEW + WAV: only audio, no MIDI clip");
+    // FROM NEW and a loop kind: only audio too
+    core("clipkind_in", [1]); core("wav"); pump(true);
+    assert.strictEqual(Object.keys(written).length, nw + 2, "WAV of a new top loop");
+    assert.ok(/KISTJE techno top loop/.test(Object.keys(written).pop()), Object.keys(written).pop());
+    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nMidi);
+    core("clipkind_in", [0]);
     core("clipfrom", [0]);
     // MAKE KIT is greyed while KISTJE listens, and back when it is done
     const act = outs.filter((o) => o[0] === 9);
@@ -809,12 +816,12 @@ if (process.argv.includes("--test")) {
         H.measureFile = keep;
         assert.ok(anaReads() > before, "buffer~ used for what the helper cannot read");
         // WAV: the helper mixes it; the same sound as KISTJE's own mix
-        set.view.highlighted_clip_slot = null; hc("clipkind_in", [0]); hc("clipfrom", [1]);
+        set.view.highlighted_clip_slot = null; hc("clipkind_in", [0]); hc("clipfrom", [1]); hc("newclip"); hc("clipfrom", [0]);
         wrote = null;
         hc("wav"); hpump();
         assert.ok(wrote && wrote.np.indexOf(" BPM.wav") > 0, "the helper wrote the WAV");
         assert.ok(/WAV: .* is saved/.test(lastOf(1)[2]), lastOf(1)[2]);
-        hc0("(function () { helper = 0; })"); hc("clipfrom", [0]);
+        hc0("(function () { helper = 0; })");
         hc("wav"); pump(true);
         const mix = bufs.kistje_mix.data;
         assert.strictEqual(mix[0].length, wrote.L.length);
