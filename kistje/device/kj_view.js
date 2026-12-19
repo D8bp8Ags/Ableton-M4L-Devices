@@ -54,18 +54,31 @@ function txt(s, x, y, size, c, bold) {
     g.show_text(String(s));
 }
 txt.local = 1;
+// text widths and shortened names are worked out once and remembered: Live redraws the display often (for example
+// while you scroll the device chain), and measuring text letter by letter on every redraw made that feel slow
+var widths = {}, nwidths = 0, fits = {}, nfits = 0;
 function tw(s, size, bold) {
+    var k = size + (bold ? "b" : "") + "|" + s;
+    if (widths[k] !== undefined) return widths[k];
+    if (++nwidths > 4000) { widths = {}; nwidths = 1; }
     var g = mgraphics;
     g.select_font_face(bold ? "Arial Bold" : "Arial");
     g.set_font_size(size);
-    return g.text_measure(String(s))[0];
+    return (widths[k] = g.text_measure(String(s))[0]);
 }
 tw.local = 1;
 function fit(s, w, size, bold) {
     s = String(s);
-    if (tw(s, size, bold) <= w) return s;
-    while (s.length > 1 && tw(s + "...", size, bold) > w) s = s.substr(0, s.length - 1);
-    return s + "...";
+    var k = Math.round(w) + "|" + size + (bold ? "b" : "") + "|" + s, t = s;
+    if (fits[k] !== undefined) return fits[k];
+    if (++nfits > 2000) { fits = {}; nfits = 1; }
+    if (tw(t, size, bold) > w) {
+        // halve the search instead of taking one letter off at a time
+        var lo = 1, hi = t.length - 1, mid;
+        while (lo < hi) { mid = Math.ceil((lo + hi) / 2); if (tw(t.substr(0, mid) + "...", size, bold) <= w) lo = mid; else hi = mid - 1; }
+        t = t.substr(0, lo) + "...";
+    }
+    return (fits[k] = t);
 }
 fit.local = 1;
 function noteName(n) { return NOTES[n % 12] + (Math.floor(n / 12) - 2); }
