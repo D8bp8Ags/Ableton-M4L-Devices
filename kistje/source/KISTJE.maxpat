@@ -350,7 +350,7 @@
    {
     "box": {
      "maxclass": "comment",
-     "text": "v1.16.1",
+     "text": "v1.17.0",
      "numinlets": 1,
      "numoutlets": 0,
      "patching_rect": [
@@ -2374,7 +2374,7 @@
       15.0
      ],
      "varname": "swing",
-     "annotation": "Swing in new beats and loops (+ CLIP). Auto: as often as the genre usually swings (house and tech house often, techno and trance almost never). Off: always straight. On: always with the genre's swing.",
+     "annotation": "Swing in new beats and loops (+ MIDI, + WAV). Auto: as often as the genre usually swings (house and tech house often, techno and trance almost never). Off: always straight. On: always with the genre's swing.",
      "annotation_name": "Swing",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2470,7 +2470,7 @@
       15.0
      ],
      "varname": "clipkind",
-     "annotation": "What + CLIP makes. Beat: a four-bar starter beat for the whole kit in the genre's groove. Top, Hats, Perc, Ride, Claps: a loop of only those pads (Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim). With a beat clip of this track selected, + CLIP takes those pads out of it; with nothing selected it makes a new loop, with the groove measured in thousands of real drum loops of the genre.",
+     "annotation": "What + MIDI and + WAV make. Beat: a four-bar starter beat for the whole kit in the genre's groove (+ WAV with a clip selected: that clip as it is). Top, Hats, Perc, Ride, Claps: a loop of only those pads (Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim). With a beat clip of this track selected, both take those pads out of it and the beat stays selected; with nothing selected they make a new loop, with the groove measured in thousands of real drum loops of the genre.",
      "annotation_name": "Clip",
      "saved_attribute_attributes": {
       "valueof": {
@@ -2517,8 +2517,8 @@
     "box": {
      "maxclass": "live.text",
      "mode": 1,
-     "text": "+ CLIP",
-     "texton": "+ CLIP",
+     "text": "+ MIDI",
+     "texton": "+ MIDI",
      "numinlets": 1,
      "numoutlets": 2,
      "outlettype": [
@@ -2557,8 +2557,8 @@
        ]
       }
      },
-     "annotation": "Makes a new clip of the kind chosen in CLIP in the next empty clip slot on this track and plays it. A loop kind with a beat clip selected: only those pads of that beat, same notes. The first MAKE KIT makes a beat by itself.",
-     "annotation_name": "+ CLIP",
+     "annotation": "Makes a MIDI clip of the kind chosen in CLIP in the next empty clip slot on this track and plays it. A loop kind with a beat clip selected: only those pads of that beat, same notes, and the beat stays selected for the next kind. The first MAKE KIT makes a beat by itself.",
+     "annotation_name": "+ MIDI",
      "id": "obj-85"
     }
    },
@@ -2658,8 +2658,8 @@
     "box": {
      "maxclass": "live.text",
      "mode": 1,
-     "text": "WAV",
-     "texton": "WAV",
+     "text": "+ WAV",
+     "texton": "+ WAV",
      "numinlets": 1,
      "numoutlets": 2,
      "outlettype": [
@@ -2698,8 +2698,8 @@
        ]
       }
      },
-     "annotation": "Turns the selected clip of this track (a loop, a beat or your own) into a WAV file: KISTJE mixes the pads itself, the way they play with MIX READY. The file goes to User Library > Samples and onto an audio track per genre (\"KISTJE house loops\"). With no clip of this track selected it first makes a new one of the kind chosen in CLIP. The KIT SOUND devices are not in the file.",
-     "annotation_name": "WAV",
+     "annotation": "Makes a WAV file of the kind chosen in CLIP: KISTJE mixes the pads itself, the way they play with MIX READY. Beat: the selected clip of this track as it is (a beat, a loop or your own). A loop kind with a beat selected: only those pads of the beat, and the beat stays selected (Top, + WAV, Claps, + WAV ...). With no clip of this track selected it first makes a new clip of that kind. The file goes to User Library > Samples and onto an audio track per genre (\"KISTJE house loops\"). The KIT SOUND devices are not in the file.",
+     "annotation_name": "+ WAV",
      "id": "obj-91"
     }
    },

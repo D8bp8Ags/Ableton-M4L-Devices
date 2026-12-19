@@ -662,7 +662,22 @@ if (process.argv.includes("--test")) {
     assert.ok(fromBeat.length > 0 && tk.notes.length === fromBeat.length, "same top notes: " + tk.notes.length + " of " + fromBeat.length);
     assert.ok(tk.notes.every((n) => fromBeat.some((m) => m.pitch === n.pitch && m.start_time === n.start_time && m.velocity === n.velocity)));
     assert.strictEqual(tk.length, bt.length);
+    // the beat stays selected after + MIDI: the next kind comes out of the same beat
+    const btSlot = T0.clip_slots.find((x) => x.clip === bt), tkSlot = T0.clip_slots.find((x) => x.clip === tk);
+    assert.strictEqual(set.view.highlighted_clip_slot, btSlot, "the beat stays selected");
+    core("clipkind_in", [2]); core("newclip");
+    assert.strictEqual(T0.clip_slots.map((x) => x.clip).filter(Boolean).pop().name, bt.name + " - hats");
+    assert.strictEqual(set.view.highlighted_clip_slot, btSlot);
+    // + WAV with the beat selected and Claps: only the clap pads of that beat, named "<beat> - claps", beat stays selected
+    const clapNotes = [39, 38, 37], nClips = T0.clip_slots.filter((x) => x.clip).length, nw0 = Object.keys(written).length;
+    core("clipkind_in", [5]); core("wav"); pump(true);
+    assert.strictEqual(Object.keys(written).length, nw0 + 1, "WAV of the claps of the beat");
+    assert.ok(Object.keys(written).pop().indexOf(bt.name + " - claps") >= 0, Object.keys(written).pop());
+    assert.strictEqual(T0.clip_slots.filter((x) => x.clip).length, nClips, "no MIDI clip needed");
+    assert.strictEqual(set.view.highlighted_clip_slot, btSlot);
+    assert.ok(bt.notes.some((n) => clapNotes.includes(n.pitch)), "the beat has claps");
     // with that top clip selected (no kick): Hats makes a new hat loop, not a copy
+    set.view.highlighted_clip_slot = tkSlot;
     core("clipkind_in", [2]); core("newclip");
     assert.ok(/techno hat loop/.test(T0.clip_slots.map((x) => x.clip).filter(Boolean).pop().name));
     // WAV with nothing selected and CLIP on Beat: a new beat first, then the file

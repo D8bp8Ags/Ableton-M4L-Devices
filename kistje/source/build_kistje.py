@@ -10,7 +10,7 @@ import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "v1.16.1"
+VERSION = "v1.17.0"
 APPV = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "modernui": 1}
 
 # colours: only Live's own colours, the same set NACHTBUS uses; live.* objects get no colours (they follow the Live theme)
@@ -75,11 +75,12 @@ def panel(rect, var):
                 "bgcolor": [0.15, 0.15, 0.15, 1.0], "border": 1, "rounded": 6, "bordercolor": FRAME})
 
 
-def button(label, rect, var, mode=0, texton=None, info=None):
+def button(label, rect, var, mode=0, texton=None, info=None, pname=None):
     """live.text for an action. It is a Live parameter set to Hidden (not stored, not automatable): a live.text
     without a parameter never shows its 'on' look in Live, so the button would not light up.
     info = text shown in Live's Info View when the mouse is over it."""
-    plain = re.sub(r"^\d+\. ", "", label)     # "2. GET CLIP" -> parameter name "Btn Get Clip"
+    plain = pname or re.sub(r"^\d+\. ", "", label)     # "2. GET CLIP" -> parameter name "Btn Get Clip"
+    # pname keeps the parameter name of an older label (a renamed parameter can lose what a Set stored)
     b = {"maxclass": "live.text", "mode": mode, "text": label, "texton": texton or label,
          "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": prect(44, 18),
          "presentation": 1, "presentation_rect": rect, "varname": var, "parameter_enable": 1,
@@ -385,26 +386,30 @@ connect(pam, 0, core, 0)
 connect(tdev, 1, am, 0)
 comment("SWING", [868.0, 72.0, 72.0, 12.0], var="swing_head", size=8.5, color=DIM)
 menu("swing", "Swing", ["Auto", "Off", "On"], [868.0, 85.0, 72.0, 15.0], 0,
-     "Swing in new beats and loops (+ CLIP). Auto: as often as the genre usually swings (house and tech house often, "
+     "Swing in new beats and loops (+ MIDI, + WAV). Auto: as often as the genre usually swings (house and tech house often, "
      "techno and trance almost never). Off: always straight. On: always with the genre's swing.", "swing_in")
-# CLIPS: a starter beat or a top / hat / perc / ride / clap loop as a clip, and any clip of this track as a WAV
+# CLIPS: the menu says what both buttons make: a starter beat or a top / hat / perc / ride / clap loop, as a MIDI
+# clip (+ MIDI) or as audio (+ WAV). A selected beat stays the source, so one kind after the other comes out of it.
 comment("CLIP", [820.0, 125.0, 30.0, 12.0], var="clip_head", size=8.5, color=DIM)
 menu("clipkind", "Clip", ["Beat", "Top", "Hats", "Perc", "Ride", "Claps"], [852.0, 123.0, 88.0, 15.0], 0,
-     "What + CLIP makes. Beat: a four-bar starter beat for the whole kit in the genre's groove. Top, Hats, Perc, Ride, "
-     "Claps: a loop of only those pads (Top: closed hat, shaker, percussion, top hat. Hats: closed, top and open hat, "
-     "shaker. Perc: percussion, conga or bongo, tom, rim. Ride: ride and shaker. Claps: clap, snare, rim). With a beat "
-     "clip of this track selected, + CLIP takes those pads out of it; with nothing selected it makes a new loop, with "
-     "the groove measured in thousands of real drum loops of the genre.", "clipkind_in")
-clip_b = button("+ CLIP", [820.0, 143.0, 58.0, 17.0], "btn_newclip",
-                info="Makes a new clip of the kind chosen in CLIP in the next empty clip slot on this track and plays it. "
-                     "A loop kind with a beat clip selected: only those pads of that beat, same notes. The first MAKE KIT "
-                     "makes a beat by itself.")
+     "What + MIDI and + WAV make. Beat: a four-bar starter beat for the whole kit in the genre's groove (+ WAV with a "
+     "clip selected: that clip as it is). Top, Hats, Perc, Ride, Claps: a loop of only those pads (Top: closed hat, "
+     "shaker, percussion, top hat. Hats: closed, top and open hat, shaker. Perc: percussion, conga or bongo, tom, rim. "
+     "Ride: ride and shaker. Claps: clap, snare, rim). With a beat clip of this track selected, both take those pads out "
+     "of it and the beat stays selected; with nothing selected they make a new loop, with the groove measured in "
+     "thousands of real drum loops of the genre.", "clipkind_in")
+clip_b = button("+ MIDI", [820.0, 143.0, 58.0, 17.0], "btn_newclip", pname="+ CLIP",
+                info="Makes a MIDI clip of the kind chosen in CLIP in the next empty clip slot on this track and plays it. "
+                     "A loop kind with a beat clip selected: only those pads of that beat, same notes, and the beat stays "
+                     "selected for the next kind. The first MAKE KIT makes a beat by itself.")
 on_press(clip_b, core, "newclip")
-wav_b = button("WAV", [882.0, 143.0, 58.0, 17.0], "btn_wav",
-               info="Turns the selected clip of this track (a loop, a beat or your own) into a WAV file: KISTJE mixes the "
-                    "pads itself, the way they play with MIX READY. The file goes to User Library > Samples and onto an "
-                    "audio track per genre (\"KISTJE house loops\"). With no clip of this track selected it first makes a new one of the kind chosen in CLIP. "
-                    "The KIT SOUND devices are not in the file.")
+wav_b = button("+ WAV", [882.0, 143.0, 58.0, 17.0], "btn_wav", pname="WAV",
+               info="Makes a WAV file of the kind chosen in CLIP: KISTJE mixes the pads itself, the way they play with MIX "
+                    "READY. Beat: the selected clip of this track as it is (a beat, a loop or your own). A loop kind with "
+                    "a beat selected: only those pads of the beat, and the beat stays selected (Top, + WAV, Claps, + WAV ...). "
+                    "With no clip of this track selected it first makes a new clip of that kind. The file goes to User "
+                    "Library > Samples and onto an audio track per genre (\"KISTJE house loops\"). The KIT SOUND devices "
+                    "are not in the file.")
 on_press(wav_b, core, "wav")
 
 # where the beat is: a light tick on every beat, so changes while Live plays land on the next beat; the core turns it
